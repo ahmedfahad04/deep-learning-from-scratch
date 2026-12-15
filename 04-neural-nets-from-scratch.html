@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural nets from scratch</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script defer src="assets/viz.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main><div class="content">
+
+<p class="kicker">Module 04 · Core deep learning</p>
+<h1>Neural networks from scratch (NumPy only)</h1>
+<p class="lead">The foundations come together here. We build linear regression, then logistic regression, then a multi-layer network, deriving every gradient by hand and coding it in NumPy without a framework. When you get to PyTorch in Module 06, you will know exactly what it automates.</p>
+
+<section id="nn-recipe">
+<h2>1. The four ingredients of every learning system</h2>
+<table>
+<tr><th>Ingredient</th><th>Question it answers</th><th>Example</th></tr>
+<tr><td><b>Data</b> $\{(\mathbf x_i,y_i)\}_{i=1}^N$</td><td>What are we learning from?</td><td>images + labels</td></tr>
+<tr><td><b>Model</b> $f_\theta(\mathbf x)$</td><td>Which functions can we represent?</td><td>MLP, CNN, Transformer</td></tr>
+<tr><td><b>Loss</b> $L(\theta)$</td><td>How wrong are we? (the NLL from Module 03)</td><td>MSE, cross-entropy</td></tr>
+<tr><td><b>Optimiser</b></td><td>How do we improve $\theta$? (Module 02)</td><td>SGD, Adam</td></tr>
+</table>
+<p>Data is split into <b>train</b> (fit parameters), <b>validation</b> (choose hyper-parameters, decide when to stop) and <b>test</b> (touched once, at the end, for the honest number). Every model in deep learning, up to GPT, is these four ingredients plus engineering.</p>
+<div class="exercise" data-kind="reflect">
+<p>Why is it cheating to pick the learning rate using test-set accuracy, even if you never train on the test set?</p>
+<details><summary></summary>
+<p>Choosing hyper-parameters is also fitting. If you try 50 settings and keep the best test score, you've selected for settings that happen to suit that particular test set, so the number is optimistically biased. The validation set exists to absorb that selection; the test set stays untouched as an unbiased estimate.</p>
+</details></div>
+</section>
+
+<section id="nn-linreg">
+<h2>2. Linear regression, trained by gradient descent</h2>
+<p>Model $\hat{\mathbf y}=X\mathbf w+b$, loss $L=\frac1N\|\hat{\mathbf y}-\mathbf y\|^2$ (MSE, from a Gaussian likelihood). Gradients (Module 02, §7):</p>
+$$\nabla_{\mathbf w}L=\frac2N X^\top(\hat{\mathbf y}-\mathbf y),\qquad \frac{\partial L}{\partial b}=\frac2N\sum_i(\hat y_i-y_i)$$
+<p>We already know the closed-form answer (normal equations), so we can check that gradient descent finds the same one.</p>
+<script type="text/code" data-lang="python" data-label="linear regression with GD vs closed form" data-run>
+import numpy as np
+rng = np.random.default_rng(0)
+N, d = 500, 3
+X = rng.normal(size=(N, d))
+w_true, b_true = np.array([2.0, -1.0, 0.5]), 3.0
+y = X @ w_true + b_true + 0.3 * rng.normal(size=N)
+
+w, b, lr = np.zeros(d), 0.0, 0.1
+for epoch in range(200):
+    y_hat = X @ w + b                  # forward
+    err = y_hat - y
+    loss = np.mean(err ** 2)
+    dw = 2 / N * X.T @ err             # backward
+    db = 2 / N * err.sum()
+    w -= lr * dw                       # update
+    b -= lr * db
+    if epoch % 50 == 0: print(f"epoch {epoch:3d}  loss {loss:.4f}")
+
+Xb = np.column_stack([X, np.ones(N)])
+closed = np.linalg.lstsq(Xb, y, rcond=None)[0]
+print("GD     :", np.round(np.append(w, b), 3))
+print("closed :", np.round(closed, 3))
+</script>
+</section>
+
+<section id="nn-logreg">
+<h2>3. Logistic regression: the single neuron classifier</h2>
+<p>For binary labels $y\in\{0,1\}$: $\hat p=\sigma(\mathbf w^\top\mathbf x+b)$, loss = binary cross-entropy. Using $\partial L/\partial z=\hat p-y$ (Module 02 §8, Module 03 §6), the gradient over a batch is</p>
+$$\nabla_{\mathbf w}L=\frac1N X^\top(\hat{\mathbf p}-\mathbf y),\qquad \frac{\partial L}{\partial b}=\frac1N\sum_i(\hat p_i-y_i)$$
+<p>It has the same form as linear regression, and that's not an accident: both are "generalised linear models" with canonical losses. The <b>decision boundary</b> $\mathbf w^\top\mathbf x+b=0$ is a straight line (a hyperplane). A single neuron can only separate classes with a line.</p>
+<script type="text/code" data-lang="python" data-label="logistic regression from scratch" data-run>
+import numpy as np
+rng = np.random.default_rng(1)
+N = 400
+X0 = rng.normal([-1.5, -1.0], 1.0, size=(N // 2, 2))
+X1 = rng.normal([1.5, 1.0], 1.0, size=(N // 2, 2))
+X = np.vstack([X0, X1]); y = np.r_[np.zeros(N // 2), np.ones(N // 2)]
+
+sigmoid = lambda z: 1 / (1 + np.exp(-z))
+w, b, lr = np.zeros(2), 0.0, 0.5
+for it in range(300):
+    p = sigmoid(X @ w + b)
+    loss = -np.mean(y * np.log(p + 1e-12) + (1 - y) * np.log(1 - p + 1e-12))
+    w -= lr * X.T @ (p - y) / N
+    b -= lr * np.mean(p - y)
+    if it % 100 == 0: print(f"iter {it:3d}  loss {loss:.4f}")
+acc = np.mean((sigmoid(X @ w + b) > 0.5) == y)
+print("weights", w.round(3), "bias", round(b, 3), "| accuracy", acc)
+print(f"decision boundary: {w[0]:.2f}*x1 + {w[1]:.2f}*x2 + {b:.2f} = 0")
+</script>
+<div class="exercise" data-kind="math">
+<p>Points satisfying $\hat p=0.5$ form the decision boundary. Show that this is the line $\mathbf w^\top\mathbf x+b=0$. Which way does $\mathbf w$ point relative to the boundary?</p>
+<details><summary></summary>
+<p>$\sigma(z)=0.5\iff z=0\iff\mathbf w^\top\mathbf x+b=0$. Moving along $\mathbf w$ increases $z$ fastest (it is the gradient of $z$ w.r.t. $\mathbf x$), so $\mathbf w$ is <b>perpendicular to the boundary</b> and points toward the class-1 side.</p>
+</details></div>
+</section>
+
+<section id="nn-xor">
+<h2>4. Why hidden layers: the XOR problem and activations</h2>
+<p>XOR (class 1 when exactly one input is on) cannot be separated by any single line. One hidden layer fixes this. The first layer <b>transforms the space</b> (Module 01) so that the classes become linearly separable for the last layer. That's the core idea of deep learning: <b>learn the representation</b>, not just the classifier.</p>
+<p>Without a non-linearity, layers collapse into one matrix (Module 01 §6). Common activations:</p>
+<div class="viz" id="actViz">
+<div class="viz-title">Activation functions and their derivatives</div>
+<div class="viz-hint">The derivative controls how much gradient flows backward. Look for regions where it is ≈ 0 ("saturation" → vanishing gradients).</div>
+<canvas></canvas>
+<div class="controls"><label>function <select id="actSel">
+<option value="relu">ReLU</option><option value="sigmoid">sigmoid</option><option value="tanh">tanh</option>
+<option value="leaky">Leaky ReLU (0.1)</option><option value="gelu">GELU</option><option value="silu">SiLU / Swish</option></select></label></div>
+<div class="legend"><span style="--c:var(--viz-a)">f(x)</span><span style="--c:var(--viz-b)">f′(x)</span></div>
+</div>
+<table>
+<tr><th>Activation</th><th>Formula</th><th>Notes</th></tr>
+<tr><td>ReLU</td><td>$\max(0,x)$</td><td>default for CNNs/MLPs; cheap; "dead" units if always negative</td></tr>
+<tr><td>GELU</td><td>$x\,\Phi(x)$</td><td>the default in Transformers (BERT, GPT)</td></tr>
+<tr><td>SiLU/Swish</td><td>$x\,\sigma(x)$</td><td>modern CNNs, LLaMA (in SwiGLU)</td></tr>
+<tr><td>tanh / sigmoid</td><td>—</td><td>saturate; now mostly in gates (LSTM) and outputs</td></tr>
+</table>
+</section>
+
+<section id="nn-mlp">
+<h2>5. The multi-layer perceptron: forward pass</h2>
+<p>A 2-layer MLP for $K$-class classification, on a batch $X\in\mathbb R^{B\times d}$ (this module uses the "input × output" weight convention, $W_1\in\mathbb R^{d\times h}$; PyTorch stores the transpose):</p>
+$$\begin{aligned}
+Z_1&=XW_1+\mathbf b_1 &&(B\times h)\\
+A_1&=\operatorname{ReLU}(Z_1) &&(B\times h)\\
+Z_2&=A_1W_2+\mathbf b_2 &&(B\times K)\ \text{logits}\\
+P&=\operatorname{softmax}(Z_2) &&(B\times K)\\
+L&=-\tfrac1B\textstyle\sum_i\log P_{i,y_i}&&\text{scalar}
+\end{aligned}$$
+<div class="callout dl"><span class="title">Universal approximation</span>
+<p>An MLP with one hidden layer and enough units can approximate any continuous function on a bounded domain to any accuracy. That says it is <em>possible</em>, not that it's efficient or learnable. In practice, <b>depth</b> lets networks reuse features hierarchically (edges → textures → parts → objects) with far fewer units.</p></div>
+</section>
+
+<section id="nn-backprop">
+<h2>6. Backpropagation through the MLP: full derivation</h2>
+<p>We go backwards, one line per forward line, using the results from Module 02 (shape trick) and Module 03 (softmax+CE). The bar notation $\bar Z=\partial L/\partial Z$ always has the same shape as $Z$.</p>
+$$\begin{aligned}
+\bar Z_2&=\tfrac1B(P-Y_{\text{onehot}}) &&(B\times K) &&\text{softmax + CE}\\
+\bar W_2&=A_1^\top\bar Z_2 &&(h\times K) &&\text{linear layer}\\
+\bar{\mathbf b}_2&=\textstyle\sum_{\text{rows}}\bar Z_2 &&(K) &&\text{bias was broadcast → sum}\\
+\bar A_1&=\bar Z_2W_2^\top &&(B\times h) &&\text{linear layer}\\
+\bar Z_1&=\bar A_1\odot\mathbb 1[Z_1>0] &&(B\times h) &&\text{ReLU routes gradient}\\
+\bar W_1&=X^\top\bar Z_1,\quad \bar{\mathbf b}_1=\textstyle\sum_{\text{rows}}\bar Z_1 &&(d\times h),(h)
+\end{aligned}$$
+<div class="callout intuition"><span class="title">Only three rules are being used</span>
+<p>(1) Linear layer: $\bar W=\text{input}^\top\bar{\text{out}}$, $\bar{\text{in}}=\bar{\text{out}}\,W^\top$. (2) Element-wise function: multiply by its derivative element-wise. (3) Broadcast forward → sum backward. Every architecture you'll meet (CNNs, attention) is built from these patterns plus a few more ops.</p></div>
+
+<script type="text/code" data-lang="python" data-label="a complete MLP in NumPy, trained on a 3-class spiral (with gradient check)" data-run>
+import numpy as np
+rng = np.random.default_rng(0)
+
+# ---------- data: 3 interleaved spirals (not linearly separable) ----------
+def spiral(n_per=100, K=3):
+    X, y = [], []
+    for k in range(K):
+        r = np.linspace(0.05, 1, n_per)
+        t = np.linspace(k * 4, (k + 1) * 4, n_per) + rng.normal(0, 0.2, n_per)
+        X.append(np.c_[r * np.sin(t), r * np.cos(t)]); y.append(np.full(n_per, k))
+    return np.vstack(X), np.concatenate(y)
+X, y = spiral()
+N, d, K, h = len(X), 2, 3, 64
+
+# ---------- parameters (He init for ReLU) ----------
+params = {
+    "W1": rng.normal(0, np.sqrt(2 / d), (d, h)), "b1": np.zeros(h),
+    "W2": rng.normal(0, np.sqrt(2 / h), (h, K)), "b2": np.zeros(K),
+}
+
+def forward_backward(p, X, y, reg=1e-3):
+    B = len(X)
+    # forward
+    Z1 = X @ p["W1"] + p["b1"]
+    A1 = np.maximum(0, Z1)
+    Z2 = A1 @ p["W2"] + p["b2"]
+    Z2s = Z2 - Z2.max(1, keepdims=True)
+    P = np.exp(Z2s); P /= P.sum(1, keepdims=True)
+    loss = -np.log(P[np.arange(B), y]).mean() + 0.5 * reg * (np.sum(p["W1"]**2) + np.sum(p["W2"]**2))
+    # backward
+    dZ2 = P.copy(); dZ2[np.arange(B), y] -= 1; dZ2 /= B
+    g = {}
+    g["W2"] = A1.T @ dZ2 + reg * p["W2"]
+    g["b2"] = dZ2.sum(0)
+    dA1 = dZ2 @ p["W2"].T
+    dZ1 = dA1 * (Z1 > 0)
+    g["W1"] = X.T @ dZ1 + reg * p["W1"]
+    g["b1"] = dZ1.sum(0)
+    return loss, g, P
+
+# ---------- gradient check on a small batch ----------
+_, g, _ = forward_backward(params, X[:10], y[:10])
+for name in ["W1", "b2"]:
+    P_ = params[name]; idx = (0,) * P_.ndim; old = P_[idx]; hh = 1e-5
+    P_[idx] = old + hh; lp, _, _ = forward_backward(params, X[:10], y[:10])
+    P_[idx] = old - hh; lm, _, _ = forward_backward(params, X[:10], y[:10])
+    P_[idx] = old
+    num = (lp - lm) / (2 * hh)
+    print(f"grad check {name}{idx}: analytic {g[name][idx]:.6f}  numeric {num:.6f}")
+
+# ---------- training: mini-batch SGD ----------
+lr, batch = 0.5, 64
+for epoch in range(300):
+    perm = rng.permutation(N)
+    for i in range(0, N, batch):
+        idx = perm[i:i + batch]
+        loss, g, _ = forward_backward(params, X[idx], y[idx])
+        for k in params: params[k] -= lr * g[k]
+    if epoch % 60 == 0 or epoch == 299:
+        L, _, P = forward_backward(params, X, y)
+        print(f"epoch {epoch:3d}  loss {L:.4f}  train acc {(P.argmax(1) == y).mean():.3f}")
+</script>
+
+<div class="exercise" data-kind="code">
+<ol>
+<li>Replace ReLU with tanh in <code>forward_backward</code>. What changes in the backward pass? (Hint: $\tanh' = 1-\tanh^2$; you can reuse <code>A1</code>.)</li>
+<li>Set <code>h = 2</code> hidden units. What happens to training accuracy and why?</li>
+<li>Remove the line <code>Z2s = Z2 - Z2.max(...)</code> and set the init std to 10. What can go wrong?</li>
+</ol>
+<details><summary></summary>
+<ol>
+<li><code>A1 = np.tanh(Z1)</code> and <code>dZ1 = dA1 * (1 - A1**2)</code>. Nothing else changes: the rest of the graph doesn't know which activation you used.</li>
+<li>Accuracy drops a lot (often ~50–60%). Two hidden units can only bend the plane in very limited ways, so the network lacks the <b>capacity</b> to wrap around three spirals. That is underfitting.</li>
+<li>Large logits make <code>np.exp</code> overflow to <code>inf</code>, giving <code>inf/inf = nan</code>, and the loss becomes nan. The max-subtraction trick (Module 03 §6.1) prevents it.</li>
+</ol></details></div>
+</section>
+
+<section id="nn-play">
+<h2>7. Playground: watch a network learn</h2>
+<p>This is a real neural network (written in JavaScript using exactly the equations above), trained live in your browser. The background colour is the network's predicted probability, so you can watch the decision boundary bend as it learns.</p>
+<div class="viz" id="playViz">
+<div class="viz-title">Interactive: train an MLP on 2-D data</div>
+<div class="viz-hint">Try: XOR with 0 hidden layers (it can't be solved), then with 1 layer of 4 units. Spiral needs more capacity. Push the learning rate too high and see what happens.</div>
+<div class="row">
+<div class="canvas-wrap"><canvas></canvas></div>
+<div class="panel">
+<div class="controls" style="margin-top:0">
+<label>data <select id="pData"><option value="xor">XOR</option><option value="circle">circle</option><option value="spiral">spiral</option><option value="moons">moons</option><option value="linear">linear</option></select></label>
+<label>hidden layers <select id="pLayers"><option>0</option><option selected>1</option><option>2</option></select></label>
+<label>units <select id="pUnits"><option>2</option><option>4</option><option selected>8</option><option>16</option><option>32</option></select></label>
+<label>activation <select id="pAct"><option value="tanh">tanh</option><option value="relu">ReLU</option><option value="sigmoid">sigmoid</option></select></label>
+<label>learning rate <select id="pLr"><option>0.003</option><option>0.03</option><option selected>0.1</option><option>0.3</option><option>1</option><option>3</option></select></label>
+<label>noise <input type="range" id="pNoise" min="0" max="0.5" step="0.01" value="0.1"></label>
+</div>
+<div class="controls">
+<button class="btn primary" id="pRun">▶ train</button>
+<button class="btn" id="pStep">step</button>
+<button class="btn" id="pReset">reset</button>
+</div>
+<div class="readout" id="pRead" style="margin-top:10px"></div>
+<canvas id="pLoss" style="margin-top:8px;height:90px"></canvas>
+</div></div></div>
+<div class="exercise" data-kind="reflect">
+<p>Run each experiment and write down what you observe: (1) XOR with 0 hidden layers. (2) Spiral with 1×4 vs 2×16 units. (3) Circle with sigmoid activation and learning rate 0.003 vs 0.3. What does each experiment teach you?</p>
+<details><summary></summary>
+<ol>
+<li>The accuracy is stuck near 50%. A linear model can't represent XOR whatever the optimiser does, so this is a <b>capacity</b> limit.</li>
+<li>The small network underfits. The larger, deeper one can wrap around the spiral. Depth and width add <b>expressiveness</b>.</li>
+<li>A tiny learning rate is very slow, and sigmoid saturation makes it slower still. A sensible rate converges. The learning rate is usually the most important hyper-parameter.</li>
+</ol></details></div>
+</section>
+
+<section id="nn-loop">
+<h2>8. The universal training loop</h2>
+<p>Every deep learning program, however large, has this skeleton. Learn it by heart; Module 06 maps each line to PyTorch.</p>
+<script type="text/code" data-lang="python" data-label="training loop skeleton (pseudo-code)">
+for epoch in range(num_epochs):
+    shuffle(train_data)
+    for X_batch, y_batch in batches(train_data, batch_size):
+        y_pred = model.forward(X_batch)          # 1. forward
+        loss = loss_fn(y_pred, y_batch)          # 2. loss
+        grads = backward(loss)                   # 3. backward (backprop)
+        params = params - lr * grads             # 4. update (optimizer step)
+    val_metric = evaluate(model, val_data)       # 5. monitor generalisation
+    save_checkpoint_if_best(val_metric)
+</script>
+<ul>
+<li><b>Batch / mini-batch:</b> the gradient on a random subset is a noisy but unbiased estimate of the full gradient. That makes steps cheap, and the noise helps escape saddles. Typical sizes are 32–4096.</li>
+<li><b>Epoch:</b> one full pass over the training data. <b>Iteration / step:</b> one parameter update.</li>
+</ul>
+<div class="exercise" data-kind="math">
+<p>A dataset has 50,000 examples, batch size 128, and you train for 20 epochs. How many optimizer steps is that (the last partial batch counts)?</p>
+<span class="quiz" data-answer="7820" data-label="steps ="></span>
+<details><summary></summary>
+<p>$\lceil 50000/128\rceil=391$ steps per epoch, $\times20=7820$.</p>
+</details></div>
+</section>
+
+<section id="nn-summary">
+<h2>9. Summary and sources</h2>
+<ul>
+<li>Linear and logistic regression are one-layer networks with gradients of the form $X^\top(\text{pred}-\text{target})$.</li>
+<li>Hidden layers + non-linearities learn representations that make problems linearly separable.</li>
+<li>Backprop through an MLP uses only three rules: linear layer, element-wise function, broadcast/sum.</li>
+<li>Always gradient-check hand-written backward passes.</li>
+</ul>
+<h3>Sources</h3>
+<ul>
+<li>Michael Nielsen, <a href="http://neuralnetworksanddeeplearning.com/">Neural Networks and Deep Learning</a> (free online book; Ch. 1–2 derive backprop very gently).</li>
+<li>Stanford <a href="https://cs231n.github.io/neural-networks-case-study/">CS231n: Neural network case study</a> (the spiral dataset example) and <a href="https://cs231n.github.io/neural-networks-1/">Neural Networks Part 1</a>.</li>
+<li>Andrej Karpathy, <a href="https://karpathy.ai/zero-to-hero.html">Neural Networks: Zero to Hero</a> (video course building autograd and language models from scratch).</li>
+<li><a href="https://d2l.ai/chapter_multilayer-perceptrons/index.html">Dive into Deep Learning, Ch. 5: Multilayer Perceptrons</a>.</li>
+<li>TensorFlow <a href="https://playground.tensorflow.org/">Neural Network Playground</a> (similar in spirit to the playground above, with more options).</li>
+</ul>
+</section>
+
+</div></main>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  /* ---------- activations ---------- */
+  (function () {
+    const box = document.getElementById("actViz");
+    const P = new Plane(box.querySelector("canvas"), { xmin: -5, xmax: 5, ymin: -1.5, ymax: 3, height: 280, equal: false });
+    const sig = (x) => 1 / (1 + Math.exp(-x));
+    const erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+    const Phi = (x) => 0.5 * (1 + erf(x / Math.SQRT2)), phi = (x) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+    const F = {
+      relu: [(x) => Math.max(0, x), (x) => (x > 0 ? 1 : 0)],
+      sigmoid: [sig, (x) => sig(x) * (1 - sig(x))],
+      tanh: [Math.tanh, (x) => 1 - Math.tanh(x) ** 2],
+      leaky: [(x) => (x > 0 ? x : 0.1 * x), (x) => (x > 0 ? 1 : 0.1)],
+      gelu: [(x) => x * Phi(x), (x) => Phi(x) + x * phi(x)],
+      silu: [(x) => x * sig(x), (x) => sig(x) * (1 + x * (1 - sig(x)))],
+    };
+    const sel = box.querySelector("#actSel");
+    P.draw = (p) => { p.grid(1); p.ticks(1, 1); const [f, df] = F[sel.value]; p.fn(df, p.col.b, 2); p.fn(f, p.col.a, 3); };
+    sel.onchange = () => P.render(); P.render();
+  })();
+
+  /* ---------- MLP playground ---------- */
+  (function () {
+    const box = document.getElementById("playViz");
+    const P = new Plane(box.querySelector("canvas"), { xmin: -1.6, xmax: 1.6, ymin: -1.6, ymax: 1.6, height: 420 });
+    const LP = new Plane(box.querySelector("#pLoss"), { xmin: 0, xmax: 1, ymin: 0, ymax: 1, height: 90, equal: false });
+    const $ = (id) => box.querySelector("#" + id);
+    let rnd = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })();
+    const gn = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };
+    let data = [], net = null, running = false, iter = 0, hist = [];
+
+    function makeData() {
+      const kind = $("pData").value, nz = +$("pNoise").value, n = 240; data = [];
+      for (let i = 0; i < n; i++) {
+        let x, y, c;
+        if (kind === "xor") { x = rnd() * 2 - 1; y = rnd() * 2 - 1; c = x * y > 0 ? 1 : 0; x += Math.sign(x) * 0.1; y += Math.sign(y) * 0.1; }
+        else if (kind === "circle") { const r = i % 2 ? rnd() * 0.5 : 0.8 + rnd() * 0.5, t = rnd() * 6.283; x = r * Math.cos(t); y = r * Math.sin(t); c = i % 2; }
+        else if (kind === "spiral") { c = i % 2; const r = (i / n) * 1.3 + 0.05, t = 1.75 * (i / n) * 2 * Math.PI + c * Math.PI; x = r * Math.sin(t); y = r * Math.cos(t); }
+        else if (kind === "moons") { c = i % 2; const t = rnd() * Math.PI; x = c ? 1 - Math.cos(t) - 0.5 : Math.cos(t) - 0.5; y = c ? 0.3 - Math.sin(t) + 0.2 : Math.sin(t) - 0.3; x *= 0.9; y *= 0.9; }
+        else { x = rnd() * 2.4 - 1.2; y = rnd() * 2.4 - 1.2; c = x + 0.5 * y > 0.1 ? 1 : 0; }
+        data.push([x + nz * gn(), y + nz * gn(), c]);
+      }
+    }
+    const acts = {
+      tanh: [Math.tanh, (a) => 1 - a * a],
+      relu: [(z) => Math.max(0, z), (a) => (a > 0 ? 1 : 0)],
+      sigmoid: [(z) => 1 / (1 + Math.exp(-z)), (a) => a * (1 - a)],
+    };
+    function makeNet() {
+      const L = +$("pLayers").value, H = +$("pUnits").value, sizes = [2]; for (let i = 0; i < L; i++) sizes.push(H); sizes.push(1);
+      net = sizes.slice(1).map((out, i) => { const inp = sizes[i], s = Math.sqrt(($("pAct").value === "relu" ? 2 : 1) / inp);
+        return { W: Array.from({ length: out }, () => Array.from({ length: inp }, () => gn() * s)), b: new Array(out).fill(0) }; });
+      iter = 0; hist = [];
+    }
+    function fwd(x, keep) {
+      const [f] = acts[$("pAct").value]; let a = x; const as = [x];
+      net.forEach((l, li) => {
+        const last = li === net.length - 1;
+        a = l.W.map((row, j) => { let z = l.b[j]; for (let k = 0; k < row.length; k++) z += row[k] * a[k]; return last ? 1 / (1 + Math.exp(-z)) : f(z); });
+        if (keep) as.push(a);
+      });
+      return keep ? as : a[0];
+    }
+    function trainStep() {
+      const [, df] = acts[$("pAct").value], lr = +$("pLr").value;
+      const gW = net.map((l) => l.W.map((r) => r.map(() => 0))), gb = net.map((l) => l.b.map(() => 0));
+      let loss = 0, correct = 0;
+      data.forEach(([x, y, c]) => {
+        const as = fwd([x, y], true), p = as[as.length - 1][0];
+        loss += -(c * Math.log(p + 1e-9) + (1 - c) * Math.log(1 - p + 1e-9)); correct += (p > 0.5) === (c === 1);
+        let delta = [p - c]; // dL/dz at output (sigmoid + BCE)
+        for (let li = net.length - 1; li >= 0; li--) {
+          const aIn = as[li], l = net[li];
+          delta.forEach((d, j) => { gb[li][j] += d; for (let k = 0; k < aIn.length; k++) gW[li][j][k] += d * aIn[k]; });
+          if (li > 0) delta = aIn.map((ak, k) => { let s = 0; delta.forEach((d, j) => (s += d * l.W[j][k])); return s * df(ak); });
+        }
+      });
+      const n = data.length;
+      net.forEach((l, li) => { l.W.forEach((r, j) => r.forEach((_, k) => (r[k] -= lr * gW[li][j][k] / n))); l.b.forEach((_, j) => (l.b[j] -= lr * gb[li][j] / n)); });
+      iter++; return [loss / n, correct / n];
+    }
+    let last = [NaN, NaN];
+    P.draw = (p) => {
+      const ctx = p.ctx, cs = 8, A = p.col.a, Bc = p.col.b;
+      for (let py = 0; py < p.H; py += cs) for (let px = 0; px < p.W; px += cs) {
+        const [x, y] = p.inv(px + cs / 2, py + cs / 2), q = fwd([x, y]);
+        ctx.fillStyle = isFinite(q) ? (q > 0.5 ? p.alpha(A, (q - 0.5) * 0.7) : p.alpha(Bc, (0.5 - q) * 0.7)) : "#888"; ctx.fillRect(px, py, cs, cs);
+      }
+      p.grid(0.5);
+      data.forEach(([x, y, c]) => { ctx.beginPath(); ctx.arc(p.X(x), p.Y(y), 4, 0, 7); ctx.fillStyle = c ? A : Bc; ctx.fill(); ctx.strokeStyle = p.col.surface; ctx.lineWidth = 1.2; ctx.stroke(); });
+    };
+    LP.draw = (p) => {
+      if (hist.length < 2) return; const mx = Math.max(...hist.filter(isFinite), 0.01);
+      p.path(hist.map((v, i) => [i / (hist.length - 1), Math.min(1, v / mx)]), p.col.b, 2);
+      p.text("loss (scaled) over training", 0.01, 0.85, p.col.muted);
+    };
+    function nParams() { return net.reduce((s, l) => s + l.W.length * l.W[0].length + l.b.length, 0); }
+    function report() {
+      $("pRead").textContent = `iteration ${iter}\nloss ${isFinite(last[0]) ? last[0].toFixed(4) : "—"}   accuracy ${isFinite(last[1]) ? (100 * last[1]).toFixed(1) + "%" : "—"}\nparameters: ${nParams()}  (full-batch gradient descent, BCE loss)`;
+    }
+    function loop() {
+      if (!running) return;
+      for (let i = 0; i < 5; i++) { last = trainStep(); if (iter % 5 === 0) hist.push(last[0]); }
+      if (hist.length > 400) hist = hist.filter((_, i) => i % 2 === 0);
+      P.render(); LP.render(); report();
+      requestAnimationFrame(loop);
+    }
+    const reset = () => { running = false; $("pRun").textContent = "▶ train"; makeNet(); last = [NaN, NaN]; P.render(); LP.render(); report(); };
+    $("pRun").onclick = () => { running = !running; $("pRun").textContent = running ? "❚❚ pause" : "▶ train"; if (running) loop(); };
+    $("pStep").onclick = () => { last = trainStep(); hist.push(last[0]); P.render(); LP.render(); report(); };
+    $("pReset").onclick = reset;
+    ["pLayers", "pUnits", "pAct"].forEach((id) => ($(id).onchange = reset));
+    $("pData").onchange = () => { makeData(); reset(); };
+    $("pNoise").onchange = () => { makeData(); reset(); };
+    makeData(); makeNet(); P.render(); report();
+  })();
+});
+</script>
+</body>
+</html>

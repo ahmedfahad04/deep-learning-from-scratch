@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculus and gradients</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script defer src="assets/viz.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main><div class="content">
+
+<p class="kicker">Module 02 · Foundations</p>
+<h1>Calculus and gradients: how networks learn</h1>
+<p class="lead">Training a network means repeatedly asking: if I nudge each weight a tiny bit, how does the loss change? Calculus answers that question, and backpropagation answers it efficiently for millions of weights at once. By the end of this module you will have built a working automatic differentiation engine yourself.</p>
+
+<section id="ca-why">
+<h2>1. The big picture in one paragraph</h2>
+<p>A network is a function $f(\mathbf{x};\boldsymbol\theta)$ with parameters $\boldsymbol\theta$ (all weights and biases). A <b>loss</b> $L(\boldsymbol\theta)$ measures how wrong its predictions are on the data. Training means finding $\boldsymbol\theta$ that makes $L$ small. The <b>gradient</b> $\nabla_{\boldsymbol\theta}L$ points in the direction of steepest increase of the loss, so we step the other way:</p>
+$$\boldsymbol\theta \leftarrow \boldsymbol\theta - \eta\,\nabla_{\boldsymbol\theta} L(\boldsymbol\theta)$$
+<p>That's <b>gradient descent</b>, and $\eta$ is the <b>learning rate</b>. Everything in this module explains what $\nabla L$ is and how to compute it.</p>
+</section>
+
+<section id="ca-deriv">
+<h2>2. Derivatives: sensitivity to a nudge</h2>
+<p>The derivative of $f$ at $x$ is the slope of the tangent line, i.e. the ratio "output change / input change" for a tiny nudge $h$:</p>
+$$f'(x)=\frac{df}{dx}=\lim_{h\to0}\frac{f(x+h)-f(x)}{h}$$
+<p>Read it as a <b>sensitivity</b>: "if I wiggle $x$ by $\epsilon$, $f$ wiggles by about $f'(x)\,\epsilon$". This linear approximation is the only idea you need:</p>
+$$f(x+\epsilon)\approx f(x)+f'(x)\,\epsilon$$
+
+<div class="viz" id="tanViz">
+<div class="viz-title">Interactive: the derivative is the slope of the tangent</div>
+<div class="viz-hint">Move x. The orange line is the tangent; the dashed line is the "secant" through x and x+h. As h → 0 the secant becomes the tangent, which is exactly the limit definition.</div>
+<canvas></canvas>
+<div class="controls">
+<label>f(x) = <select id="tanF">
+<option value="sq">x²</option><option value="sig">sigmoid σ(x)</option><option value="tanh">tanh(x)</option>
+<option value="relu">ReLU(x)</option><option value="sin">sin(x)</option><option value="cub">x³ − 2x</option></select></label>
+<label>x <input type="range" id="tanX" min="-3" max="3" step="0.01" value="1"></label>
+<label>h <input type="range" id="tanH" min="0.01" max="2" step="0.01" value="1"></label>
+</div>
+<div class="readout" id="tanRead" style="margin-top:8px"></div>
+</div>
+
+<h3>2.1 The rules you actually need</h3>
+<table>
+<tr><th>Function</th><th>Derivative</th><th>Note</th></tr>
+<tr><td>$c$ (constant)</td><td>$0$</td><td></td></tr>
+<tr><td>$x^n$</td><td>$nx^{n-1}$</td><td>power rule</td></tr>
+<tr><td>$e^x$</td><td>$e^x$</td><td>its own derivative</td></tr>
+<tr><td>$\ln x$</td><td>$1/x$</td><td>everywhere in losses (log-likelihood)</td></tr>
+<tr><td>$af+bg$</td><td>$af'+bg'$</td><td>linearity: derivatives of sums add</td></tr>
+<tr><td>$f\,g$</td><td>$f'g+fg'$</td><td>product rule</td></tr>
+<tr><td>$f(g(x))$</td><td>$f'(g(x))\,g'(x)$</td><td><b>chain rule</b>: the heart of backprop</td></tr>
+<tr><td>$\sigma(x)=\frac1{1+e^{-x}}$</td><td>$\sigma(x)(1-\sigma(x))$</td><td>max 0.25 at 0, which leads to vanishing gradients</td></tr>
+<tr><td>$\tanh x$</td><td>$1-\tanh^2 x$</td><td>max 1 at 0</td></tr>
+<tr><td>$\mathrm{ReLU}(x)=\max(0,x)$</td><td>$1$ if $x>0$, else $0$</td><td>doesn't shrink gradients for active units</td></tr>
+</table>
+
+<details class="callout"><summary><b>Derive σ′ = σ(1−σ) yourself</b> (click)</summary>
+<p>$\sigma(x)=(1+e^{-x})^{-1}$. Chain rule: $\sigma'(x) = -(1+e^{-x})^{-2}\cdot(-e^{-x}) = \frac{e^{-x}}{(1+e^{-x})^2}$. Split it: $\frac{1}{1+e^{-x}}\cdot\frac{e^{-x}}{1+e^{-x}} = \sigma(x)\,\big(1-\sigma(x)\big)$, since $\frac{e^{-x}}{1+e^{-x}} = 1-\frac{1}{1+e^{-x}}$.</p></details>
+
+<script type="text/code" data-lang="python" data-label="numerical derivatives" data-run>
+import numpy as np
+def numdiff(f, x, h=1e-5):
+    return (f(x + h) - f(x - h)) / (2 * h)       # central difference: error ~ h^2
+
+sigmoid = lambda x: 1 / (1 + np.exp(-x))
+x = 0.7
+print("sigmoid'  numeric:", numdiff(sigmoid, x), " formula:", sigmoid(x) * (1 - sigmoid(x)))
+print("tanh'     numeric:", numdiff(np.tanh, x), " formula:", 1 - np.tanh(x) ** 2)
+print("(x^3-2x)' at 2   :", numdiff(lambda t: t**3 - 2*t, 2.0))
+
+# Forward vs central difference accuracy
+f, true = np.sin, np.cos(1.0)
+for h in [1e-1, 1e-3, 1e-5]:
+    fwd = (f(1 + h) - f(1)) / h
+    cen = (f(1 + h) - f(1 - h)) / (2 * h)
+    print(f"h={h:.0e}  forward err={abs(fwd-true):.2e}  central err={abs(cen-true):.2e}")
+</script>
+
+<div class="exercise" data-kind="math">
+<p>(1) $f(x)=x^3-2x$. Find $f'(2)$. (2) Using $f(x+\epsilon)\approx f(x)+f'(x)\epsilon$, estimate $f(2.01)$ without computing it directly. Then check with a calculator.</p>
+<span class="quiz" data-answer="10" data-label="(1) f′(2) ="></span>
+<details><summary></summary>
+<p>(1) $f'(x)=3x^2-2$, so $f'(2)=10$. (2) $f(2)=4$, so $f(2.01)\approx 4+10\cdot0.01=4.1$. Exact: $2.01^3-4.02 = 8.120601-4.02 = 4.100601$. The linear approximation is extremely close for small nudges, and gradient descent relies on exactly that.</p>
+</details></div>
+</section>
+
+<section id="ca-chain">
+<h2>3. The chain rule: sensitivities multiply</h2>
+<p>If $y=f(u)$ and $u=g(x)$, a nudge in $x$ causes a nudge in $u$, which causes a nudge in $y$. The sensitivities multiply:</p>
+$$\frac{dy}{dx}=\frac{dy}{du}\cdot\frac{du}{dx}$$
+<div class="callout intuition"><span class="title">Gears analogy</span>
+<p>If gear $u$ turns 3× as fast as $x$, and $y$ turns 2× as fast as $u$, then $y$ turns 6× as fast as $x$. A deep network is a long chain of gears, and backprop multiplies the local "gear ratios" from the loss back to each weight.</p></div>
+<p><b>Example:</b> $y=e^{-x^2/2}$. Let $u=-x^2/2$, so $du/dx=-x$ and $dy/du=e^u$. Then $dy/dx=e^{-x^2/2}\cdot(-x)$.</p>
+<p><b>Longer chains</b> just keep multiplying: for $y=f_3(f_2(f_1(x)))$,</p>
+$$\frac{dy}{dx}=f_3'(\cdot)\,f_2'(\cdot)\,f_1'(\cdot).$$
+<div class="callout dl"><span class="title">Why sigmoid networks were hard to train</span>
+<p>Each sigmoid layer contributes a factor $\sigma'\le 0.25$. With 10 layers that's at most $0.25^{10}\approx 10^{-6}$, so early layers barely learn. This is the <b>vanishing gradient problem</b>, in its scalar form (you saw the matrix version with eigenvalues in Module 01). ReLU's derivative is 1 for active units, which is a big reason it took over.</p></div>
+
+<div class="exercise" data-kind="math">
+<p>Compute $\frac{d}{dx}e^{-x^2/2}$ at $x=1$ (4 decimals), and $\frac{d}{dx}\ln(1+e^{x})$ (the "softplus"). What familiar function is softplus's derivative?</p>
+<span class="quiz" data-answer="-0.6065" data-tol="0.001" data-label="value at x=1 ="></span>
+<details><summary></summary>
+<p>$-1\cdot e^{-1/2}\approx-0.6065$.</p>
+<p>Softplus: $\frac{1}{1+e^{x}}\cdot e^{x} = \frac{e^x}{1+e^x}=\frac{1}{1+e^{-x}}=\sigma(x)$. Softplus is a smooth ReLU, and its derivative is the sigmoid.</p>
+</details></div>
+</section>
+
+<section id="ca-grad">
+<h2>4. Partial derivatives and the gradient</h2>
+<p>For a function of many variables $f(x_1,\dots,x_n)$, the <b>partial derivative</b> $\frac{\partial f}{\partial x_i}$ is the sensitivity to $x_i$ alone, with all other variables held fixed. The <b>gradient</b> collects them into a vector:</p>
+$$\nabla f(\mathbf{x})=\begin{bmatrix}\frac{\partial f}{\partial x_1}\\\vdots\\\frac{\partial f}{\partial x_n}\end{bmatrix}\in\mathbb{R}^n,\qquad f(\mathbf{x}+\boldsymbol\epsilon)\approx f(\mathbf{x})+\nabla f(\mathbf{x})^\top\boldsymbol\epsilon$$
+<p>That last formula is the multi-variable linear approximation, and it uses a dot product (Module 01). Three consequences:</p>
+<ol>
+<li>The change in $f$ when you move in unit direction $\mathbf{u}$ is the <b>directional derivative</b> $\nabla f\cdot\mathbf{u}=\|\nabla f\|\cos\theta$.</li>
+<li>It's largest when $\mathbf{u}$ points along $\nabla f$. <b>The gradient points in the direction of steepest ascent</b>, and its length is the steepness.</li>
+<li>Moving perpendicular to $\nabla f$ doesn't change $f$, so <b>the gradient is perpendicular to contour lines</b>.</li>
+</ol>
+<p><b>Example:</b> $f(x,y)=x^2y+3y$. Then $\frac{\partial f}{\partial x}=2xy$ (treat $y$ as a constant) and $\frac{\partial f}{\partial y}=x^2+3$.</p>
+
+<div class="viz" id="gdViz">
+<div class="viz-title">Interactive: gradient descent on a loss surface</div>
+<div class="viz-hint">Bands are contour lines of the loss (darker = lower). Drag the orange start point. Raise the learning rate until it oscillates, then diverges. On the "elongated valley", notice the zig-zag: the gradient points across the valley, not along it.</div>
+<div class="row">
+<div class="canvas-wrap"><canvas></canvas></div>
+<div class="panel">
+<div class="controls" style="margin-top:0">
+<label>surface <select id="gdF">
+<option value="bowl">round bowl</option><option value="valley" selected>elongated valley</option>
+<option value="rosen">banana (Rosenbrock)</option><option value="saddle">saddle</option></select></label>
+<label>learning rate η <input type="range" id="gdLr" min="-3" max="0" step="0.01" value="-1.1"></label>
+<label>steps <input type="range" id="gdSteps" min="1" max="200" step="1" value="40"></label>
+<label><input type="checkbox" id="gdArrows" checked> gradient arrows</label>
+</div>
+<div class="readout" id="gdRead" style="margin-top:10px"></div>
+</div></div></div>
+
+<div class="exercise" data-kind="math">
+<p>For $f(x,y)=x^2y+3y$, compute $\nabla f(1,2)$. In which unit direction does $f$ <em>decrease</em> fastest from that point?</p>
+<span class="quiz" data-answer="4" data-label="∂f/∂x at (1,2) ="></span>
+<details><summary></summary>
+<p>$\nabla f = (2xy,\ x^2+3) = (4, 4)$. Fastest decrease is along $-\nabla f/\|\nabla f\| = (-1,-1)/\sqrt2\approx(-0.707,-0.707)$.</p>
+</details></div>
+</section>
+
+<section id="ca-gd">
+<h2>5. Gradient descent and why the learning rate matters</h2>
+<p>Plug the step $\boldsymbol\epsilon=-\eta\nabla f$ into the linear approximation:</p>
+$$f(\mathbf{x}-\eta\nabla f)\approx f(\mathbf{x})-\eta\,\|\nabla f\|^2 \le f(\mathbf{x})$$
+<p>For a small enough $\eta$, every step lowers the loss. The approximation only holds <b>locally</b>, though. Take too big a step and you overshoot.</p>
+<h3>5.1 The 1-D case, exactly</h3>
+<p>For $f(x)=\frac{\lambda}{2}x^2$ (curvature $\lambda$): $x\leftarrow x-\eta\lambda x=(1-\eta\lambda)x$. After $k$ steps $x_k=(1-\eta\lambda)^k x_0$. That is:</p>
+<ul>
+<li>$0\lt\eta\lt 1/\lambda$: smooth convergence.</li>
+<li>$1/\lambda\lt\eta\lt 2/\lambda$: converges while <b>oscillating</b>.</li>
+<li>$\eta\gt 2/\lambda$: <b>diverges</b>.</li>
+</ul>
+<div class="callout dl"><span class="title">Connecting to eigenvalues (Module 01)</span>
+<p>For a quadratic loss $\frac12\mathbf{x}^\top H\mathbf{x}$, the same analysis applies along each eigenvector of $H$ with its own $\lambda_i$. Stability requires $\eta\lt2/\lambda_{\max}$, but then the flattest direction (with $\lambda_{\min}$) moves at rate $\eta\lambda_{\min}\lt 2\lambda_{\min}/\lambda_{\max}$, which is tiny when the <b>condition number</b> is large. That is the zig-zag you saw in the valley, and it is the reason for momentum, Adam and normalisation layers (Module 05).</p></div>
+
+<script type="text/code" data-lang="python" data-label="gradient descent on a quadratic" data-run>
+import numpy as np
+H = np.array([[10.0, 0.0], [0.0, 1.0]])     # curvatures 10 and 1 -> condition number 10
+f = lambda x: 0.5 * x @ H @ x
+grad = lambda x: H @ x
+
+for lr in [0.05, 0.15, 0.19, 0.21]:
+    x = np.array([1.0, 1.0])
+    for _ in range(50):
+        x = x - lr * grad(x)
+    print(f"lr={lr:<5} -> f after 50 steps = {f(x):.3e}   (stable iff lr < 2/λmax = 0.2)")
+</script>
+
+<div class="exercise" data-kind="mixed">
+<p>For $f(x)=x^2$ (so $\lambda=2$), what learning rate makes gradient descent jump <em>exactly</em> to the minimum in one step from any $x_0$? What happens at $\eta=1$?</p>
+<span class="quiz" data-answer="0.5" data-label="η ="></span>
+<details><summary></summary>
+<p>$x\leftarrow(1-2\eta)x$. With $\eta=0.5$: $x\leftarrow0$ in one step ($\eta = 1/\lambda$ is Newton's method for a quadratic). With $\eta=1$: $x\leftarrow -x$, bouncing forever between $x_0$ and $-x_0$ (the boundary $\eta=2/\lambda$).</p>
+</details></div>
+</section>
+
+<section id="ca-jacobian">
+<h2>6. Vector functions and the Jacobian</h2>
+<p>A layer maps a vector to a vector: $\mathbf{y}=f(\mathbf{x})$ with $\mathbf{x}\in\mathbb{R}^n,\mathbf{y}\in\mathbb{R}^m$. Its derivative is a matrix of all partial derivatives, the <b>Jacobian</b>:</p>
+$$J=\frac{\partial\mathbf{y}}{\partial\mathbf{x}}=\begin{bmatrix}\frac{\partial y_1}{\partial x_1}&\cdots&\frac{\partial y_1}{\partial x_n}\\\vdots&\ddots&\vdots\\\frac{\partial y_m}{\partial x_1}&\cdots&\frac{\partial y_m}{\partial x_n}\end{bmatrix}\in\mathbb{R}^{m\times n},\qquad \mathbf{y}(\mathbf{x}+\boldsymbol\epsilon)\approx\mathbf{y}+J\boldsymbol\epsilon$$
+<p>The Jacobian is the <b>best linear approximation</b> of $f$ near $\mathbf{x}$: a matrix, i.e. a linear transformation (Module 01). Two important cases:</p>
+<ul>
+<li>Linear layer $\mathbf{y}=W\mathbf{x}$: $J=W$. The Jacobian of a linear map is the map itself.</li>
+<li>Element-wise activation $\mathbf{y}=\sigma(\mathbf{x})$: $J=\operatorname{diag}(\sigma'(x_1),\dots,\sigma'(x_n))$, a diagonal matrix.</li>
+</ul>
+<h3>6.1 Chain rule for vectors: Jacobians multiply</h3>
+$$\frac{\partial\mathbf{z}}{\partial\mathbf{x}}=\frac{\partial\mathbf{z}}{\partial\mathbf{y}}\frac{\partial\mathbf{y}}{\partial\mathbf{x}}\qquad\text{(matrix product of Jacobians)}$$
+<h3>6.2 Backprop computes vector–Jacobian products</h3>
+<p>The loss $L$ is a scalar, so $\frac{\partial L}{\partial\mathbf{y}}$ is a vector (we'll write $\bar{\mathbf{y}}$ for it and call it the upstream gradient). Going backwards through $\mathbf{y}=f(\mathbf{x})$:</p>
+$$\bar{\mathbf{x}}=J^\top\bar{\mathbf{y}}\qquad(\text{shape } n\text{, same as }\mathbf{x})$$
+<p>We never build the full Jacobian. Frameworks implement this "VJP" directly for each operation, which is why backprop costs about the same as the forward pass. This is <b>reverse-mode automatic differentiation</b>.</p>
+</section>
+
+<section id="ca-matrix">
+<h2>7. Matrix calculus: the five results you'll use constantly</h2>
+<p>Convention: the gradient of a scalar with respect to something has <b>the same shape as that something</b>.</p>
+<table>
+<tr><th>Expression (scalar)</th><th>Gradient</th></tr>
+<tr><td>$\mathbf{a}^\top\mathbf{x}$</td><td>$\nabla_{\mathbf{x}}=\mathbf{a}$</td></tr>
+<tr><td>$\mathbf{x}^\top A\mathbf{x}$</td><td>$\nabla_{\mathbf{x}}=(A+A^\top)\mathbf{x}$ $\;(=2A\mathbf{x}$ if symmetric$)$</td></tr>
+<tr><td>$\|\mathbf{x}\|^2$</td><td>$2\mathbf{x}$</td></tr>
+<tr><td>$\|X\mathbf{w}-\mathbf{y}\|^2$</td><td>$\nabla_{\mathbf{w}}=2X^\top(X\mathbf{w}-\mathbf{y})$</td></tr>
+<tr><td>Linear layer $Y=XW$ ($X$: $B\times n$, $W$: $n\times m$), upstream $G=\partial L/\partial Y$ ($B\times m$)</td><td>$\dfrac{\partial L}{\partial W}=X^\top G\ \ (n\times m)$, $\quad\dfrac{\partial L}{\partial X}=GW^\top\ \ (B\times n)$, $\quad\dfrac{\partial L}{\partial \mathbf b}=\textstyle\sum_{\text{batch}}G$</td></tr>
+</table>
+<div class="callout intuition"><span class="title">The shape trick: never memorise backprop formulas again</span>
+<p>For $Y=XW$ you know $\partial L/\partial W$ must be $n\times m$ (same shape as $W$), and it must involve $X$ ($B\times n$) and $G$ ($B\times m$). The only product that gives $n\times m$ is $X^\top G$. Likewise $\partial L/\partial X$ must be $B\times n$ from $G$ and $W$, which can only be $GW^\top$. Shapes force the answer. The bias gradient sums over the batch because the bias was <em>broadcast</em> (copied) to every row in the forward pass. In general, <b>broadcasting in the forward pass means summing in the backward pass</b>.</p></div>
+
+<script type="text/code" data-lang="python" data-label="verify the linear-layer gradients numerically" data-run>
+import numpy as np
+rng = np.random.default_rng(0)
+B, n, m = 4, 3, 2
+X, W, b = rng.normal(size=(B, n)), rng.normal(size=(n, m)), rng.normal(size=m)
+T = rng.normal(size=(B, m))                                     # targets
+
+def loss(W, b, X):
+    return 0.5 * np.sum((X @ W + b - T) ** 2)
+
+# analytic
+G = X @ W + b - T                                               # dL/dY
+dW, db, dX = X.T @ G, G.sum(axis=0), G @ W.T
+
+# numeric (central differences, one entry at a time)
+def num_grad(fun, P, h=1e-6):
+    g = np.zeros_like(P)
+    for idx in np.ndindex(P.shape):
+        old = P[idx]
+        P[idx] = old + h; fp = fun()
+        P[idx] = old - h; fm = fun()
+        P[idx] = old; g[idx] = (fp - fm) / (2 * h)
+    return g
+
+print("dW ok:", np.allclose(dW, num_grad(lambda: loss(W, b, X), W)))
+print("db ok:", np.allclose(db, num_grad(lambda: loss(W, b, X), b)))
+print("dX ok:", np.allclose(dX, num_grad(lambda: loss(W, b, X), X)))
+</script>
+
+<div class="exercise" data-kind="math">
+<p>Derive $\nabla_{\mathbf{w}}\|X\mathbf{w}-\mathbf{y}\|^2$ using the chain rule (let $\mathbf{r}=X\mathbf{w}-\mathbf{y}$). Set it to zero. Which equation from Module 01 do you get?</p>
+<details><summary></summary>
+<p>$L=\mathbf{r}^\top\mathbf{r}$, $\partial L/\partial\mathbf{r}=2\mathbf{r}$, and the Jacobian of $\mathbf{r}$ w.r.t. $\mathbf{w}$ is $X$. VJP: $\nabla_{\mathbf w}L=X^\top(2\mathbf r)=2X^\top(X\mathbf w-\mathbf y)$. Setting it to zero gives $X^\top X\mathbf{w}=X^\top\mathbf{y}$, the <b>normal equations</b> of least squares. The geometric argument (residual ⟂ column space) and the calculus argument (gradient = 0) agree.</p>
+</details></div>
+</section>
+
+<section id="ca-backprop">
+<h2>8. Backpropagation by hand on a computational graph</h2>
+<p>Any computation can be drawn as a graph of simple operations. Backprop does two passes:</p>
+<ol>
+<li><b>Forward:</b> compute every node's value from inputs to loss, storing them.</li>
+<li><b>Backward:</b> start with $\partial L/\partial L=1$ and walk the graph in reverse. At each node, multiply the upstream gradient by the node's <b>local derivative</b> and pass the result to its inputs. If a value feeds several places, <b>add</b> the gradients coming back from each.</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 640 190" width="640" role="img" aria-label="computational graph of a squared error neuron">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+<g font-family="system-ui" font-size="13" fill="none" stroke="currentColor" stroke-width="1.4">
+<circle cx="40" cy="40" r="22"/><circle cx="40" cy="110" r="22"/><circle cx="160" cy="75" r="24"/><circle cx="40" cy="165" r="20"/>
+<circle cx="280" cy="110" r="24"/><circle cx="400" cy="110" r="24"/><circle cx="520" cy="110" r="24"/><circle cx="400" cy="170" r="18"/>
+<path d="M62,45 L137,68" marker-end="url(#ah)"/><path d="M62,105 L137,82" marker-end="url(#ah)"/>
+<path d="M183,82 L257,103" marker-end="url(#ah)"/><path d="M60,163 L257,117" marker-end="url(#ah)"/>
+<path d="M304,110 L376,110" marker-end="url(#ah)"/><path d="M418,170 L380,125" marker-end="url(#ah)"/><path d="M424,110 L496,110" marker-end="url(#ah)"/>
+</g>
+<g font-family="system-ui" font-size="13" fill="currentColor" text-anchor="middle">
+<text x="40" y="44">w=3</text><text x="40" y="114">x=2</text><text x="160" y="79">×</text><text x="40" y="169">b=1</text>
+<text x="280" y="114">+</text><text x="400" y="114">−</text><text x="400" y="174">y=5</text><text x="520" y="114">(·)²</text>
+<text x="200" y="66" fill="var(--viz-a)">wx=6</text><text x="330" y="100" fill="var(--viz-a)">z=7</text><text x="455" y="100" fill="var(--viz-a)">e=2</text><text x="590" y="114" fill="var(--viz-a)">L=4</text>
+<text x="455" y="140" fill="var(--viz-b)">∂L/∂e=4</text><text x="330" y="140" fill="var(--viz-b)">∂L/∂z=4</text><text x="200" y="102" fill="var(--viz-b)">4</text>
+<text x="90" y="30" fill="var(--viz-b)">∂L/∂w=8</text><text x="90" y="128" fill="var(--viz-b)">∂L/∂x=12</text><text x="120" y="182" fill="var(--viz-b)">∂L/∂b=4</text>
+</g></svg>
+<figcaption>Forward values in blue, backward gradients in red, for $L=(wx+b-y)^2$.</figcaption>
+</figure>
+
+<div class="callout"><span class="title">Walk-through</span>
+<p><b>Forward:</b> $wx=6$, $z=wx+b=7$, $e=z-y=2$, $L=e^2=4$.</p>
+<p><b>Backward:</b></p>
+<ul>
+<li>$\frac{\partial L}{\partial e}=2e=4$</li>
+<li>$e=z-y$: local derivative 1, so $\frac{\partial L}{\partial z}=4\cdot1=4$</li>
+<li>$z=(wx)+b$: an addition node <b>copies</b> the gradient to both inputs, so $\frac{\partial L}{\partial b}=4$ and $\frac{\partial L}{\partial (wx)}=4$</li>
+<li>a multiplication node <b>swaps</b> the inputs: $\frac{\partial L}{\partial w}=4\cdot x=8$ and $\frac{\partial L}{\partial x}=4\cdot w=12$</li>
+</ul></div>
+<div class="callout intuition"><span class="title">Patterns worth memorising</span>
+<p><b>add</b> = gradient distributor · <b>multiply</b> = gradient swapper (scaled by the other input) · <b>max/ReLU</b> = gradient router (only the winner gets it) · <b>copy/reuse</b> = gradients <em>sum</em>.</p></div>
+
+<div class="exercise" data-kind="math">
+<p>A sigmoid neuron with cross-entropy loss: $z=wx+b$, $a=\sigma(z)$, $L=-\ln a$ (target is 1). With $x=1,\ w=2,\ b=-1$, compute $\partial L/\partial z$ and $\partial L/\partial w$. Show that in general $\partial L/\partial z = a-1$.</p>
+<span class="quiz" data-answer="-0.2689" data-tol="0.002" data-label="∂L/∂w ="></span>
+<details><summary></summary>
+<p>$z=1$, $a=\sigma(1)=0.7311$. $\frac{\partial L}{\partial a}=-\frac1a$, $\frac{\partial a}{\partial z}=a(1-a)$, so $\frac{\partial L}{\partial z}=-\frac1a\cdot a(1-a)=a-1=-0.2689$. Then $\frac{\partial L}{\partial w}=(a-1)\,x=-0.2689$.</p>
+<p>The neat result $\partial L/\partial z=a-y$ ("prediction minus target") is no accident. Sigmoid + cross-entropy (and softmax + cross-entropy) are designed to cancel like this, which avoids the vanishing $\sigma'$ factor (Module 03).</p>
+</details></div>
+</section>
+
+<section id="ca-autograd">
+<h2>9. Build your own autograd engine (≈60 lines)</h2>
+<p>PyTorch's <code>loss.backward()</code> is the algorithm above, automated. Building a tiny version yourself removes the mystery for good. Each <code>Value</code> stores its number, its gradient, its parents, and a small function that pushes its gradient to its parents (the local chain-rule step). <code>backward()</code> sorts the graph topologically and calls those functions in reverse order.</p>
+
+<script type="text/code" data-lang="python" data-label="tiny scalar autograd engine" data-run>
+import math
+
+class Value:
+    def __init__(self, data, parents=(), op=""):
+        self.data, self.grad = float(data), 0.0
+        self._parents, self._op = parents, op
+        self._backward = lambda: None          # how to push my grad to my parents
+
+    # --- operations: each defines forward value AND its local backward rule ---
+    def __add__(self, other):
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data + other.data, (self, other), "+")
+        def _bw():
+            self.grad += out.grad              # add: distribute
+            other.grad += out.grad
+        out._backward = _bw
+        return out
+
+    def __mul__(self, other):
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data * other.data, (self, other), "*")
+        def _bw():
+            self.grad += other.data * out.grad # multiply: swap
+            other.grad += self.data * out.grad
+        out._backward = _bw
+        return out
+
+    def __pow__(self, k):                      # k is a plain number
+        out = Value(self.data ** k, (self,), f"**{k}")
+        def _bw(): self.grad += k * self.data ** (k - 1) * out.grad
+        out._backward = _bw
+        return out
+
+    def tanh(self):
+        t = math.tanh(self.data)
+        out = Value(t, (self,), "tanh")
+        def _bw(): self.grad += (1 - t * t) * out.grad
+        out._backward = _bw
+        return out
+
+    def relu(self):
+        out = Value(max(0.0, self.data), (self,), "relu")
+        def _bw(): self.grad += (self.data > 0) * out.grad
+        out._backward = _bw
+        return out
+
+    # conveniences so normal math syntax works
+    __radd__ = __add__
+    __rmul__ = __mul__
+    def __neg__(self): return self * -1
+    def __sub__(self, o): return self + (-o)
+    def __rsub__(self, o): return (-self) + o
+
+    def backward(self):
+        order, seen = [], set()
+        def visit(v):                          # topological sort (parents before children)
+            if v not in seen:
+                seen.add(v)
+                for p in v._parents: visit(p)
+                order.append(v)
+        visit(self)
+        self.grad = 1.0                        # dL/dL = 1
+        for v in reversed(order):
+            v._backward()
+
+    def __repr__(self): return f"Value(data={self.data:.4f}, grad={self.grad:.4f})"
+
+# --- reproduce the hand-worked example: L = (w*x + b - y)^2 ---
+w, x, b = Value(3), Value(2), Value(1)
+L = (w * x + b - 5) ** 2
+L.backward()
+print("L =", L.data, "| dL/dw =", w.grad, "dL/dx =", x.grad, "dL/db =", b.grad)   # 8, 12, 4
+
+# --- gradients accumulate when a value is reused ---
+a = Value(3.0)
+c = a * a + a            # dc/da = 2a + 1 = 7
+c.backward()
+print("reuse: dc/da =", a.grad)
+
+# --- train one tanh neuron to map x -> target with gradient descent ---
+data = [(-2.0, -0.9), (-1.0, -0.6), (0.5, 0.4), (2.0, 0.95)]
+w, b = Value(0.1), Value(0.0)
+for step in range(200):
+    loss = sum(((w * xi + b).tanh() - yi) ** 2 for xi, yi in data)
+    w.grad = b.grad = 0.0              # IMPORTANT: reset grads (PyTorch: optimizer.zero_grad())
+    loss.backward()
+    w.data -= 0.1 * w.grad
+    b.data -= 0.1 * b.grad
+    if step % 50 == 0 or step == 199:
+        print(f"step {step:3d}  loss {loss.data:.4f}  w {w.data:.3f}  b {b.data:.3f}")
+</script>
+
+<div class="exercise" data-kind="code">
+<ol>
+<li>Add an <code>exp()</code> method to <code>Value</code> (hint: $\frac{d}{dx}e^x = e^x$) and a <code>sigmoid()</code> built from existing ops, e.g. <code>1 * (1 + (-self).exp()) ** -1</code>. Verify the sigmoid neuron exercise from Section 8: $\partial L/\partial w\approx -0.2689$ (you'll also need a <code>log()</code>, with local derivative $1/x$).</li>
+<li>What goes wrong in the training loop if you delete the line that resets <code>w.grad = b.grad = 0.0</code>? Try it.</li>
+</ol>
+<details><summary></summary>
+<script type="text/code" data-lang="python" data-label="solution (append after the Value class, then run)">
+def exp(self):
+    e = math.exp(self.data)
+    out = Value(e, (self,), "exp")
+    def _bw(): self.grad += e * out.grad
+    out._backward = _bw
+    return out
+
+def log(self):
+    out = Value(math.log(self.data), (self,), "log")
+    def _bw(): self.grad += (1 / self.data) * out.grad
+    out._backward = _bw
+    return out
+
+Value.exp, Value.log = exp, log
+Value.sigmoid = lambda self: (1 + (-self).exp()) ** -1
+
+w, x, b = Value(2), Value(1), Value(-1)
+L = -((w * x + b).sigmoid().log())
+L.backward()
+print(w.grad)   # -0.2689
+</script>
+<p>2. Without the reset, gradients from every step accumulate (<code>+=</code>), so each update uses the sum of all past gradients. The steps grow and training goes unstable. PyTorch also accumulates by default, which is why every training loop calls <code>optimizer.zero_grad()</code>.</p>
+</details></div>
+</section>
+
+<section id="ca-gradcheck">
+<h2>10. Gradient checking: your safety net</h2>
+<p>Whenever you write a backward pass by hand (a custom layer or loss, or reimplementing a paper), compare it against central differences:</p>
+$$\frac{\partial L}{\partial\theta_i}\approx\frac{L(\theta_i+h)-L(\theta_i-h)}{2h},\qquad \text{rel. error}=\frac{|g_{\text{analytic}}-g_{\text{numeric}}|}{\max(|g_{\text{analytic}}|,|g_{\text{numeric}}|,\epsilon)}$$
+<p>Rules of thumb in float64: rel. error below $10^{-7}$ is great; around $10^{-4}$ is suspicious; above $10^{-2}$ means a bug. Use <code>h ≈ 1e-5</code>, double precision, and turn off randomness (dropout) while checking. In PyTorch, <code>torch.autograd.gradcheck</code> does this for you.</p>
+</section>
+
+<section id="ca-second">
+<h2>11. Second order: the Hessian, curvature and convexity</h2>
+<p>The <b>Hessian</b> $H_{ij}=\frac{\partial^2 f}{\partial x_i\partial x_j}$ is the matrix of second derivatives. It is symmetric, and it gives the second-order Taylor expansion:</p>
+$$f(\mathbf{x}+\boldsymbol\epsilon)\approx f(\mathbf{x})+\nabla f^\top\boldsymbol\epsilon+\tfrac12\boldsymbol\epsilon^\top H\boldsymbol\epsilon$$
+<p>At a point where $\nabla f=0$, the eigenvalues of $H$ (Module 01, §10.5) classify it: all positive → local minimum; all negative → maximum; mixed → saddle. A function whose Hessian is PSD everywhere is <b>convex</b>, which means it is bowl-shaped and every local minimum is global. Linear and logistic regression losses are convex. Neural network losses are <em>not</em>, yet gradient descent still works remarkably well on them, which is an active research topic.</p>
+<p>Newton's method uses $\boldsymbol\epsilon=-H^{-1}\nabla f$. It is perfect for quadratics, but computing and inverting an $n\times n$ Hessian with $n$ = millions of parameters is impossible, which is why deep learning uses first-order methods (with tricks such as Adam that approximate diagonal curvature).</p>
+
+<div class="exercise" data-kind="math">
+<p>Find the Hessian of $f(x,y)=x^2-y^2$ and classify the critical point at the origin. Select "saddle" in the gradient-descent figure above and start exactly on the $x$-axis ($y=0$). What happens, and what happens if you start slightly off it?</p>
+<details><summary></summary>
+<p>$H=\begin{bmatrix}2&0\\0&-2\end{bmatrix}$, with eigenvalues $+2,-2$, so the origin is a <b>saddle</b>. Starting exactly at $y=0$, GD slides to the saddle and stops (the gradient is zero there). Any tiny $y\ne0$ grows by a factor $(1+2\eta)$ each step and eventually escapes. That's why the noise in stochastic gradient descent helps escape saddles.</p>
+</details></div>
+</section>
+
+<section id="ca-summary">
+<h2>12. Summary and sources</h2>
+<table>
+<tr><th>Idea</th><th>Takeaway</th></tr>
+<tr><td>Derivative</td><td>sensitivity: $\Delta f\approx f'\Delta x$</td></tr>
+<tr><td>Chain rule</td><td>sensitivities multiply along a path; sum over paths</td></tr>
+<tr><td>Gradient</td><td>direction of steepest ascent; ⟂ to contours; same shape as the parameter</td></tr>
+<tr><td>Gradient descent</td><td>$\theta\leftarrow\theta-\eta\nabla L$; stable iff $\eta\lt2/\lambda_{\max}$</td></tr>
+<tr><td>Jacobian</td><td>local linear map; backprop = vector–Jacobian products</td></tr>
+<tr><td>Linear layer grads</td><td>$\partial W=X^\top G$, $\partial X=GW^\top$, $\partial b=\sum G$, derived from shapes</td></tr>
+<tr><td>Hessian</td><td>curvature; eigenvalues classify min/max/saddle</td></tr>
+</table>
+<h3>Sources and further study</h3>
+<ul>
+<li>3Blue1Brown, <a href="https://www.3blue1brown.com/topics/calculus">Essence of Calculus</a> and <a href="https://www.3blue1brown.com/topics/neural-networks">Neural Networks (backprop chapters)</a>.</li>
+<li>Deisenroth et al., <a href="https://mml-book.com">Mathematics for Machine Learning</a>, Ch. 5 (Vector Calculus) and Ch. 7 (Continuous Optimization).</li>
+<li>Parr &amp; Howard, <a href="https://explained.ai/matrix-calculus/">The Matrix Calculus You Need for Deep Learning</a>.</li>
+<li>Stanford CS231n notes, <a href="https://cs231n.github.io/optimization-2/">Backpropagation, Intuitions</a> (the "add distributes, multiply swaps" patterns).</li>
+<li>Goodfellow et al., <a href="https://www.deeplearningbook.org/contents/numerical.html">Deep Learning Ch. 4</a> (numerical computation, Hessian, conditioning) and <a href="https://www.deeplearningbook.org/contents/mlp.html">Ch. 6.5</a> (back-propagation).</li>
+<li>Baydin et al., <a href="https://arxiv.org/abs/1502.05767">Automatic Differentiation in Machine Learning: a Survey</a>.</li>
+</ul>
+</section>
+
+</div></main>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const ORANGE = "#e08a00";
+  /* ---------- tangent ---------- */
+  (function () {
+    const box = document.getElementById("tanViz");
+    const P = new Plane(box.querySelector("canvas"), { xmin: -3.5, xmax: 3.5, ymin: -2.5, ymax: 4, height: 340, equal: false });
+    const F = {
+      sq: [(x) => x * x, (x) => 2 * x],
+      sig: [(x) => 1 / (1 + Math.exp(-x)), (x) => { const s = 1 / (1 + Math.exp(-x)); return s * (1 - s); }],
+      tanh: [Math.tanh, (x) => 1 - Math.tanh(x) ** 2],
+      relu: [(x) => Math.max(0, x), (x) => (x > 0 ? 1 : 0)],
+      sin: [Math.sin, Math.cos],
+      cub: [(x) => x ** 3 - 2 * x, (x) => 3 * x * x - 2],
+    };
+    const sel = box.querySelector("#tanF"), xs = box.querySelector("#tanX"), hs = box.querySelector("#tanH"), read = box.querySelector("#tanRead");
+    P.draw = (p) => {
+      p.grid(); p.ticks(1, 1);
+      const [f, df] = F[sel.value], x = +xs.value, h = +hs.value, y = f(x), m = df(x);
+      p.fn(f, p.col.a, 2.5);
+      const sm = (f(x + h) - y) / h;
+      p.fn((t) => y + sm * (t - x), p.col.muted, 1.2);
+      p.fn((t) => y + m * (t - x), ORANGE, 2.5);
+      p.dot(x, y, ORANGE, 5); p.dot(x + h, f(x + h), p.col.muted, 4);
+      read.textContent = `f(x) = ${y.toFixed(4)}\ntrue slope f'(x)            = ${m.toFixed(4)}\nsecant (f(x+h)-f(x))/h      = ${sm.toFixed(4)}   (h = ${h})\ncentral (f(x+h)-f(x-h))/2h  = ${((f(x + h) - f(x - h)) / (2 * h)).toFixed(4)}`;
+    };
+    [sel, xs, hs].forEach((e) => e.addEventListener("input", () => P.render()));
+    P.render();
+  })();
+
+  /* ---------- gradient descent ---------- */
+  (function () {
+    const box = document.getElementById("gdViz");
+    const P = new Plane(box.querySelector("canvas"), { xmin: -3, xmax: 3, ymin: -2.2, ymax: 2.2, height: 400 });
+    const S = {
+      bowl: { f: (x, y) => 0.5 * (x * x + y * y), g: (x, y) => [x, y], start: [-2.5, 1.6] },
+      valley: { f: (x, y) => 0.5 * (0.5 * x * x + 8 * y * y), g: (x, y) => [0.5 * x, 8 * y], start: [-2.6, 1.2] },
+      rosen: { f: (x, y) => 0.05 * (1 - x) ** 2 + 0.5 * (y - x * x) ** 2, g: (x, y) => [-0.1 * (1 - x) - 2 * x * (y - x * x), (y - x * x)], start: [-1.8, 1.8], min: 0 },
+      saddle: { f: (x, y) => 0.5 * (x * x - y * y) + 3, g: (x, y) => [x, -y], start: [-2.5, 0.05] },
+    };
+    const sel = box.querySelector("#gdF"), lr = box.querySelector("#gdLr"), steps = box.querySelector("#gdSteps"), arr = box.querySelector("#gdArrows"), read = box.querySelector("#gdRead");
+    let start = S.valley.start.slice();
+    P.addHandle({ get: () => start, set: (x, y) => { start = [x, y]; } });
+    P.draw = (p) => {
+      const s = S[sel.value];
+      p.heat(s.f, { cell: 5, log: sel.value !== "saddle" });
+      p.grid();
+      if (arr.checked) for (let x = -2.5; x <= 2.5; x += 0.5) for (let y = -2; y <= 2; y += 0.5) {
+        const [gx, gy] = s.g(x, y), n = Math.hypot(gx, gy); if (n < 1e-6) continue; const L = 0.22;
+        p.arrow(x, y, x + gx / n * L, y + gy / n * L, p.alpha(p.col.text, 0.35), "", 1.2);
+      }
+      const eta = 10 ** +lr.value; let [x, y] = start; const path = [[x, y]]; let diverged = false;
+      for (let i = 0; i < +steps.value; i++) {
+        const [gx, gy] = s.g(x, y); x -= eta * gx; y -= eta * gy; path.push([x, y]);
+        if (!isFinite(x) || Math.abs(x) + Math.abs(y) > 1e3) { diverged = true; break; }
+      }
+      p.path(path, ORANGE, 2);
+      path.forEach(([a, b], i) => p.dot(a, b, ORANGE, i === 0 ? 6 : 2.5));
+      const fin = path[path.length - 1];
+      read.textContent = `η = ${eta.toFixed(4)}\nstart loss = ${s.f(...start).toFixed(4)}\nloss after ${path.length - 1} steps = ${diverged ? "DIVERGED ∞" : s.f(...fin).toFixed(5)}\n` +
+        (sel.value === "valley" ? `curvatures: 0.5 (along x) and 8 (along y)\nstable iff η < 2/8 = 0.25` : sel.value === "bowl" ? "curvature 1 in every direction\nstable iff η < 2" : sel.value === "saddle" ? "curvature +1 (x) and −1 (y)\nstart near y = 0 and watch it escape" : "curved, narrow valley: hard for plain GD");
+    };
+    sel.onchange = () => { start = S[sel.value].start.slice(); P.render(); };
+    [lr, steps, arr].forEach((e) => e.addEventListener("input", () => P.render()));
+    P.render();
+  })();
+});
+</script>
+</body>
+</html>
