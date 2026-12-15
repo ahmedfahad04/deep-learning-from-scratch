@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>t</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head><body>
+<div class="layout"><aside class="sidebar"></aside><main class="content"><h2>Hi</h2></main></div>
+<script>
+window.addEventListener("DOMContentLoaded", () => setTimeout(() => {
+  const btn = document.querySelector(".theme-switch button");
+  const out = [];
+  out.push("start:" + (document.documentElement.getAttribute("data-theme") || "none") + "/" + btn.textContent.trim() + "/" + btn.getAttribute("aria-label"));
+  for (let i = 0; i < 4; i++) { btn.click(); out.push("click:" + document.documentElement.getAttribute("data-theme") + "/" + btn.textContent.trim() + "/saved:" + localStorage.getItem("dlfs:theme")); }
+  document.title = out.join(" | ");
+  out.forEach((l) => { const p = document.createElement("p"); p.className = "result"; p.textContent = l; document.body.appendChild(p); });
+}, 50));
+</script>
+</body></html>

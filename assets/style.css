@@ -114,16 +114,17 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   border: 1px solid transparent; background: transparent; color: var(--text); border-radius: 9px; cursor: pointer;
   transition: background .15s, border-color .15s;
 }
-.icon-btn:hover { background: var(--surface-2); border-color: var(--border); }
+.icon-btn:hover { background: var(--surface-2); border-color: var(--border); text-decoration: none; }
 .icon-btn svg, .theme-switch svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.theme-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
+.theme-switch { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
 .theme-switch button {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; font-weight: 500;
+  background: transparent; color: var(--text); cursor: pointer; font-size: 14px; font-weight: 500;
+  transition: background .15s, color .15s;
 }
 .theme-switch button svg { width: 17px; height: 17px; }
-.theme-switch button:hover { color: var(--text); }
-.theme-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.theme-switch button:hover { background: var(--accent-soft); color: var(--accent); }
+.theme-switch button:active { transform: scale(.97); }
 .btn {
   font: inherit; font-family: var(--sans); font-size: 14px; border: 1px solid var(--border); background: var(--surface);
   color: var(--text); border-radius: 8px; padding: 6px 12px; cursor: pointer;

@@ -43,10 +43,18 @@
     paintThemeSwitch();
     window.dispatchEvent(new Event("dlfs-theme"));
   }
+  const nextTheme = (t) => THEMES[(THEMES.indexOf(t) + 1) % THEMES.length];
+  // one button, cycling light -> dim -> dark -> light …
   function paintThemeSwitch() {
-    const t = currentTheme();
-    document.querySelectorAll(".theme-switch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.theme === t)));
+    const t = currentTheme(), n = nextTheme(t), meta = THEME_META[t];
+    document.querySelectorAll(".theme-switch button").forEach((b) => {
+      b.dataset.theme = t;
+      b.setAttribute("aria-label", `Colour theme: ${meta.label}. Switch to ${THEME_META[n].label.toLowerCase()}`);
+      b.title = `Theme: ${meta.label} — click for ${THEME_META[n].label.toLowerCase()}`;
+      b.innerHTML = meta.icon + `<span class="lbl">${meta.label}</span>`;
+    });
   }
+  const cycleTheme = () => setTheme(nextTheme(currentTheme()));
 
   /* ---------- sidebar collapse (desktop) / drawer (mobile) ---------- */
   if (store.get("sidebarCollapsed", false)) document.documentElement.classList.add("pre-collapsed");
@@ -65,7 +73,14 @@
     sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
     dim: '<svg viewBox="0 0 24 24"><path d="M2 6s1.5-2 5-2 5 2 5 2v14s-1.5-1-5-1-5 1-5 1z"/><path d="M12 6s1.5-2 5-2 5 2 5 2v14s-1.5-1-5-1-5 1-5 1z"/></svg>',
     moon: '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>',
+    github: '<svg viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>',
   };
+  const THEME_META = {
+    light: { icon: ICON.sun, label: "Light" },
+    dim: { icon: ICON.dim, label: "Dim" },
+    dark: { icon: ICON.moon, label: "Dark" },
+  };
+  const GITHUB_URL = "https://github.com/ahmedfahad04/deep-learning-from-scratch";
 
   document.addEventListener("DOMContentLoaded", () => {
     buildChrome();
@@ -104,12 +119,11 @@
       <span class="crumb">/ ${cur.num} · ${cur.title}</span>
       <span class="spacer"></span>
       <div class="theme-switch" role="group" aria-label="Colour theme">
-        <button data-theme="light" title="Light theme">${ICON.sun}<span class="lbl">Light</span></button>
-        <button data-theme="dim" title="Dim theme: warm paper">${ICON.dim}<span class="lbl">Dim</span></button>
-        <button data-theme="dark" title="Dark theme">${ICON.moon}<span class="lbl">Dark</span></button>
-      </div>`;
+        <button title="Theme: light">${ICON.sun}<span class="lbl">Light</span></button>
+      </div>
+      <a class="icon-btn" href="${GITHUB_URL}" target="_blank" rel="noopener" aria-label="View source on GitHub" title="View source on GitHub">${ICON.github}</a>`;
     document.body.prepend(top);
-    top.querySelectorAll(".theme-switch button").forEach((b) => (b.onclick = () => setTheme(b.dataset.theme)));
+    top.querySelector(".theme-switch button").onclick = cycleTheme;
     paintThemeSwitch();
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintThemeSwitch);
     if (hasSide) top.querySelector("#menuBtn").onclick = toggleSidebar;
