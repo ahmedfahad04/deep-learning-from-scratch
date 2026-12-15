@@ -26,6 +26,7 @@
 <div class="callout">
 <span class="title">How to use this module</span>
 <ul>
+<li><b>Read each idea in three passes.</b> A violet <b>Picture it first</b> box shows the idea with drawings and no symbols. A green <b>Now connect it to a neural network</b> box shows the same idea inside a real layer. A red <b>Key takeaway</b> box pairs each plain meaning with the formal name you will see in books and papers. The formulas in between are the precise version of what the pictures already showed you.</li>
 <li><b>Go in order.</b> Each section uses the one before it. Eigenvectors, for example, only make sense once you can picture a matrix as a way of stretching space.</li>
 <li><b>Play with every interactive figure.</b> Keep dragging until you can guess what will happen before you let go.</li>
 <li><b>Run the code.</b> Blocks marked <span class="pill">▶ Run</span> run real Python in your browser. The first run downloads about 10 MB. You can edit any block; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs it.</li>
@@ -72,6 +73,16 @@
 <!-- ======================================================= -->
 <section id="la-vectors">
 <h2>1. Vectors: arrows and lists of numbers</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what is a space, and what is a vector?</span>
+<p>Imagine drawing on paper. Before any formula, ask one question: <em>how many numbers do I need to say exactly where something is?</em></p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">A line (1-D space)</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="12.0" y1="55.0" x2="148.0" y2="55.0" stroke="currentColor" stroke-width="1.6" opacity="1"/><line x1="20.0" y1="51.0" x2="20.0" y2="59.0" stroke="currentColor" stroke-width="1.2" opacity="0.5"/><line x1="40.0" y1="51.0" x2="40.0" y2="59.0" stroke="currentColor" stroke-width="1.2" opacity="0.5"/><line x1="60.0" y1="51.0" x2="60.0" y2="59.0" stroke="currentColor" stroke-width="1.2" opacity="0.5"/><line x1="80.0" y1="51.0" x2="80.0" y2="59.0" stroke="currentColor" stroke-width="1.2" opacity="0.5"/><line x1="100.0" y1="51.0" x2="100.0" y2="59.0" stroke="currentColor" stroke-width="1.2" opacity="0.5"/><line x1="120.0" y1="51.0" x2="120.0" y2="59.0" stroke="currentColor" stroke-width="1.2" opacity="0.5"/><line x1="140.0" y1="51.0" x2="140.0" y2="59.0" stroke="currentColor" stroke-width="1.2" opacity="0.5"/><circle cx="100.0" cy="55.0" r="4.5" fill="var(--viz-a)" opacity="1"/><text x="100" y="42" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">x = 2</text><text x="80" y="82" fill="currentColor" font-size="10.5" font-weight="400" text-anchor="middle" font-family="system-ui, sans-serif">one number</text></svg><p>A bead on a wire. One number, how far along the wire, pins it down.</p><span class="result">1 number per position</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">A sheet of paper (2-D space)</span><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="14" y="8" width="132" height="84" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.2"/><line x1="14.0" y1="80.0" x2="146.0" y2="80.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="30.0" y1="8.0" x2="30.0" y2="92.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="105.0" y1="35.0" x2="105.0" y2="80.0" stroke="var(--viz-a)" stroke-width="1" opacity="1" stroke-dasharray="4 3"/><line x1="30.0" y1="35.0" x2="105.0" y2="35.0" stroke="var(--viz-a)" stroke-width="1" opacity="1" stroke-dasharray="4 3"/><circle cx="105.0" cy="35.0" r="4.5" fill="var(--viz-a)" opacity="1"/><text x="118" y="28" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">(3, 2)</text><text x="80" y="60" fill="currentColor" font-size="10.5" font-weight="400" text-anchor="middle" font-family="system-ui, sans-serif">two numbers</text></svg><p>A dot on a page. You need two numbers: how far right and how far up.</p><span class="result">2 numbers per position</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">The room around you (3-D space)</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="55.0" y1="72.0" x2="150.0" y2="72.0" stroke="currentColor" stroke-width="1.2" opacity="0.45"/><line x1="55.0" y1="72.0" x2="55.0" y2="8.0" stroke="currentColor" stroke-width="1.2" opacity="0.45"/><line x1="55.0" y1="72.0" x2="15.0" y2="96.0" stroke="currentColor" stroke-width="1.2" opacity="0.45"/><line x1="110.0" y1="40.0" x2="110.0" y2="72.0" stroke="var(--viz-a)" stroke-width="1" opacity="1" stroke-dasharray="4 3"/><line x1="110.0" y1="72.0" x2="92.0" y2="83.0" stroke="var(--viz-a)" stroke-width="1" opacity="1" stroke-dasharray="4 3"/><circle cx="110.0" cy="40.0" r="4.5" fill="var(--viz-a)" opacity="1"/><text x="118" y="30" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">(3, 2, 1)</text><text x="40" y="22" fill="currentColor" font-size="10" font-weight="400" text-anchor="middle" font-family="system-ui, sans-serif">three</text><text x="40" y="34" fill="currentColor" font-size="10" font-weight="400" text-anchor="middle" font-family="system-ui, sans-serif">numbers</text></svg><p>A fly in the room. Right, up, and forward: three numbers.</p><span class="result">3 numbers per position</span></div>
+</div>
+<p>A <b>space</b> is simply the set of all positions where something can exist. A <b>vector</b> is one position in that space, written as the list of numbers that takes you there from a fixed starting point (the origin). Read it as an arrow from the origin, or as a list of numbers: same thing.</p>
+</div>
+
 <p>Suppose someone gives you directions: "walk 3 blocks east, then 2 blocks north." Those two numbers, written together as $(3, 2)$, are a <b>vector</b>. You can picture a vector in two equivalent ways, and deep learning uses both all the time:</p>
 <div class="twocol">
 <div class="callout intuition"><span class="title">As an arrow</span>An arrow starting at the origin with a <b>direction</b> and a <b>length</b>. $\mathbf{v}=\begin{bmatrix}3\\2\end{bmatrix}$ means "go 3 right, then 2 up."</div>
@@ -117,6 +128,22 @@ x = img.reshape(-1)              # -1 means "work out the length for me"
 print("image as a vector:", x.shape)
 </script>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>Nothing stops you from needing <em>more</em> than three numbers. A 28×28 grayscale photo is 784 brightness values, so each photo is <b>one point in a 784-dimensional space</b>. A layer with 256 outputs places its answer at one point in a 256-D space. Inside a language model, each word is a point in a space with thousands of dimensions.</p>
+<p>You can't draw 784 axes, but every rule from the line, the page and the room still holds. Similar photos sit near each other, and the network's job is to move points around until the ones that should be told apart are easy to separate.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Spaces and vectors, plain and formal</span>
+<ul class="terms">
+<li><b>Space</b>: where things (inputs, outputs, hidden values) can exist. <span class="formal">Formal name: a <em>vector space</em>, e.g. $\mathbb{R}^n$, a set closed under adding and scaling.</span></li>
+<li><b>Vector</b>: one position in the space, as an arrow or a list of numbers. <span class="formal">Formal name: an element $\mathbf{x}\in\mathbb{R}^n$; its entries are <em>components</em>.</span></li>
+<li><b>Dimension</b>: how many numbers you need to say where you are. <span class="formal">Formal name: $\dim\mathbb{R}^n = n$.</span></li>
+<li><b>Add / scale</b>: do one trip after another / repeat a trip $c$ times. <span class="formal">Formal names: <em>vector addition</em> and <em>scalar multiplication</em>.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> every input, hidden state and output of a network is a point in some space, and linear algebra is the rulebook for moving points around.</p>
+</div>
+
 <div class="exercise" data-kind="math">
 <p>Let $\mathbf{a}=\begin{bmatrix}1\\-2\\4\end{bmatrix}$ and $\mathbf{b}=\begin{bmatrix}0\\3\\-1\end{bmatrix}$. Compute $2\mathbf{a}-3\mathbf{b}$. What is its third entry?</p>
 <span class="quiz" data-answer="11" data-label="third entry ="></span>
@@ -128,6 +155,16 @@ print("image as a vector:", x.shape)
 <!-- ======================================================= -->
 <section id="la-span">
 <h2>2. Combining vectors: span, independence and basis</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what is a span?</span>
+<p><b>Span means every position you can reach by combining the directions (vectors) you are given.</b> You may stretch each arrow by any amount, flip it backwards, and add the results.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">One arrow</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="50.0" x2="152.0" y2="50.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="80.0" y1="6.0" x2="80.0" y2="94.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="14.0" y1="83.0" x2="146.0" y2="17.0" stroke="var(--viz-a)" stroke-width="1.3" opacity="0.7" stroke-dasharray="4 3"/><line x1="80.0" y1="50.0" x2="104.8" y2="37.6" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="112.0,34.0 106.6,41.2 103.1,34.0" fill="var(--viz-a)"/><text x="120" y="88" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">a line</text></svg><p>One arrow pointing right-ish. Multiply by 2: twice as far. By 3: three times as far. By −1: backwards. Every position you can reach lies on one line.</p><span class="result">Span of one non-zero vector = a line</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Two independent arrows</span><svg viewBox="0 0 160 100" aria-hidden="true"><rect x="8" y="6" width="144" height="88" fill="var(--viz-c)" fill-opacity="0.13"/><line x1="8.0" y1="50.0" x2="152.0" y2="50.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="80.0" y1="6.0" x2="80.0" y2="94.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="80.0" y1="50.0" x2="106.0" y2="50.0" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="114.0,50.0 106.0,54.0 106.0,46.0" fill="var(--viz-a)"/><line x1="80.0" y1="50.0" x2="80.0" y2="26.0" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><polygon points="80.0,18.0 84.0,26.0 76.0,26.0" fill="var(--viz-b)"/><text x="118" y="88" fill="var(--viz-c)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">the whole plane</text></svg><p>One arrow points right, one points up. Some amount of right plus some amount of up reaches any point on the page.</p><span class="result">Span = the entire 2-D plane</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Two arrows, same direction</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="50.0" x2="152.0" y2="50.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="80.0" y1="6.0" x2="80.0" y2="94.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="8.0" y1="50.0" x2="152.0" y2="50.0" stroke="var(--viz-a)" stroke-width="1.3" opacity="0.7" stroke-dasharray="4 3"/><line x1="80.0" y1="50.0" x2="132.0" y2="50.0" stroke="var(--viz-b)" stroke-width="4" opacity="1"/><polygon points="140.0,50.0 132.0,54.0 132.0,46.0" fill="var(--viz-b)"/><line x1="80.0" y1="50.0" x2="98.0" y2="50.0" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="106.0,50.0 98.0,54.0 98.0,46.0" fill="var(--viz-a)"/><text x="80" y="84" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">still only a line</text></svg><p>Both arrows point right; one is just longer. However you combine them, you never leave that line.</p><span class="result">Span = still a line, NOT a plane</span></div>
+</div>
+<p>Example C is the important one: <em>having two vectors does not guarantee two directions</em>. The second arrow was redundant. Sections 2.3 and 2.4 give that redundancy its formal name.</p>
+</div>
+
 <p>Imagine you're in a city where you can only travel along two kinds of streets: east–west and north–south. By walking some amount along each, you can reach <em>any</em> spot in the city. Now imagine both of your allowed directions point east, one just being a longer stride. You're stuck on a single line and can never go north. These three ideas capture exactly that situation.</p>
 
 <h3>2.1 Linear combination</h3>
@@ -167,6 +204,26 @@ print("independent directions (first set): ", np.linalg.matrix_rank(V_indep))  #
 print("independent directions (second set):", np.linalg.matrix_rank(V_dep))    # 1 -> only a line
 </script>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>Remember that a layer computes $\mathbf{y}=W\mathbf{x}$. Take a weight matrix with two columns:</p>
+$$W=\begin{bmatrix}1&0\\0&1\\0&0\end{bmatrix},\qquad \mathbf{y}=W\begin{bmatrix}x_1\\x_2\end{bmatrix}=x_1\begin{bmatrix}1\\0\\0\end{bmatrix}+x_2\begin{bmatrix}0\\1\\0\end{bmatrix}.$$
+<p>The columns are the two directions the layer has to work with: the first points along the x-axis, the second along the y-axis. Whatever the input, the output is "some amount of column 1 plus some amount of column 2", so it can never move along the z-axis. <b>The output lives in a 2-D plane inside 3-D space.</b></p>
+<p>Now change the second column to $(2,0,0)$, twice the first. This is Example C: the layer still has two columns but only one real direction, so every output lies on a single line. It has three output numbers yet can express only one pattern. Counting real directions like this is called <b>rank</b> (Section 9), and fine-tuning methods such as LoRA deliberately give a weight update only a few directions to save memory.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Span, plain and formal</span>
+<ul class="terms">
+<li><b>Space</b>: where outputs can exist. <span class="formal">Formal name: the codomain, here $\mathbb{R}^3$.</span></li>
+<li><b>Linear combination</b>: stretch each given arrow by some amount and add them up. <span class="formal">Formal: $c_1\mathbf v_1+\dots+c_k\mathbf v_k$ with coefficients $c_i$.</span></li>
+<li><b>Span</b>: all positions you can reach using combinations of the given vectors. <span class="formal">Formal: $\operatorname{span}(\mathbf v_1,\dots,\mathbf v_k)$, always a <em>subspace</em> (line, plane, … through the origin).</span></li>
+<li><b>Independent</b>: no arrow is redundant; each adds a genuinely new direction. <span class="formal">Formal: <em>linearly independent</em>; the only combination giving $\mathbf 0$ is the trivial one.</span></li>
+<li><b>Basis / dimension</b>: the smallest set of arrows that still reaches everywhere / how many it has. <span class="formal">Formal: a linearly independent spanning set; its size is the dimension.</span></li>
+<li><b>Weight columns</b>: the directions available to a neural network layer. <span class="formal">Formal: their span is the <em>column space</em> $\mathcal C(W)$, the set of all possible outputs.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> the weight matrix determines which directions a layer can produce outputs in.</p>
+</div>
+
 <div class="exercise" data-kind="math">
 <p>Are $\mathbf{u}=(1,2)$ and $\mathbf{v}=(-2,-4)$ independent? What do they span? Next, write $\mathbf{w}=(3,1)$ as a combination $c_1(1,0)+c_2(1,1)$. What is $c_1$?</p>
 <span class="quiz" data-answer="2" data-label="c₁ ="></span>
@@ -179,6 +236,16 @@ print("independent directions (second set):", np.linalg.matrix_rank(V_dep))    #
 <!-- ======================================================= -->
 <section id="la-dot">
 <h2>3. Dot product, length, angle and projection</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what does a dot product measure?</span>
+<p>Think of the dot product as an <b>agreement score</b> between two arrows: how much do they point the same way, weighted by how long they are?</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Pointing the same way</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="25.0" y1="80.0" x2="127.7" y2="33.3" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="135.0,30.0 129.4,37.0 126.1,29.7" fill="var(--viz-a)"/><line x1="25.0" y1="80.0" x2="93.0" y2="41.9" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><polygon points="100.0,38.0 95.0,45.4 91.1,38.4" fill="var(--viz-b)"/><text x="80" y="95" fill="var(--viz-c)" font-size="10" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">a · b  large, positive</text></svg><p>Two arrows that roughly agree. One pushes along the other.</p><span class="result">Big positive number</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">At a right angle</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="40.0" y1="75.0" x2="132.0" y2="75.0" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="140.0,75.0 132.0,79.0 132.0,71.0" fill="var(--viz-a)"/><line x1="40.0" y1="75.0" x2="40.0" y2="20.0" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><polygon points="40.0,12.0 44.0,20.0 36.0,20.0" fill="var(--viz-b)"/><path d="M40.0,65.0 L50.0,65.0 L50.0,75.0" fill="none" stroke="currentColor" stroke-width="1" opacity="1"/><text x="95" y="95" fill="var(--viz-c)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">a · b = 0</text></svg><p>Walking north does nothing for your progress east. No agreement at all.</p><span class="result">Exactly zero</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Pointing apart</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="80.0" y1="50.0" x2="137.0" y2="50.0" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="145.0,50.0 137.0,54.0 137.0,46.0" fill="var(--viz-a)"/><line x1="80.0" y1="50.0" x2="25.9" y2="60.5" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><polygon points="18.0,62.0 25.1,56.6 26.6,64.4" fill="var(--viz-b)"/><text x="80" y="92" fill="var(--viz-c)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">a · b  negative</text></svg><p>The arrows mostly disagree, like pulling a rope in opposite directions.</p><span class="result">Negative number</span></div>
+</div>
+<p>The receipt example below computes exactly this score: quantities and prices "agree" where you bought a lot of something expensive.</p>
+</div>
+
 <p>Start with a shopping receipt. You buy 2 apples, 3 breads and 1 milk, at prices 0.5, 2 and 1.5. Your bill is $2(0.5)+3(2)+1(1.5)=8.5$. You multiplied matching entries of two lists (quantities and prices) and added them up. That operation is the <b>dot product</b> (also called the <b>inner product</b> or <b>scalar product</b>, because the result is a single number), the most-used operation in deep learning.</p>
 <div class="callout def"><span class="title">Dot product</span>
 $$\mathbf{a}\cdot\mathbf{b} = \mathbf{a}^\top\mathbf{b} = \sum_{i=1}^n a_i b_i = a_1b_1+a_2b_2+\dots+a_nb_n$$
@@ -249,6 +316,27 @@ print("leftover . a   =", round(a @ rest, 10), " (zero: perpendicular)")
 print("L1, Linf of a  =", np.linalg.norm(a, 1), np.linalg.norm(a, np.inf))
 </script>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>A single neuron computes $z=\mathbf w\cdot\mathbf x+b$. Read the weights $\mathbf w$ as the <b>pattern the neuron is looking for</b>, and $z$ as how strongly the input matches it. Say the features are (has whiskers, has fur, has feathers) and the neuron's weights are $\mathbf w=(1,\,1,\,-1)$:</p>
+<ul>
+<li>a cat, $\mathbf x=(1,1,0)$: $\ \mathbf w\cdot\mathbf x = 1+1+0 = 2$, strong agreement, the neuron fires;</li>
+<li>a bird, $\mathbf x=(0,0,1)$: $\ \mathbf w\cdot\mathbf x = -1$, disagreement, the neuron stays quiet.</li>
+</ul>
+<p>The same score appears everywhere: attention in Transformers scores every query against every key with $\mathbf q\cdot\mathbf k$, and search engines rank results by the cosine similarity of their embeddings.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Dot product, plain and formal</span>
+<ul class="terms">
+<li><b>Dot product</b>: an agreement score between two vectors. <span class="formal">Formal name: the <em>inner product</em>, $\mathbf a\cdot\mathbf b=\sum_i a_ib_i=\|\mathbf a\|\|\mathbf b\|\cos\theta$.</span></li>
+<li><b>Length</b>: how long the arrow is. <span class="formal">Formal name: the Euclidean <em>norm</em> $\|\mathbf a\|=\sqrt{\mathbf a\cdot\mathbf a}$.</span></li>
+<li><b>Right angle</b>: no agreement; a score of zero. <span class="formal">Formal name: <em>orthogonal</em>, $\mathbf a\cdot\mathbf b=0$.</span></li>
+<li><b>Same direction only</b>: agreement with lengths ignored. <span class="formal">Formal name: <em>cosine similarity</em> $\cos\theta\in[-1,1]$.</span></li>
+<li><b>Shadow</b>: how far $\mathbf b$ reaches along $\mathbf a$. <span class="formal">Formal name: the <em>projection</em> of $\mathbf b$ onto $\mathbf a$.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> every neuron, and every attention score, is a dot product asking "how much does this input look like my pattern?"</p>
+</div>
+
 <div class="exercise" data-kind="math">
 <p>With $\mathbf{a}=(1,2,2)$ and $\mathbf{b}=(2,0,1)$, compute by hand: (1) $\mathbf{a}\cdot\mathbf{b}$, (2) $\|\mathbf{a}\|$, (3) $\cos\theta$ to 3 decimals, (4) the length of $\mathbf{b}$'s shadow on $\mathbf{a}$ and the projection vector $\operatorname{proj}_{\mathbf{a}}\mathbf{b}$. Then run the code above to check.</p>
 <span class="quiz" data-answer="0.596" data-tol="0.002" data-label="cos θ ≈"></span>
@@ -270,6 +358,16 @@ print("L1, Linf of a  =", np.linalg.norm(a, 1), np.linalg.norm(a, np.inf))
 <!-- ======================================================= -->
 <section id="la-matrices">
 <h2>4. Matrices and multiplying a matrix by a vector</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what does a matrix do to a list of numbers?</span>
+<p>A matrix is a table, and multiplying it by a vector can be read in two equally valid ways. Keep both in mind; deep learning switches between them constantly.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Several receipts at once</span><p>Each row is one shop's price list. Multiplying by your shopping list (4 apples, 1 bread) gives one bill per shop: one dot product per row.</p><span class="result">Row picture: one score per row</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Mixing paint</span><p>Each column is one paint colour. The input says how much of each to pour in: 4 cups of column 1 plus 1 cup of column 2.</p><span class="result">Column picture: a mix of the columns</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">A machine with plugs</span><p>A 3×2 table takes 2 numbers in and gives 3 numbers out. Feed it 3 numbers and it simply doesn't fit.</p><span class="result">Size rule: (3×2) · (2) → (3)</span></div>
+</div>
+<p>The column picture is the span idea from Section 2 again: the output is always some combination of the columns.</p>
+</div>
+
 <p>A <b>matrix</b> is a table of numbers. $A\in\mathbb{R}^{m\times n}$ has $m$ rows and $n$ columns; we call it an "$m\times n$" ("$m$ by $n$") matrix, and when $m=n$ a <b>square</b> matrix. Its <b>transpose</b> $A^\top$ is the same table flipped across its diagonal, so row 1 becomes column 1: $(A^\top)_{ij}=A_{ji}$.</p>
 <p>Here is an everyday example. Three shops sell apples and bread at different prices. Put one shop per row and one item per column:</p>
 $$A=\begin{bmatrix}0.5 & 2.0\\ 0.6 & 1.8\\ 0.4 & 2.2\end{bmatrix}\ \begin{matrix}\leftarrow\text{shop 1}\\ \leftarrow\text{shop 2}\\ \leftarrow\text{shop 3}\end{matrix}\qquad \mathbf{x}=\begin{bmatrix}4\\1\end{bmatrix}\ \begin{matrix}\leftarrow\text{apples}\\ \leftarrow\text{breads}\end{matrix}$$
@@ -313,6 +411,21 @@ print("loops             =", out)
 print("A.T shape:", A.T.shape)
 </script>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>A layer with 784 inputs and 256 outputs stores $W\in\mathbb R^{256\times784}$. In the row picture, each of the 256 rows is one neuron's pattern, and $W\mathbf x$ computes all 256 agreement scores in one go. In the column picture, each of the 784 columns says how one input pixel pushes the 256 outputs, and the output is the mix. Same numbers, two stories: the row story explains what each neuron detects, the column story explains which outputs the layer can reach.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Matrix × vector, plain and formal</span>
+<ul class="terms">
+<li><b>Matrix</b>: a table of numbers that turns one list into another. <span class="formal">Formal: $A\in\mathbb R^{m\times n}$ defines a map $\mathbb R^n\to\mathbb R^m$.</span></li>
+<li><b>Row picture</b>: each output is the dot product of one row with the input. <span class="formal">Formal: $(A\mathbf x)_i=\sum_j A_{ij}x_j$.</span></li>
+<li><b>Column picture</b>: the output is a mix of the columns, with the input as the recipe. <span class="formal">Formal: $A\mathbf x=\sum_j x_j\,\mathbf a_j$, a linear combination of the columns.</span></li>
+<li><b>Size rule</b>: inner sizes must match; the outer sizes give the result. <span class="formal">Formal: $(m\times n)(n)\to(m)$.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> a layer is a stack of neurons (rows) that, read the other way, mixes a fixed set of output directions (columns).</p>
+</div>
+
 <div class="exercise" data-kind="math">
 <p>Compute $\begin{bmatrix}2&-1&0\\1&3&2\end{bmatrix}\begin{bmatrix}1\\2\\-1\end{bmatrix}$ using <em>both</em> views. What is the second entry?</p>
 <span class="quiz" data-answer="5" data-label="second entry ="></span>
@@ -324,6 +437,16 @@ print("A.T shape:", A.T.shape)
 <!-- ======================================================= -->
 <section id="la-transform">
 <h2>5. Matrices as transformations of space</h2>
+<div class="callout picture"><span class="title">Forget the symbols: a matrix moves the whole page</span>
+<p>Draw a square grid on a rubber sheet and pin the centre. A matrix grabs the sheet and moves <em>every</em> point at once, with one rule: grid lines stay straight, parallel and evenly spaced. The dashed square is before; the coloured shape is after.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Stretch</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="80.0" x2="152.0" y2="80.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="45.0" y1="6.0" x2="45.0" y2="94.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><polygon points="45.0,80.0 75.0,80.0 75.0,50.0 45.0,50.0" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><polygon points="45.0,80.0 120.0,80.0 120.0,50.0 45.0,50.0" fill="var(--viz-a)" fill-opacity="0.2" stroke="var(--viz-a)" stroke-width="1.4"/><text x="110" y="30" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">stretched</text></svg><p>$\begin{bmatrix}2.5&0\\0&1\end{bmatrix}$ pulls the sheet sideways. Widths grow, heights stay.</p><span class="result">Nothing lost, just reshaped</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Rotate</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="82.0" x2="152.0" y2="82.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="65.0" y1="6.0" x2="65.0" y2="94.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><polygon points="65.0,82.0 95.0,82.0 95.0,52.0 65.0,52.0" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><polygon points="65.0,82.0 91.0,67.0 76.0,41.0 50.0,56.0" fill="var(--viz-b)" fill-opacity="0.2" stroke="var(--viz-b)" stroke-width="1.4"/><text x="125" y="30" fill="var(--viz-b)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">rotated</text></svg><p>Turn the sheet by 30°. Lengths and angles survive; only directions change.</p><span class="result">Nothing lost, just turned</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Flatten</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="80.0" x2="152.0" y2="80.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="45.0" y1="6.0" x2="45.0" y2="94.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><polygon points="45.0,80.0 75.0,80.0 75.0,50.0 45.0,50.0" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><line x1="45.0" y1="80.0" x2="105.0" y2="20.0" stroke="var(--viz-c)" stroke-width="4" opacity="1"/><text x="118" y="72" fill="var(--viz-c)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">flattened</text></svg><p>$\begin{bmatrix}1&1\\1&1\end{bmatrix}$ squashes the whole sheet onto one diagonal line.</p><span class="result">A dimension is lost for good</span></div>
+</div>
+<p>To know what any matrix does, you only need to watch where the two unit arrows $\hat\imath$ and $\hat\jmath$ land: <b>those landing spots are the columns</b>.</p>
+</div>
+
 <p>This is the most important idea in the module. Draw a square grid on a rubber sheet, pin the centre, and stretch, rotate or slant the sheet. As long as the grid lines stay <b>straight, parallel and evenly spaced</b>, and the centre stays put, you have done what a matrix does. Every point $\mathbf{x}$ moves to a new point $A\mathbf{x}$. Movements of this kind are called <b>linear transformations</b> (or <b>linear maps</b>). The textbook definition is exactly "respects adding and scaling": a map $T$ is linear when it satisfies <b>additivity</b> and <b>homogeneity</b>,</p>
 $$T(\mathbf u+\mathbf v)=T(\mathbf u)+T(\mathbf v),\qquad T(c\,\mathbf u)=c\,T(\mathbf u).$$
 <p>In words: adding the inputs adds the outputs, and scaling the input by $c$ scales the output by $c$. Every matrix gives such a map, $T(\mathbf x)=A\mathbf x$, and every linear map from $\mathbb R^n$ to $\mathbb R^m$ can be written as a matrix.</p>
@@ -384,6 +507,22 @@ $$A=\begin{bmatrix}a & b\\ c & d\end{bmatrix}:\qquad \hat\imath=\begin{bmatrix}1
 <div class="callout dl"><span class="title">Why this matters in deep learning</span>
 <p>A neural-network layer multiplies its input by a weight matrix: it reshapes the space the data lives in. An "activation function" such as ReLU then bends that space, and the next layer reshapes it again. A deep network is a long chain of "reshape, then bend" steps that gradually untangles the data until a straight line can separate, say, cats from dogs. Without the bending steps, all the reshapes would combine into a single matrix (Section 6).</p></div>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>A layer computes $\mathbf h=\sigma(W\mathbf x+\mathbf b)$. Read it as three moves applied to the whole cloud of data points: $W$ stretches, turns or flattens the cloud, $\mathbf b$ slides it, and the activation $\sigma$ bends it.</p>
+<p>Flattening is the dangerous one. With $W=\begin{bmatrix}1&1\\1&1\end{bmatrix}$, the inputs $(1,-1)$ and $(0,0)$ both come out as $(0,0)$. Once two different inputs land on the same output, <b>no later layer can tell them apart</b>; that information is gone. Healthy layers flatten only what is irrelevant.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Transformations, plain and formal</span>
+<ul class="terms">
+<li><b>Linear transformation</b>: moving the whole sheet so grid lines stay straight, parallel and evenly spaced, with the origin fixed. <span class="formal">Formal: $T(\mathbf u+\mathbf v)=T\mathbf u+T\mathbf v$ and $T(c\mathbf u)=cT\mathbf u$.</span></li>
+<li><b>Columns</b>: where the unit arrows land. <span class="formal">Formal: $A\mathbf e_j$ is column $j$ of $A$.</span></li>
+<li><b>Shift</b>: sliding everything, origin included. <span class="formal">Formal: adding a bias makes the map <em>affine</em>, $\mathbf x\mapsto W\mathbf x+\mathbf b$.</span></li>
+<li><b>Flattening</b>: squashing space into fewer dimensions; can't be undone. <span class="formal">Formal: the matrix is <em>singular</em> (rank-deficient).</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> a weight matrix is a way of reshaping space; training chooses the reshaping that makes the task easy.</p>
+</div>
+
 <div class="exercise" data-kind="math">
 <p>Using only "columns = where the basic arrows land", write the matrix that (a) rotates by 90° counter-clockwise; (b) doubles every x-coordinate and leaves y alone; (c) drops every point straight down onto the x-axis. For (c), why can it never be undone?</p>
 <details><summary></summary>
@@ -394,6 +533,15 @@ $$A=\begin{bmatrix}a & b\\ c & d\end{bmatrix}:\qquad \hat\imath=\begin{bmatrix}1
 <!-- ======================================================= -->
 <section id="la-matmul">
 <h2>6. Multiplying matrices = doing one transformation after another</h2>
+<div class="callout picture"><span class="title">Forget the symbols: one move after another</span>
+<p>Multiplying two matrices answers: <em>if I do one reshaping and then another, what single reshaping did I do?</em></p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Two photo filters</span><p>Brighten, then add contrast. You could have saved one combined filter that does both.</p><span class="result">Two moves = one combined move</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Socks, then shoes</span><p>Rotate then stretch is not the same as stretch then rotate, just as shoes-then-socks is not socks-then-shoes.</p><span class="result">Order matters: $AB\ne BA$</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">A whole tray at once</span><p>A baker shapes 64 loaves with one press instead of 64 separate presses.</p><span class="result">Stack inputs as rows: one product handles the batch</span></div>
+</div>
+</div>
+
 <p>Apply one photo filter, then a second. The result could have been produced by a single combined filter. Matrices work the same way: if $B$ moves space and then $A$ moves the result, the combined effect is one matrix, written $AB$:</p>
 $$A(B\mathbf{x}) = (AB)\mathbf{x}$$
 <p>Read it right to left, like putting on socks, then shoes: <b>$B$ happens first</b>. Formally, $AB$ represents the <b>composition</b> of the two linear maps.</p>
@@ -456,6 +604,21 @@ x = rng.normal(size=3)
 print("two layers == one layer?", np.allclose(W2 @ (W1 @ x), (W2 @ W1) @ x))
 </script>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>Stack two linear layers with no activation: $W_2(W_1\mathbf x)=(W_2W_1)\mathbf x$. Example A says this is <b>just one linear layer in disguise</b>: with $W_1$ of size $256\times784$ and $W_2$ of size $10\times256$, the pair is exactly one $10\times784$ matrix. Depth adds nothing unless something non-linear sits between the layers, which is why every network puts an activation (ReLU, GELU, …) after each layer.</p>
+<p>Example C is how training really runs: put 64 images as the rows of $X$ ($64\times784$) and compute $XW^\top$ ($64\times256$) in one call, which a GPU does far faster than 64 separate products.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Matrix products, plain and formal</span>
+<ul class="terms">
+<li><b>Matrix product</b>: doing one reshaping after another, captured as a single matrix. <span class="formal">Formal: <em>composition</em> of linear maps, $(AB)\mathbf x=A(B\mathbf x)$.</span></li>
+<li><b>Order</b>: the right-hand matrix acts first, and swapping usually changes the result. <span class="formal">Formal: matrix multiplication is <em>associative</em> but not <em>commutative</em>.</span></li>
+<li><b>Batching</b>: process many inputs at once by stacking them as rows. <span class="formal">Formal: a <em>batched</em> matrix product, $XW^\top$.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> linear layers collapse into one, so depth only pays off with a non-linearity in between.</p>
+</div>
+
 <div class="exercise" data-kind="mixed">
 <ol>
 <li>$A$ is $4\times 3$, $B$ is $3\times 5$, $C$ is $5\times 2$. What is the size of $ABC$? Can you compute $BA$?</li>
@@ -512,6 +675,15 @@ print("causal mask:\n", mask)
 <!-- ======================================================= -->
 <section id="la-det">
 <h2>8. The determinant: how much space gets stretched</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what does the determinant measure?</span>
+<p>Draw a 1×1 tile on the rubber sheet and apply the matrix. The determinant is one number that says <em>what happened to the tile's area</em>.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Area grows</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="85.0" x2="152.0" y2="85.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="30.0" y1="6.0" x2="30.0" y2="94.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><polygon points="30.0,85.0 50.0,85.0 50.0,65.0 30.0,65.0" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><polygon points="30.0,85.0 70.0,85.0 70.0,25.0 30.0,25.0" fill="var(--viz-a)" fill-opacity="0.2" stroke="var(--viz-a)" stroke-width="1.4"/><text x="110" y="55" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">area × 6</text></svg><p>$\begin{bmatrix}2&0\\0&3\end{bmatrix}$: twice as wide, three times as tall.</p><span class="result">det = 6</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Area vanishes</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="85.0" x2="152.0" y2="85.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="30.0" y1="6.0" x2="30.0" y2="94.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><polygon points="30.0,85.0 50.0,85.0 50.0,65.0 30.0,65.0" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><line x1="30.0" y1="85.0" x2="130.0" y2="35.0" stroke="var(--viz-c)" stroke-width="4" opacity="1"/><text x="110" y="72" fill="var(--viz-c)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">area × 0</text></svg><p>The tile is squashed onto a line. A line has no area.</p><span class="result">det = 0: can't be undone</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Turned inside out</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="80.0" x2="152.0" y2="80.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="80.0" y1="6.0" x2="80.0" y2="94.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><polygon points="80.0,80.0 110.0,80.0 110.0,50.0 80.0,50.0" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><circle cx="110.0" cy="80.0" r="4" fill="currentColor" opacity="1"/><polygon points="80.0,80.0 50.0,80.0 50.0,50.0 80.0,50.0" fill="var(--viz-b)" fill-opacity="0.2" stroke="var(--viz-b)" stroke-width="1.4"/><circle cx="50.0" cy="80.0" r="4" fill="var(--viz-b)" opacity="1"/><text x="80" y="25" fill="var(--viz-b)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">mirrored: det = −1</text></svg><p>A mirror flip keeps the area but swaps left and right (watch the marked corner).</p><span class="result">det = −1</span></div>
+</div>
+</div>
+
 <p>Look at the shaded square in the playground: it starts as a 1×1 tile and becomes a slanted parallelogram. The <b>determinant</b> answers one question: <em>by what factor did areas grow or shrink?</em> (In 3-D it's volumes.) Formally, it is the <b>signed volume scaling factor</b> of the transformation. For a 2×2 matrix:</p>
 $$\det\begin{bmatrix}a&b\\c&d\end{bmatrix} = ad - bc$$
 <p>For example, $\begin{bmatrix}2&0\\0&3\end{bmatrix}$ stretches width by 2 and height by 3, so areas grow by $2\times3=6$, and indeed $ad-bc=6-0=6$. Reading the number:</p>
@@ -525,6 +697,20 @@ $$\det\begin{bmatrix}a&b\\c&d\end{bmatrix} = ad - bc$$
 <div class="callout dl"><span class="title">Where you'll see it in deep learning</span>
 <p>Some image generators (normalising flows) track how each layer stretches space so they can keep probabilities correct, and that stretch is a determinant. It also appears in the formula for the bell curve in many dimensions (Module 03).</p></div>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>A determinant of zero means the layer flattened space and destroyed information, as in Example B. Generative models called <b>normalising flows</b> are built only from layers whose determinant is never zero, so every step can be undone, and they add up $\log|\det J|$ of each layer to track how probability gets stretched. The Gaussian density in Module 03 also contains a $\det\Sigma$ for exactly this reason: it measures how spread out the cloud is.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Determinant, plain and formal</span>
+<ul class="terms">
+<li><b>Determinant</b>: the factor by which areas (volumes in 3-D) get multiplied. <span class="formal">Formal: the <em>signed volume scaling factor</em>; $ad-bc$ for 2×2.</span></li>
+<li><b>Zero</b>: space got flattened; information was lost. <span class="formal">Formal: $A$ is <em>singular</em> and has no inverse.</span></li>
+<li><b>Negative</b>: space got mirrored. <span class="formal">Formal: the map <em>reverses orientation</em>.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> the determinant tells you how much a layer stretches space, and zero means it can't be undone.</p>
+</div>
+
 <div class="exercise" data-kind="math">
 <p>Compute $\det\begin{bmatrix}3&1\\2&4\end{bmatrix}$. Type the matrix into the playground and check the area of the transformed square. What happens to the determinant if you swap the two columns?</p>
 <span class="quiz" data-answer="10" data-label="det ="></span>
@@ -536,6 +722,16 @@ $$\det\begin{bmatrix}a&b\\c&d\end{bmatrix} = ad - bc$$
 <!-- ======================================================= -->
 <section id="la-inverse">
 <h2>9. Undoing a matrix, solving equations, and fitting data</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what survives a matrix?</span>
+<p>Shine a lamp on a 3-D object and look at its shadow. Some information survives in the shadow; some is gone. Rank counts how many directions survive.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Nothing lost</span><p>A matrix that only stretches and turns the room. Every point still has its own spot, so an undo button exists.</p><span class="result">Rank 3 of 3: invertible</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Shadow on the floor</span><p>The room is flattened onto the floor. Height is lost: a lamp at 1 m and one at 2 m over the same spot cast the same shadow.</p><span class="result">Rank 2: one direction crushed</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Shadow on a wire</span><p>Everything lands on one line. Only one number about each point survives.</p><span class="result">Rank 1: two directions crushed</span></div>
+</div>
+<p>The directions that get crushed to zero ("height" in Example B) form the <b>null space</b>. You can't undo a matrix that has one, just as you can't recover a person's height from their shadow on the floor.</p>
+</div>
+
 <h3>9.1 The inverse: an undo button</h3>
 <p>If $A$ moves space, its <b>inverse</b> $A^{-1}$ moves everything back: $A^{-1}A = AA^{-1} = I$. Only square matrices that don't flatten space ($\det A\ne0$) have one; they are called <b>invertible</b> (or <b>non-singular</b>). You can't un-flatten, just as you can't un-scramble an egg. For 2×2:</p>
 $$\begin{bmatrix}a&b\\c&d\end{bmatrix}^{-1} = \frac{1}{ad-bc}\begin{bmatrix}d&-b\\-c&a\end{bmatrix}$$
@@ -588,6 +784,21 @@ print("lstsq           :", w_lstsq.round(3))
 print("error is perpendicular to the columns? X^T r =", (X.T @ (X @ w_lstsq - y)).round(8))
 </script>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>Fine-tuning a big model changes a weight matrix $W\in\mathbb R^{4096\times4096}$, which has about 16.8 million numbers. <b>LoRA</b> bets that the <em>change</em> only needs a few directions (Example C, but with 8 directions instead of 1) and writes it as $\Delta W=BA$ with $B\in\mathbb R^{4096\times8}$ and $A\in\mathbb R^{8\times4096}$. That's only $2\times4096\times8\approx65{,}000$ numbers, about 250 times fewer, and the update has rank at most 8. Bottleneck layers in autoencoders use the same idea on purpose: force everything through a low-rank squeeze so only the important directions survive.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Inverse and rank, plain and formal</span>
+<ul class="terms">
+<li><b>Undo button</b>: a matrix that moves everything back. <span class="formal">Formal: the <em>inverse</em> $A^{-1}$, with $A^{-1}A=I$; exists only if $\det A\ne0$.</span></li>
+<li><b>Reachable outputs</b>: everywhere the matrix can send you. <span class="formal">Formal: the <em>column space</em> (range, image) $\mathcal C(A)$.</span></li>
+<li><b>Surviving directions</b>: how many independent directions make it through. <span class="formal">Formal: the <em>rank</em>, $\dim\mathcal C(A)$.</span></li>
+<li><b>Crushed inputs</b>: inputs that get sent to zero; the lost information. <span class="formal">Formal: the <em>null space</em> (kernel), $\mathcal N(A)=\{\mathbf x: A\mathbf x=\mathbf 0\}$.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> rank counts the directions a layer really uses; low rank means compression, and full rank means nothing is thrown away.</p>
+</div>
+
 <div class="exercise" data-kind="math">
 <p>(1) Find the inverse of $\begin{bmatrix}2&1\\1&1\end{bmatrix}$ with the 2×2 formula and check that $AA^{-1}=I$. (2) A $5\times 8$ matrix has rank 3. How many independent input directions get crushed to zero (the dimension of its null space)?</p>
 <span class="quiz" data-answer="5" data-label="(2) null space dimension ="></span>
@@ -600,6 +811,15 @@ print("error is perpendicular to the columns? X^T r =", (X.T @ (X @ w_lstsq - y)
 <!-- ======================================================= -->
 <section id="la-eigen">
 <h2>10. Eigenvalues and eigenvectors</h2>
+<div class="callout picture"><span class="title">Forget the symbols: the directions a matrix doesn't turn</span>
+<p>Stretch a rubber sheet sideways to twice its width. Most arrows drawn on it get tilted. A few special arrows only get longer or shorter, staying on their own line.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">A special arrow</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="70.0" x2="152.0" y2="70.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="25.0" y1="8.0" x2="25.0" y2="92.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="25.0" y1="70.0" x2="52.0" y2="70.0" stroke="currentColor" stroke-width="2" opacity="1"/><polygon points="60.0,70.0 52.0,74.0 52.0,66.0" fill="currentColor"/><line x1="25.0" y1="70.0" x2="87.0" y2="70.0" stroke="var(--viz-a)" stroke-width="2.4" opacity="1"/><polygon points="95.0,70.0 87.0,74.0 87.0,66.0" fill="var(--viz-a)"/><text x="90" y="50" fill="var(--viz-a)" font-size="10" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">same line, 2× longer</text></svg><p>An arrow drawn exactly sideways stays sideways; it just doubles in length.</p><span class="result">Eigenvector, with stretch λ = 2</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">An ordinary arrow</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="8.0" y1="80.0" x2="152.0" y2="80.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="25.0" y1="8.0" x2="25.0" y2="92.0" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><line x1="25.0" y1="80.0" x2="49.3" y2="55.7" stroke="currentColor" stroke-width="2" opacity="1"/><polygon points="55.0,50.0 52.2,58.5 46.5,52.8" fill="currentColor"/><line x1="25.0" y1="80.0" x2="77.8" y2="53.6" stroke="var(--viz-b)" stroke-width="2.4" opacity="1"/><polygon points="85.0,50.0 79.6,57.2 76.1,50.0" fill="var(--viz-b)"/><text x="100" y="25" fill="var(--viz-b)" font-size="10" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">knocked off its line</text></svg><p>A diagonal arrow gets pulled sideways more than upward, so it tilts.</p><span class="result">Not an eigenvector</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Doing it again and again</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="15.0" y1="88.0" x2="150.0" y2="88.0" stroke="currentColor" stroke-width="1.2" opacity="0.4"/><line x1="15.0" y1="60.0" x2="150.0" y2="60.0" stroke="currentColor" stroke-width="1.2" opacity="0.25" stroke-dasharray="4 3"/><path d="M15.0,60.0 L17.6,57.2 L20.2,54.1 L22.8,50.7 L25.4,47.0 L28.0,42.9 L30.6,38.4 L33.2,33.4 L35.8,28.0 L38.4,22.0 L41.0,15.4 L43.6,8.1" fill="none" stroke="var(--viz-a)" stroke-width="2" opacity="1"/><path d="M15.0,60.0 L17.6,62.8 L20.2,65.3 L22.8,67.6 L25.4,69.6 L28.0,71.5 L30.6,73.1 L33.2,74.6 L35.8,75.9 L38.4,77.2 L41.0,78.2 L43.6,79.2 L46.2,80.1 L48.8,80.9 L51.4,81.6 L54.0,82.2 L56.6,82.8 L59.2,83.3 L61.8,83.8 L64.4,84.2 L67.0,84.6 L69.6,84.9 L72.2,85.2 L74.8,85.5 L77.4,85.8 L80.0,86.0 L82.6,86.2 L85.2,86.4 L87.8,86.5 L90.4,86.7 L93.0,86.8 L95.6,86.9 L98.2,87.0 L100.8,87.1 L103.4,87.2 L106.0,87.3 L108.6,87.4 L111.2,87.4 L113.8,87.5 L116.4,87.5 L119.0,87.6 L121.6,87.6 L124.2,87.7 L126.8,87.7 L129.4,87.7 L132.0,87.8 L134.6,87.8 L137.2,87.8 L139.8,87.8 L142.4,87.8 L145.0,87.9" fill="none" stroke="var(--viz-b)" stroke-width="2" opacity="1"/><text x="84" y="14" fill="var(--viz-a)" font-size="10" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">1.1ⁿ explodes</text><text x="110" y="80" fill="var(--viz-b)" font-size="10" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">0.9ⁿ fades</text></svg><p>Repeat the same matrix 50 times. Along a direction with λ = 1.1 you grow by 117×; with λ = 0.9 you shrink to 0.5%.</p><span class="result">λ above 1 explodes, below 1 vanishes</span></div>
+</div>
+</div>
+
 <p>Think of a spinning globe. Almost every point on it moves to a new direction, except the points on the axis, which stay on the axis. Or stretch a rubber sheet sideways: most arrows drawn on it get tilted, but an arrow drawn exactly sideways just gets longer, and an arrow drawn exactly upright stays upright. Every matrix has such special directions where it acts in the simplest possible way, by <b>stretching without turning</b>. They are its <b>eigenvectors</b>, and the stretch factors are its <b>eigenvalues</b>. (Formally, each eigenvector spans an <b>invariant</b> line: $A$ maps that line onto itself.)</p>
 <p>See it for yourself: in the playground, choose the <b>symmetric</b> preset $\begin{bmatrix}2&1\\1&2\end{bmatrix}$ and drag the orange arrow $\mathbf{x}$ around. Most of the time $A\mathbf{x}$ points somewhere new. Along the two dashed violet lines, $A\mathbf{x}$ stays on the same line, just longer or shorter.</p>
 
@@ -702,6 +922,21 @@ $$\mathbf{x}^\top A\mathbf{x} = \lambda_1 y_1^2+\lambda_2y_2^2+\dots+\lambda_ny_
 <div class="callout dl"><span class="title">Curvature and training</span>
 <p>The matrix of curvatures of a loss is called the <b>Hessian</b> (Module 02). When the steepest curvature is far larger than the gentlest, measured by the <b>condition number</b> $\lambda_{\max}/\lambda_{\min}$, the valley is long and narrow. Simple training then zig-zags from wall to wall instead of going along the valley, which is the reason for tools like momentum, Adam and normalisation layers (Module 05). In large networks, most flat spots turn out to be saddles rather than bad valleys.</p></div>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>A recurrent network reads a sentence one word at a time and multiplies its memory by the <em>same</em> matrix $W$ at every step. After 50 words that is $W^{50}$, which is Example C. If $W$ has an eigenvalue of 1.1, signals (and gradients) along that direction blow up 117-fold: <b>exploding gradients</b>. If its eigenvalues are around 0.9, everything from the start of the sentence fades to almost nothing: <b>vanishing gradients</b>. That single fact motivated LSTMs, gradient clipping and residual connections.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Eigenvectors, plain and formal</span>
+<ul class="terms">
+<li><b>Special direction</b>: a direction the matrix only stretches, never turns. <span class="formal">Formal: an <em>eigenvector</em>, $A\mathbf v=\lambda\mathbf v$ with $\mathbf v\ne\mathbf 0$.</span></li>
+<li><b>Stretch factor</b>: how much it stretches (negative means it also flips). <span class="formal">Formal: the <em>eigenvalue</em> $\lambda$.</span></li>
+<li><b>Matrix from its own view</b>: describe the matrix as "stretch along these directions". <span class="formal">Formal: <em>eigendecomposition</em> $A=V\Lambda V^{-1}$.</span></li>
+<li><b>Repeating</b>: applying $A$ $k$ times multiplies each direction by $\lambda^k$. <span class="formal">Formal: $A^k=V\Lambda^kV^{-1}$; the largest $|\lambda|$ is the <em>spectral radius</em>.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> eigenvalues tell you what happens when the same matrix is applied over and over: above 1 explodes, below 1 vanishes.</p>
+</div>
+
 <div class="exercise" data-kind="mixed">
 <p>(1) $A$ has eigenvalues 3 and 1. What are the eigenvalues of $A^{10}$, $A^{-1}$ and $A+2I$? (2) In code, compute the Rayleigh quotient $\mathbf{x}^\top A\mathbf{x}$ for 1000 random length-1 vectors $\mathbf{x}$, with $A=\begin{bmatrix}2&1\\1&2\end{bmatrix}$. What are the smallest and largest values you get, and why?</p>
 <details><summary></summary>
@@ -728,6 +963,16 @@ print(q.min().round(4), q.max().round(4))
 <!-- ======================================================= -->
 <section id="la-svd">
 <h2>11. Singular Value Decomposition (SVD)</h2>
+<div class="callout picture"><span class="title">Forget the symbols: every matrix is turn, stretch, turn</span>
+<p>Take a circle of dough. Whatever a matrix does to it, you could have done the same thing in three simple moves.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Turn</span><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="50" rx="30" ry="30" transform="rotate(0 80 50)" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="1.4"/><line x1="80.0" y1="50.0" x2="95.3" y2="34.7" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="101.0,29.0 98.2,37.5 92.5,31.8" fill="var(--viz-a)"/><line x1="80.0" y1="50.0" x2="64.7" y2="34.7" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><polygon points="59.0,29.0 67.5,31.8 61.8,37.5" fill="var(--viz-b)"/><text x="80" y="95" fill="currentColor" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">turn</text></svg><p>Rotate the dough so the right two directions line up with the axes.</p><span class="result">$V^\top$: a rotation</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Roll out</span><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="50" rx="60" ry="18" transform="rotate(0 80 50)" fill="var(--viz-a)" fill-opacity="0.15" stroke="var(--viz-a)" stroke-width="1.4"/><line x1="80.0" y1="50.0" x2="132.0" y2="50.0" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="140.0,50.0 132.0,54.0 132.0,46.0" fill="var(--viz-a)"/><line x1="80.0" y1="50.0" x2="80.0" y2="40.0" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><polygon points="80.0,32.0 84.0,40.0 76.0,40.0" fill="var(--viz-b)"/><text x="80" y="95" fill="currentColor" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">stretch along axes</text></svg><p>Stretch it along the axes by different amounts. The circle becomes an ellipse.</p><span class="result">$\Sigma$: the stretch factors</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Turn again</span><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="50" rx="60" ry="18" transform="rotate(-30 80 50)" fill="var(--viz-c)" fill-opacity="0.15" stroke="var(--viz-c)" stroke-width="1.4"/><line x1="80.0" y1="50.0" x2="125.1" y2="24.0" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="132.0,20.0 127.1,27.5 123.1,20.5" fill="var(--viz-a)"/><line x1="80.0" y1="50.0" x2="74.9" y2="41.0" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><polygon points="71.0,34.0 78.4,39.0 71.4,42.9" fill="var(--viz-b)"/><text x="80" y="95" fill="currentColor" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">turn again</text></svg><p>Rotate the result into its final position.</p><span class="result">$U$: another rotation</span></div>
+</div>
+<p>The stretch amounts in Example B, the <b>singular values</b>, tell you how much each direction matters. Tiny ones barely affect anything.</p>
+</div>
+
 <p>Eigenvectors are great, but they only work for square matrices, and they're tidy only for symmetric ones. Real weight matrices are usually neither. The SVD works for <b>every</b> matrix, which makes it the single most useful tool in this module.</p>
 <p>The idea, using dough: any way you can deform a sheet of dough with a linear transformation can be done in three simple moves. <b>Turn</b> it, <b>roll</b> it out along the two axes (by different amounts), then <b>turn</b> it again. That's all the SVD says. (Formally: an orthogonal transformation, then an axis-aligned scaling, then another orthogonal transformation.)</p>
 <div class="callout def"><span class="title">The SVD</span>
@@ -806,6 +1051,20 @@ d, r = 4096, 8
 print(f"\nLoRA: full update = {d*d:,} numbers, low-rank B@A = {2*d*r:,} numbers")
 </script>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>Run the SVD on a trained $1000\times1000$ weight matrix and you often find that a few dozen singular values are large and the rest are tiny. Keep the top 50 and you store $50\times(1000+1000+1)\approx100{,}000$ numbers instead of a million, with almost the same behaviour: that is <b>low-rank compression</b>. The largest singular value also has a name, the <b>spectral norm</b>: it is the most the layer can stretch any input, and GANs cap it (spectral normalisation) to keep training stable.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">SVD, plain and formal</span>
+<ul class="terms">
+<li><b>Turn, stretch, turn</b>: any matrix, square or not, is three simple moves. <span class="formal">Formal: the <em>singular value decomposition</em> $A=U\Sigma V^\top$.</span></li>
+<li><b>Stretch amounts</b>: how much each direction is amplified. <span class="formal">Formal: <em>singular values</em> $\sigma_1\ge\sigma_2\ge\dots\ge0$.</span></li>
+<li><b>Keeping the big ones</b>: drop the weakest directions to save space. <span class="formal">Formal: the <em>truncated SVD</em>, the best rank-$k$ approximation (Eckart–Young).</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> the SVD ranks a matrix's directions by importance, which is the basis of compression and LoRA-style tricks.</p>
+</div>
+
 <div class="exercise" data-kind="mixed">
 <ol>
 <li>What are the singular values of $\begin{bmatrix}3&0\\0&-2\end{bmatrix}$? (Careful: singular values are never negative.)</li>
@@ -824,6 +1083,15 @@ print(f"\nLoRA: full update = {d*d:,} numbers, low-rank B@A = {2*d*r:,} numbers"
 <!-- ======================================================= -->
 <section id="la-pca">
 <h2>12. PCA: finding the directions in which data varies most</h2>
+<div class="callout picture"><span class="title">Forget the symbols: the best camera angle for data</span>
+<p>Photograph a surfboard. From its end you see almost nothing; from above you see its full shape. PCA finds the "from above" view of a data cloud.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">The data</span><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="78.1" cy="41.0" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="52.3" cy="58.0" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="74.2" cy="55.5" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="128.8" cy="20.5" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="76.3" cy="46.2" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="109.4" cy="33.3" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="98.7" cy="47.1" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="72.0" cy="58.2" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="50.7" cy="79.1" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="38.6" cy="75.9" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="76.6" cy="54.5" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="86.5" cy="57.1" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="77.1" cy="49.7" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="102.5" cy="43.9" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="76.7" cy="68.2" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="74.6" cy="70.9" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="39.3" cy="64.6" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="20.0" cy="78.2" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="89.6" cy="47.0" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="90.1" cy="39.9" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="108.0" cy="35.7" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="66.7" cy="62.5" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="54.5" cy="65.1" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="55.8" cy="55.3" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="35.3" cy="84.7" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="62.6" cy="77.0" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="137.9" cy="36.1" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="74.5" cy="57.4" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="130.0" cy="37.2" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="110.4" cy="38.4" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="78.3" cy="56.4" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="100.6" cy="47.3" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="76.7" cy="49.0" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="136.2" cy="37.0" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="116.3" cy="21.4" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="66.4" cy="55.4" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="62.1" cy="47.0" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="86.2" cy="48.2" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="74.8" cy="54.6" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="78.5" cy="58.0" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="140.2" cy="30.7" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="-13.3" cy="104.8" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="74.9" cy="49.9" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="75.2" cy="54.0" r="1.8" fill="var(--viz-a)" opacity="0.75"/><circle cx="85.2" cy="39.1" r="1.8" fill="var(--viz-a)" opacity="0.75"/><text x="80" y="95" fill="currentColor" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">a tilted cloud</text></svg><p>Points spread mostly along one tilted direction, only a little across it.</p></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Find the long axis</span><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="78.1" cy="41.0" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="52.3" cy="58.0" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="74.2" cy="55.5" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="128.8" cy="20.5" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="76.3" cy="46.2" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="109.4" cy="33.3" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="98.7" cy="47.1" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="72.0" cy="58.2" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="50.7" cy="79.1" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="38.6" cy="75.9" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="76.6" cy="54.5" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="86.5" cy="57.1" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="77.1" cy="49.7" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="102.5" cy="43.9" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="76.7" cy="68.2" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="74.6" cy="70.9" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="39.3" cy="64.6" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="20.0" cy="78.2" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="89.6" cy="47.0" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="90.1" cy="39.9" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="108.0" cy="35.7" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="66.7" cy="62.5" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="54.5" cy="65.1" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="55.8" cy="55.3" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="35.3" cy="84.7" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="62.6" cy="77.0" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="137.9" cy="36.1" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="74.5" cy="57.4" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="130.0" cy="37.2" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="110.4" cy="38.4" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="78.3" cy="56.4" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="100.6" cy="47.3" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="76.7" cy="49.0" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="136.2" cy="37.0" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="116.3" cy="21.4" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="66.4" cy="55.4" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="62.1" cy="47.0" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="86.2" cy="48.2" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="74.8" cy="54.6" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="78.5" cy="58.0" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="140.2" cy="30.7" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="-13.3" cy="104.8" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="74.9" cy="49.9" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="75.2" cy="54.0" r="1.8" fill="currentColor" opacity="0.75"/><circle cx="85.2" cy="39.1" r="1.8" fill="currentColor" opacity="0.75"/><line x1="80.0" y1="50.0" x2="125.0" y2="24.0" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><polygon points="132.0,20.0 127.0,27.5 123.0,20.5" fill="var(--viz-a)"/><line x1="80.0" y1="50.0" x2="76.0" y2="43.1" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><polygon points="72.0,36.1 79.5,41.1 72.5,45.1" fill="var(--viz-b)"/><text x="80" y="95" fill="currentColor" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">long axis = most spread</text></svg><p>The direction of greatest spread carries most of the information.</p><span class="result">1st principal component</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Keep only that</span><svg viewBox="0 0 160 100" aria-hidden="true"><line x1="15.0" y1="87.5" x2="145.0" y2="12.5" stroke="var(--viz-a)" stroke-width="1.2" opacity="1"/><circle cx="82.5" cy="48.6" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="55.8" cy="64.0" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="73.3" cy="53.9" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="129.4" cy="21.5" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="78.9" cy="50.6" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="109.3" cy="33.1" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="95.3" cy="41.2" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="70.5" cy="55.5" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="45.4" cy="70.0" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="37.7" cy="74.4" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="75.5" cy="52.6" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="81.8" cy="49.0" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="77.9" cy="51.2" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="99.5" cy="38.7" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="69.6" cy="56.0" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="66.9" cy="57.6" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="43.1" cy="71.3" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="22.8" cy="83.0" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="88.5" cy="45.1" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="91.9" cy="43.1" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="107.2" cy="34.3" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="64.6" cy="58.9" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="54.4" cy="64.8" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="59.6" cy="61.8" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="31.4" cy="78.0" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="55.2" cy="64.3" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="129.4" cy="21.5" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="72.6" cy="54.2" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="123.0" cy="25.2" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="107.8" cy="33.9" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="76.0" cy="52.3" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="96.6" cy="40.4" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="78.0" cy="51.2" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="127.8" cy="22.4" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="119.6" cy="27.1" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="67.4" cy="57.3" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="67.9" cy="57.0" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="85.4" cy="46.9" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="74.1" cy="53.4" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="75.4" cy="52.6" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="133.5" cy="19.1" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="-13.7" cy="104.1" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="76.2" cy="52.2" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="74.7" cy="53.1" r="1.8" fill="var(--viz-c)" opacity="0.8"/><circle cx="88.6" cy="45.0" r="1.8" fill="var(--viz-c)" opacity="0.8"/><text x="80" y="95" fill="currentColor" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">one number per point</text></svg><p>Replace each point by its position along the long axis. Two numbers became one, and little was lost.</p><span class="result">Dimensionality reduction</span></div>
+</div>
+</div>
+
 <p>Imagine photographing a long, flat object like a surfboard. From the end it looks like a dot; from above you see its full shape. <b>Principal Component Analysis (PCA)</b> finds the "best camera angle" for data: the directions along which the data is most spread out, so you can describe it with fewer numbers (<b>dimensionality reduction</b>) while losing as little as possible. It brings together everything in this module.</p>
 <ol>
 <li><b>Centre the data</b> (<b>mean-centring</b>). Subtract the average so the cloud sits around the origin: $X_c = X - \bar{\mathbf{x}}$, where $\bar{\mathbf{x}}=\frac1N\sum_n \mathbf{x}_n$ and $X\in\mathbb{R}^{N\times d}$ has one data point per row.</li>
@@ -889,6 +1157,20 @@ print("same directions (up to sign)?", np.allclose(np.abs(Vt[:2]), np.abs(Q[:, :
 X_hat = Z @ Q[:, :2].T + mu
 print("reconstruction error (RMSE):", np.sqrt(((X - X_hat) ** 2).mean()).round(4))
 </script>
+
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>A language model represents each word as, say, 768 numbers. To look at those embeddings, run PCA and keep the top 2 components: you get a 2-D map where related words sit together, and the <b>explained variance</b> tells you how faithful that map is. PCA is also the linear version of an <b>autoencoder</b>: an autoencoder with no activations and a 2-unit bottleneck learns to span the same plane as the top 2 principal components.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">PCA, plain and formal</span>
+<ul class="terms">
+<li><b>Directions of spread</b>: the axes along which the data varies most. <span class="formal">Formal: <em>principal components</em>, the eigenvectors of the covariance matrix (or right singular vectors of centred $X$).</span></li>
+<li><b>How much each matters</b>: the amount of spread along each axis. <span class="formal">Formal: eigenvalues $\lambda_i$; $\lambda_i/\sum_j\lambda_j$ is the <em>explained variance ratio</em>.</span></li>
+<li><b>Fewer numbers</b>: describe each point by its position along the top few axes. <span class="formal">Formal: <em>dimensionality reduction</em> by projection.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> PCA keeps the directions where the data actually varies and drops the rest.</p>
+</div>
 
 <div class="exercise" data-kind="mixed">
 <p>(1) A covariance matrix has eigenvalues $[9, 4, 0.5, 0.5]$. What fraction of the spread do the first two components capture? (2) Why must you centre the data first? Delete the centring line in the code and see what the first component turns into.</p>

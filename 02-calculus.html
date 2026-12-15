@@ -23,6 +23,11 @@
 <h1>Calculus and gradients: how networks learn</h1>
 <p class="lead">Training a network boils down to asking one question over and over: "if I nudge this setting a tiny bit, does the error go up or down, and by how much?" Calculus is the mathematics of exactly that question, and backpropagation is a clever way to answer it for millions of settings at once. By the end of this module you will have built your own small version of the machinery inside PyTorch.</p>
 
+<div class="callout">
+<span class="title">How each idea is taught</span>
+<p>Every core idea comes in three passes. A violet <b>Picture it first</b> box shows it with everyday examples and no symbols. A green <b>Now connect it to a neural network</b> box shows the same idea inside a real model, with numbers. A red <b>Key takeaway</b> box pairs each plain meaning with the formal name used in textbooks and papers. The formulas in between are the precise version of what the pictures already showed.</p>
+</div>
+
 <section id="ca-why">
 <h2>1. The big picture: walking downhill in fog</h2>
 <p>Imagine standing on a hillside in thick fog, trying to reach the lowest point in the valley. You can't see the valley, but you can feel which way the ground slopes under your feet. A sensible plan: take a small step in the steepest downhill direction, feel the slope again, and repeat.</p>
@@ -33,6 +38,16 @@ $$\boldsymbol\theta_{\text{new}} = \boldsymbol\theta_{\text{old}} - \eta\,\nabla
 
 <section id="ca-deriv">
 <h2>2. Derivatives: how sensitive is the output to a nudge?</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what is a derivative?</span>
+<p>You are walking along a hilly road, blindfolded. A derivative answers one question about where you stand: <em>if I take one tiny step forward, how much higher or lower do I end up?</em> That ratio, height change per step, is the slope.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Flat ground</span><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M17.0,21.8 L19.1,26.2 L21.2,30.4 L23.3,34.4 L25.4,38.3 L27.5,42.1 L29.6,45.7 L31.7,49.1 L33.8,52.4 L35.9,55.6 L38.0,58.6 L40.1,61.5 L42.2,64.2 L44.3,66.8 L46.4,69.2 L48.5,71.5 L50.6,73.6 L52.7,75.6 L54.8,77.4 L56.9,79.1 L59.0,80.6 L61.1,82.0 L63.2,83.3 L65.3,84.4 L67.4,85.4 L69.5,86.2 L71.6,86.8 L73.7,87.3 L75.8,87.7 L77.9,87.9 L80.0,88.0 L82.1,87.9 L84.2,87.7 L86.3,87.3 L88.4,86.8 L90.5,86.2 L92.6,85.4 L94.7,84.4 L96.8,83.3 L98.9,82.0 L101.0,80.7 L103.1,79.1 L105.2,77.4 L107.3,75.6 L109.4,73.6 L111.5,71.5 L113.6,69.2 L115.7,66.8 L117.8,64.2 L119.9,61.5 L122.0,58.6 L124.1,55.6 L126.2,52.4 L128.3,49.1 L130.4,45.7 L132.5,42.1 L134.6,38.3 L136.7,34.4 L138.8,30.4 L140.9,26.2 L143.0,21.8" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.7"/><line x1="56.0" y1="88.0" x2="104.0" y2="88.0" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><circle cx="80.0" cy="88.0" r="3.5" fill="var(--viz-a)" opacity="1"/><text x="80" y="66" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">slope 0</text></svg><p>At the very bottom of a dip, a tiny step barely changes your height.</p><span class="result">Slope 0: nudging does nothing</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Gentle uphill</span><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M17.0,21.8 L19.1,26.2 L21.2,30.4 L23.3,34.4 L25.4,38.3 L27.5,42.1 L29.6,45.7 L31.7,49.1 L33.8,52.4 L35.9,55.6 L38.0,58.6 L40.1,61.5 L42.2,64.2 L44.3,66.8 L46.4,69.2 L48.5,71.5 L50.6,73.6 L52.7,75.6 L54.8,77.4 L56.9,79.1 L59.0,80.6 L61.1,82.0 L63.2,83.3 L65.3,84.4 L67.4,85.4 L69.5,86.2 L71.6,86.8 L73.7,87.3 L75.8,87.7 L77.9,87.9 L80.0,88.0 L82.1,87.9 L84.2,87.7 L86.3,87.3 L88.4,86.8 L90.5,86.2 L92.6,85.4 L94.7,84.4 L96.8,83.3 L98.9,82.0 L101.0,80.7 L103.1,79.1 L105.2,77.4 L107.3,75.6 L109.4,73.6 L111.5,71.5 L113.6,69.2 L115.7,66.8 L117.8,64.2 L119.9,61.5 L122.0,58.6 L124.1,55.6 L126.2,52.4 L128.3,49.1 L130.4,45.7 L132.5,42.1 L134.6,38.3 L136.7,34.4 L138.8,30.4 L140.9,26.2 L143.0,21.8" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.7"/><line x1="74.0" y1="97.0" x2="122.0" y2="68.2" stroke="var(--viz-c)" stroke-width="2.2" opacity="1"/><circle cx="98.0" cy="82.6" r="3.5" fill="var(--viz-c)" opacity="1"/><text x="122" y="82" fill="var(--viz-c)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">slope +1.2</text></svg><p>Each small step forward lifts you a little. Step backwards and you go down.</p><span class="result">Positive slope: forward = up</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Steep downhill</span><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M17.0,21.8 L19.1,26.2 L21.2,30.4 L23.3,34.4 L25.4,38.3 L27.5,42.1 L29.6,45.7 L31.7,49.1 L33.8,52.4 L35.9,55.6 L38.0,58.6 L40.1,61.5 L42.2,64.2 L44.3,66.8 L46.4,69.2 L48.5,71.5 L50.6,73.6 L52.7,75.6 L54.8,77.4 L56.9,79.1 L59.0,80.6 L61.1,82.0 L63.2,83.3 L65.3,84.4 L67.4,85.4 L69.5,86.2 L71.6,86.8 L73.7,87.3 L75.8,87.7 L77.9,87.9 L80.0,88.0 L82.1,87.9 L84.2,87.7 L86.3,87.3 L88.4,86.8 L90.5,86.2 L92.6,85.4 L94.7,84.4 L96.8,83.3 L98.9,82.0 L101.0,80.7 L103.1,79.1 L105.2,77.4 L107.3,75.6 L109.4,73.6 L111.5,71.5 L113.6,69.2 L115.7,66.8 L117.8,64.2 L119.9,61.5 L122.0,58.6 L124.1,55.6 L126.2,52.4 L128.3,49.1 L130.4,45.7 L132.5,42.1 L134.6,38.3 L136.7,34.4 L138.8,30.4 L140.9,26.2 L143.0,21.8" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.7"/><line x1="8.0" y1="11.2" x2="56.0" y2="88.0" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><circle cx="32.0" cy="49.6" r="3.5" fill="var(--viz-b)" opacity="1"/><text x="108" y="22" fill="var(--viz-b)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">slope −3.2</text></svg><p>A small step forward drops you a lot. The bigger the number, the more sensitive the height is to your step.</p><span class="result">Large negative slope: forward = way down</span></div>
+</div>
+<p>The sign says <b>which way is up</b>; the size says <b>how sensitive</b> you are. That is all a derivative is.</p>
+</div>
+
 <p>Your car's speedometer shows how fast your position is changing <em>right now</em>. That instantaneous rate of change is a <b>derivative</b>. For any function $f$, the derivative at $x$ is the "output change divided by input change" for a vanishingly small nudge $h$:</p>
 $$f'(x)=\frac{df}{dx}=\lim_{h\to0}\frac{f(x+h)-f(x)}{h}$$
 <p>("$\lim_{h\to0}$", the <b>limit</b>, means "the value this ratio settles on as $h$ gets closer and closer to zero"; the ratio itself is the <b>difference quotient</b>.) On a graph, $f'(x)$ is the slope of the line that just touches the curve at $x$, the <b>tangent line</b>.</p>
@@ -95,6 +110,22 @@ for h in [1e-1, 1e-3, 1e-5]:
     print(f"h={h:.0e}  one-sided error={abs(fwd-true):.2e}  central error={abs(cen-true):.2e}")
 </script>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>Take a model with a single weight: it predicts $\hat y=w\cdot x$ for the input $x=2$, the right answer is $y=5$, and the loss is the squared error $L(w)=(2w-5)^2$. Right now $w=3$, so $\hat y=6$ and $L=1$.</p>
+<p>The derivative is $L'(w)=4(2w-5)$, which at $w=3$ equals $+4$. Read it like Example B: <b>increasing $w$ increases the loss</b>, and each tiny unit of change in $w$ changes the loss about 4 times as much. So nudge $w$ down. Moving to $w=2.99$ should lower the loss by about $4\times0.01=0.04$; the exact new loss is $0.9604$. A network does exactly this, for millions of weights at once.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Derivatives, plain and formal</span>
+<ul class="terms">
+<li><b>Slope</b>: how much the output changes per tiny step of the input. <span class="formal">Formal name: the <em>derivative</em> $f'(x)=\lim_{h\to0}\frac{f(x+h)-f(x)}{h}$.</span></li>
+<li><b>Touching line</b>: the straight line that matches the curve right where you stand. <span class="formal">Formal name: the <em>tangent line</em>.</span></li>
+<li><b>Small-nudge rule</b>: output change ≈ slope × input change. <span class="formal">Formal name: <em>first-order Taylor approximation</em>, $f(x+\epsilon)\approx f(x)+f'(x)\epsilon$.</span></li>
+<li><b>Sign</b>: positive: going right goes up; negative: going right goes down; zero: flat. <span class="formal">Formal: $f'(x)=0$ marks a <em>stationary point</em>.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> a derivative tells each weight which way to move to lower the loss, and how strongly the loss reacts.</p>
+</div>
+
 <div class="exercise" data-kind="math">
 <p>(1) For $f(x)=x^3-2x$, find $f'(2)$. (2) Using $f(x+\epsilon)\approx f(x)+f'(x)\epsilon$, estimate $f(2.01)$ without computing it directly. Then check with a calculator.</p>
 <span class="quiz" data-answer="10" data-label="(1) f′(2) ="></span>
@@ -105,6 +136,16 @@ for h in [1e-1, 1e-3, 1e-5]:
 
 <section id="ca-chain">
 <h2>3. The chain rule: sensitivities multiply</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what is the chain rule?</span>
+<p>Picture meshing gears. Turn the first one and the turning passes through every gear to the last. How fast does the last gear spin for each turn of the first? <b>Multiply the ratios along the way.</b></p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Two gears</span><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="44" cy="50" r="26" fill="var(--viz-a)" fill-opacity=".15" stroke="var(--viz-a)" stroke-width="1.6" stroke-dasharray="3 2"/><text x="44" y="54" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">×3</text><circle cx="92" cy="50" r="20" fill="var(--viz-b)" fill-opacity=".15" stroke="var(--viz-b)" stroke-width="1.6" stroke-dasharray="3 2"/><text x="92" y="54" fill="var(--viz-b)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">×2</text></svg><p>Gear 2 turns 3 times per turn of gear 1; gear 3 turns 2 times per turn of gear 2.</p><span class="result">3 × 2 = 6 turns</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">A longer chain</span><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="38" cy="50" r="20" fill="var(--viz-a)" fill-opacity=".15" stroke="var(--viz-a)" stroke-width="1.6" stroke-dasharray="3 2"/><text x="38" y="54" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">×3</text><circle cx="76" cy="50" r="16" fill="var(--viz-b)" fill-opacity=".15" stroke="var(--viz-b)" stroke-width="1.6" stroke-dasharray="3 2"/><text x="76" y="54" fill="var(--viz-b)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">×2</text><circle cx="108" cy="50" r="14" fill="var(--viz-c)" fill-opacity=".15" stroke="var(--viz-c)" stroke-width="1.6" stroke-dasharray="3 2"/><text x="108" y="54" fill="var(--viz-c)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">×4</text></svg><p>Add a fourth gear with ratio ×4. Nothing new is needed: keep multiplying.</p><span class="result">3 × 2 × 4 = 24 turns</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">One weak link</span><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="36" cy="50" r="18" fill="var(--viz-a)" fill-opacity=".15" stroke="var(--viz-a)" stroke-width="1.6" stroke-dasharray="3 2"/><text x="36" y="54" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">×2</text><circle cx="80" cy="50" r="24" fill="var(--viz-b)" fill-opacity=".15" stroke="var(--viz-b)" stroke-width="1.6" stroke-dasharray="3 2"/><text x="80" y="54" fill="var(--viz-b)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">×0.25</text><circle cx="124" cy="50" r="18" fill="var(--viz-c)" fill-opacity=".15" stroke="var(--viz-c)" stroke-width="1.6" stroke-dasharray="3 2"/><text x="124" y="54" fill="var(--viz-c)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">×2</text></svg><p>One gear in the middle only passes on a quarter of its motion.</p><span class="result">2 × 0.25 × 2 = 1: the weak link drags the whole chain down</span></div>
+</div>
+<p>Each ratio is a <em>local</em> fact ("how does this gear respond to the one before it?"). Multiplying the local facts gives the <em>global</em> answer.</p>
+</div>
+
 <p>Picture three meshing gears. If the middle gear turns 3 times for each turn of the first, and the last gear turns 2 times for each turn of the middle one, then the last gear turns $3\times2=6$ times for each turn of the first. When one quantity affects another through a middle step, the rates of change multiply. That's the <b>chain rule</b>, the rule for differentiating a <b>composition</b> of functions $f(g(x))$, also written $(f\circ g)(x)$. If $y$ depends on $u$, and $u$ depends on $x$:</p>
 $$\frac{dy}{dx}=\frac{dy}{du}\cdot\frac{du}{dx}$$
 <p><b>Example:</b> $y=e^{-x^2/2}$. Name the inner part (the <b>inner function</b>) $u=-x^2/2$; $e^u$ is the <b>outer function</b>. Then $\frac{du}{dx}=-x$ and $\frac{dy}{du}=e^u$, so $\frac{dy}{dx}=e^{-x^2/2}\cdot(-x)$.</p>
@@ -113,6 +154,23 @@ $$\frac{dy}{dx}=f_3'\cdot f_2'\cdot f_1'\qquad(\text{each derivative evaluated a
 <p>A deep network is a long chain of such steps. Backpropagation multiplies these "gear ratios" from the loss back to each weight.</p>
 <div class="callout dl"><span class="title">Why early networks were hard to train</span>
 <p>Each sigmoid layer contributes a factor of at most $0.25$ to this product. Ten layers give at most $0.25^{10}\approx 0.000001$, so the first layers barely learn anything. This is the <b>vanishing gradient problem</b>, the one-number version of what you saw with eigenvalues in Module 01. ReLU's derivative is exactly 1 when active, and that is a big reason it replaced sigmoid.</p></div>
+
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>A network is a chain: weight $w_1$ affects hidden value $h_1$, which affects $h_2$, which affects the loss $L$. Each link has its own local slope, and the chain rule multiplies them:</p>
+$$\frac{\partial L}{\partial w_1}=\underbrace{\frac{\partial L}{\partial h_2}}_{2}\cdot\underbrace{\frac{\partial h_2}{\partial h_1}}_{0.25}\cdot\underbrace{\frac{\partial h_1}{\partial w_1}}_{0.5}=0.25 .$$
+<p>The middle factor 0.25 is the largest slope a sigmoid can ever have: Example C's weak link. Stack 20 sigmoid layers and the product shrinks below $0.25^{20}\approx10^{-12}$, so the first layers receive almost no learning signal. That is the <b>vanishing gradient problem</b>, and why ReLU (slope exactly 1 when active) took over.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">The chain rule, plain and formal</span>
+<ul class="terms">
+<li><b>Chain</b>: one quantity affects another through a middle step. <span class="formal">Formal name: a <em>composition</em> $f(g(x))$, written $(f\circ g)(x)$.</span></li>
+<li><b>Gear ratio</b>: how much one link responds to the link before it. <span class="formal">Formal name: the <em>local derivative</em> (local gradient).</span></li>
+<li><b>Multiply along the way</b>: total sensitivity = product of the ratios. <span class="formal">Formal name: the <em>chain rule</em>, $\frac{dy}{dx}=\frac{dy}{du}\frac{du}{dx}$.</span></li>
+<li><b>Weak link</b>: small ratios multiplied many times shrink toward zero. <span class="formal">Formal name: <em>vanishing</em> (or, for ratios above 1, <em>exploding</em>) gradients.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> backpropagation is the chain rule run from the loss back to every weight, multiplying local slopes as it goes.</p>
+</div>
 
 <div class="exercise" data-kind="math">
 <p>Compute $\frac{d}{dx}e^{-x^2/2}$ at $x=1$ (4 decimals). Then differentiate $\ln(1+e^{x})$ (called "softplus"). Which familiar function do you get?</p>
@@ -125,6 +183,16 @@ $$\frac{dy}{dx}=f_3'\cdot f_2'\cdot f_1'\qquad(\text{each derivative evaluated a
 
 <section id="ca-grad">
 <h2>4. Many inputs: partial derivatives and the gradient</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what is a gradient?</span>
+<p>A shower has two taps, hot and cold. You want to know how each tap affects the water temperature.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Turn only the hot tap</span><p>Hold the cold tap still. Each small turn of the hot tap warms the water by 2 degrees.</p><span class="result">Sensitivity to hot = +2</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Turn only the cold tap</span><p>Hold the hot tap still. Each small turn of the cold tap cools the water by 3 degrees.</p><span class="result">Sensitivity to cold = −3</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Put both in one list</span><svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="55" rx="15" ry="9" transform="rotate(0 80 55)" fill="currentColor" fill-opacity="0" opacity=".45" stroke="currentColor" stroke-width="1.4"/><ellipse cx="80" cy="55" rx="30" ry="18" transform="rotate(0 80 55)" fill="currentColor" fill-opacity="0" opacity=".45" stroke="currentColor" stroke-width="1.4"/><ellipse cx="80" cy="55" rx="45" ry="27" transform="rotate(0 80 55)" fill="currentColor" fill-opacity="0" opacity=".45" stroke="currentColor" stroke-width="1.4"/><ellipse cx="80" cy="55" rx="60" ry="36" transform="rotate(0 80 55)" fill="currentColor" fill-opacity="0" opacity=".45" stroke="currentColor" stroke-width="1.4"/><circle cx="110.0" cy="40.0" r="3.5" fill="var(--viz-b)" opacity="1"/><line x1="110.0" y1="40.0" x2="122.0" y2="29.3" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><polygon points="128.0,24.0 124.7,32.3 119.4,26.3" fill="var(--viz-b)"/><line x1="110.0" y1="40.0" x2="98.0" y2="50.7" stroke="var(--viz-c)" stroke-width="2.2" opacity="1"/><polygon points="92.0,56.0 95.3,47.7 100.6,53.7" fill="var(--viz-c)"/><text x="132" y="16" fill="var(--viz-b)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">∇f</text><text x="60" y="96" fill="var(--viz-c)" font-size="9.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">−∇f: steepest way down</text></svg><p>The list (+2, −3) tells you everything: to warm up fastest, open hot and close cold, in a 2-to-3 mix. Its opposite cools fastest.</p><span class="result">The gradient points uphill</span></div>
+</div>
+<p>Each number in the list is a one-tap-at-a-time sensitivity. The list as a whole is an arrow pointing in the direction of fastest increase.</p>
+</div>
+
 <p>A shower has two taps, hot and cold. If you turn only the hot tap a little, how much does the temperature change? That "change one input, hold all others fixed" sensitivity is a <b>partial derivative</b>, written with a curly $\partial$: $\frac{\partial f}{\partial x_i}$.</p>
 <p>Collect the partial derivatives for every input into one list, and you get the <b>gradient</b>:</p>
 $$\nabla f(\mathbf{x})=\begin{bmatrix}\dfrac{\partial f}{\partial x_1}\\\vdots\\\dfrac{\partial f}{\partial x_n}\end{bmatrix}$$
@@ -155,6 +223,23 @@ $$f(\mathbf{x}+\boldsymbol\epsilon)\approx f(\mathbf{x})+\nabla f(\mathbf{x})\cd
 <div class="readout" id="gdRead" style="margin-top:10px"></div>
 </div></div></div>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>A network has one "tap" per weight. Suppose a tiny model has three weights and the gradient of its loss comes out as</p>
+$$\nabla_{\mathbf w}L=(0.4,\ -1.2,\ 0.0).$$
+<p>Read it tap by tap: raising $w_1$ raises the loss a little, so lower $w_1$; raising $w_2$ lowers the loss a lot, so raise $w_2$; $w_3$ doesn't matter right now. Gradient descent turns this into one step for every weight at once: with learning rate $\eta=0.1$, the change is $-\eta\nabla L=(-0.04,\ +0.12,\ 0)$. A real network does the same with a gradient list of millions of numbers.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Gradients, plain and formal</span>
+<ul class="terms">
+<li><b>One tap at a time</b>: how the output reacts when only one input moves. <span class="formal">Formal name: the <em>partial derivative</em> $\partial f/\partial x_i$.</span></li>
+<li><b>The list of all of them</b>: one sensitivity per input, as an arrow. <span class="formal">Formal name: the <em>gradient</em> $\nabla f$.</span></li>
+<li><b>Uphill arrow</b>: the gradient points the way the output rises fastest. <span class="formal">Formal name: the direction of <em>steepest ascent</em>; $-\nabla f$ is <em>steepest descent</em>.</span></li>
+<li><b>Slope along any path</b>: how steep it is if you walk in a chosen direction. <span class="formal">Formal name: the <em>directional derivative</em> $\nabla f\cdot\mathbf u$.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> the gradient is a to-do list for every weight: which way to move, and how much it matters.</p>
+</div>
+
 <div class="exercise" data-kind="math">
 <p>For $f(x,y)=x^2y+3y$, compute $\nabla f$ at the point $(1,2)$. In which unit direction does $f$ <em>decrease</em> fastest from there?</p>
 <span class="quiz" data-answer="4" data-label="∂f/∂x at (1,2) ="></span>
@@ -165,6 +250,15 @@ $$f(\mathbf{x}+\boldsymbol\epsilon)\approx f(\mathbf{x})+\nabla f(\mathbf{x})\cd
 
 <section id="ca-gd">
 <h2>5. Gradient descent, and why the step size matters</h2>
+<div class="callout picture"><span class="title">Forget the symbols: how big should each step be?</span>
+<p>You are walking down into a valley in fog, feeling the slope at each step. The gradient tells you the direction. You still have to choose the stride.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Tiny steps</span><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M17.0,21.8 L19.1,26.2 L21.2,30.4 L23.3,34.4 L25.4,38.3 L27.5,42.1 L29.6,45.7 L31.7,49.1 L33.8,52.4 L35.9,55.6 L38.0,58.6 L40.1,61.5 L42.2,64.2 L44.3,66.8 L46.4,69.2 L48.5,71.5 L50.6,73.6 L52.7,75.6 L54.8,77.4 L56.9,79.1 L59.0,80.6 L61.1,82.0 L63.2,83.3 L65.3,84.4 L67.4,85.4 L69.5,86.2 L71.6,86.8 L73.7,87.3 L75.8,87.7 L77.9,87.9 L80.0,88.0 L82.1,87.9 L84.2,87.7 L86.3,87.3 L88.4,86.8 L90.5,86.2 L92.6,85.4 L94.7,84.4 L96.8,83.3 L98.9,82.0 L101.0,80.7 L103.1,79.1 L105.2,77.4 L107.3,75.6 L109.4,73.6 L111.5,71.5 L113.6,69.2 L115.7,66.8 L117.8,64.2 L119.9,61.5 L122.0,58.6 L124.1,55.6 L126.2,52.4 L128.3,49.1 L130.4,45.7 L132.5,42.1 L134.6,38.3 L136.7,34.4 L138.8,30.4 L140.9,26.2 L143.0,21.8" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.7"/><path d="M137.0,33.9 L133.0,41.2 L129.3,47.5 L125.8,53.0 L122.6,57.7 L119.7,61.8 L116.9,65.3 L114.3,68.4 L111.9,71.0 L109.7,73.3 L107.6,75.3 L105.7,77.0" fill="none" stroke="var(--viz-a)" stroke-width="1.4" opacity="1"/><circle cx="137.0" cy="33.9" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="133.0" cy="41.2" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="129.3" cy="47.5" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="125.8" cy="53.0" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="122.6" cy="57.7" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="119.7" cy="61.8" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="116.9" cy="65.3" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="114.3" cy="68.4" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="111.9" cy="71.0" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="109.7" cy="73.3" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="107.6" cy="75.3" r="2.6" fill="var(--viz-a)" opacity="1"/><circle cx="105.7" cy="77.0" r="2.6" fill="var(--viz-a)" opacity="1"/><text x="80" y="66" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">crawling</text></svg><p>Safe, but you inch along and may run out of time before reaching the bottom.</p><span class="result">Too small: slow</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Sensible steps</span><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M17.0,21.8 L19.1,26.2 L21.2,30.4 L23.3,34.4 L25.4,38.3 L27.5,42.1 L29.6,45.7 L31.7,49.1 L33.8,52.4 L35.9,55.6 L38.0,58.6 L40.1,61.5 L42.2,64.2 L44.3,66.8 L46.4,69.2 L48.5,71.5 L50.6,73.6 L52.7,75.6 L54.8,77.4 L56.9,79.1 L59.0,80.6 L61.1,82.0 L63.2,83.3 L65.3,84.4 L67.4,85.4 L69.5,86.2 L71.6,86.8 L73.7,87.3 L75.8,87.7 L77.9,87.9 L80.0,88.0 L82.1,87.9 L84.2,87.7 L86.3,87.3 L88.4,86.8 L90.5,86.2 L92.6,85.4 L94.7,84.4 L96.8,83.3 L98.9,82.0 L101.0,80.7 L103.1,79.1 L105.2,77.4 L107.3,75.6 L109.4,73.6 L111.5,71.5 L113.6,69.2 L115.7,66.8 L117.8,64.2 L119.9,61.5 L122.0,58.6 L124.1,55.6 L126.2,52.4 L128.3,49.1 L130.4,45.7 L132.5,42.1 L134.6,38.3 L136.7,34.4 L138.8,30.4 L140.9,26.2 L143.0,21.8" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.7"/><path d="M137.0,33.9 L105.7,77.0 L91.5,85.8 L85.2,87.6 L82.3,87.9 L81.1,88.0" fill="none" stroke="var(--viz-c)" stroke-width="1.4" opacity="1"/><circle cx="137.0" cy="33.9" r="2.6" fill="var(--viz-c)" opacity="1"/><circle cx="105.7" cy="77.0" r="2.6" fill="var(--viz-c)" opacity="1"/><circle cx="91.5" cy="85.8" r="2.6" fill="var(--viz-c)" opacity="1"/><circle cx="85.2" cy="87.6" r="2.6" fill="var(--viz-c)" opacity="1"/><circle cx="82.3" cy="87.9" r="2.6" fill="var(--viz-c)" opacity="1"/><circle cx="81.1" cy="88.0" r="2.6" fill="var(--viz-c)" opacity="1"/><text x="80" y="66" fill="var(--viz-c)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">arrives</text></svg><p>Big strides while the slope is steep, smaller ones as it flattens out.</p><span class="result">Just right: you reach the bottom</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Giant leaps</span><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M17.0,21.8 L19.1,26.2 L21.2,30.4 L23.3,34.4 L25.4,38.3 L27.5,42.1 L29.6,45.7 L31.7,49.1 L33.8,52.4 L35.9,55.6 L38.0,58.6 L40.1,61.5 L42.2,64.2 L44.3,66.8 L46.4,69.2 L48.5,71.5 L50.6,73.6 L52.7,75.6 L54.8,77.4 L56.9,79.1 L59.0,80.6 L61.1,82.0 L63.2,83.3 L65.3,84.4 L67.4,85.4 L69.5,86.2 L71.6,86.8 L73.7,87.3 L75.8,87.7 L77.9,87.9 L80.0,88.0 L82.1,87.9 L84.2,87.7 L86.3,87.3 L88.4,86.8 L90.5,86.2 L92.6,85.4 L94.7,84.4 L96.8,83.3 L98.9,82.0 L101.0,80.7 L103.1,79.1 L105.2,77.4 L107.3,75.6 L109.4,73.6 L111.5,71.5 L113.6,69.2 L115.7,66.8 L117.8,64.2 L119.9,61.5 L122.0,58.6 L124.1,55.6 L126.2,52.4 L128.3,49.1 L130.4,45.7 L132.5,42.1 L134.6,38.3 L136.7,34.4 L138.8,30.4 L140.9,26.2 L143.0,21.8" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.7"/><path d="M125.0,54.2 L31.4,48.6 L132.5,42.1 L23.3,34.4 L141.2,25.5" fill="none" stroke="var(--viz-b)" stroke-width="1.4" opacity="1"/><circle cx="125.0" cy="54.2" r="2.6" fill="var(--viz-b)" opacity="1"/><circle cx="31.4" cy="48.6" r="2.6" fill="var(--viz-b)" opacity="1"/><circle cx="132.5" cy="42.1" r="2.6" fill="var(--viz-b)" opacity="1"/><circle cx="23.3" cy="34.4" r="2.6" fill="var(--viz-b)" opacity="1"/><circle cx="141.2" cy="25.5" r="2.6" fill="var(--viz-b)" opacity="1"/><text x="80" y="66" fill="var(--viz-b)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">overshoots</text></svg><p>You jump clean over the valley floor and land higher on the far side, again and again.</p><span class="result">Too big: bouncing, then flying off</span></div>
+</div>
+</div>
+
 <p>Plug the step $\boldsymbol\epsilon=-\eta\nabla f$ into the nudge approximation:</p>
 $$f(\mathbf{x}-\eta\nabla f)\approx f(\mathbf{x})-\eta\,\nabla f\cdot\nabla f = f(\mathbf{x})-\eta\,\|\nabla f\|^2$$
 <p>Since $\|\nabla f\|^2$ is never negative, a small enough step always lowers the loss (we call $-\nabla f$ a <b>descent direction</b>). But the approximation only holds <b>nearby</b>. Take too big a stride in the fog and you can overshoot the valley floor and end up higher on the opposite slope.</p>
@@ -193,6 +287,21 @@ for lr in [0.05, 0.15, 0.19, 0.21]:
     print(f"lr={lr:<5} -> loss after 50 steps = {f(x):.3e}   (stable only if lr < 2/10 = 0.2)")
 </script>
 
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>The stride is the <b>learning rate</b> $\eta$, the single most important setting when training. For a valley shaped like $\frac{\lambda}{2}w^2$, each step multiplies the distance to the bottom by $(1-\eta\lambda)$. With curvature $\lambda=10$: $\eta=0.01$ gives a factor 0.9 (Example A), $\eta=0.1$ gives 0 (straight to the bottom, Example B), and $\eta=0.25$ gives $-1.5$, so every step lands 1.5 times further away (Example C). When a training loss suddenly shoots to <code>NaN</code>, a too-large learning rate is the first suspect.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Gradient descent, plain and formal</span>
+<ul class="terms">
+<li><b>Step downhill</b>: move every weight a little against its gradient. <span class="formal">Formal name: <em>gradient descent</em>, $\boldsymbol\theta\leftarrow\boldsymbol\theta-\eta\nabla L$.</span></li>
+<li><b>Stride</b>: how far each step goes. <span class="formal">Formal name: the <em>learning rate</em> (step size) $\eta$.</span></li>
+<li><b>Settling down / blowing up</b>: steps shrink toward the minimum, or grow without end. <span class="formal">Formal: <em>convergence</em> when $|1-\eta\lambda|<1$, <em>divergence</em> when $\eta>2/\lambda$.</span></li>
+<li><b>Steep one way, flat another</b>: no single stride suits every direction. <span class="formal">Formal name: an <em>ill-conditioned</em> problem.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> the gradient picks the direction; the learning rate decides whether you crawl, arrive, or fly off.</p>
+</div>
+
 <div class="exercise" data-kind="mixed">
 <p>For $f(x)=x^2$ (so $\lambda=2$), which learning rate jumps <em>exactly</em> to the minimum in one step from any start? What happens at $\eta=1$?</p>
 <span class="quiz" data-answer="0.5" data-label="η ="></span>
@@ -203,6 +312,15 @@ for lr in [0.05, 0.15, 0.19, 0.21]:
 
 <section id="ca-jacobian">
 <h2>6. When the output is a list too: the Jacobian</h2>
+<div class="callout picture"><span class="title">Forget the symbols: sensitivities for many inputs and many outputs</span>
+<p>Keep asking the same question, "if I nudge this input, how much does that output move?", and just count how many answers you get.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">One knob, one dial</span><p>A volume knob and a loudness meter. One answer.</p><span class="result">One number: the derivative</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Many knobs, one dial</span><p>A mixing desk with 8 sliders, and one loudness meter. One answer per slider.</p><span class="result">A list: the gradient</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">Many knobs, many dials</span><p>8 sliders and 3 meters (bass, mid, treble). One answer for every slider–meter pair.</p><span class="result">A 3×8 table: the Jacobian</span></div>
+</div>
+</div>
+
 <p>A network layer takes a list of numbers and returns another list: $\mathbf{y}=f(\mathbf{x})$, with $\mathbf{x}\in\mathbb{R}^n$ and $\mathbf{y}\in\mathbb{R}^m$. Now there's a sensitivity for <em>every</em> output with respect to <em>every</em> input. Arrange them in a table, one row per output and one column per input, and you get the <b>Jacobian</b>:</p>
 $$J=\frac{\partial\mathbf{y}}{\partial\mathbf{x}}=\begin{bmatrix}\frac{\partial y_1}{\partial x_1}&\cdots&\frac{\partial y_1}{\partial x_n}\\\vdots&\ddots&\vdots\\\frac{\partial y_m}{\partial x_1}&\cdots&\frac{\partial y_m}{\partial x_n}\end{bmatrix}\in\mathbb{R}^{m\times n},\qquad \mathbf{y}(\mathbf{x}+\boldsymbol\epsilon)\approx\mathbf{y}(\mathbf{x})+J\boldsymbol\epsilon$$
 <p>The second formula says that, zoomed in close enough, <em>any</em> smooth function behaves like a matrix (a linear transformation, Module 01): the Jacobian is the multivariable <b>derivative</b>, the function's <b>best linear approximation</b> at that point. Two cases you'll meet constantly:</p>
@@ -217,6 +335,21 @@ $$\frac{\partial\mathbf{z}}{\partial\mathbf{x}}=\frac{\partial\mathbf{z}}{\parti
 <p>The loss $L$ is one number, so its sensitivity to $\mathbf{y}$ is just a list, $\bar{\mathbf{y}}=\partial L/\partial\mathbf{y}$ (read the bar as "the gradient arriving from later layers"; formally the <b>upstream gradient</b> or <b>adjoint</b>). Passing it back through $\mathbf{y}=f(\mathbf{x})$ is a single transposed-matrix product:</p>
 $$\bar{\mathbf{x}}=J^\top\bar{\mathbf{y}}\qquad\text{(same size as }\mathbf{x}\text{)}$$
 <p>This is called a <b>vector–Jacobian product</b>. Frameworks never build the full Jacobian table; each operation has a shortcut for computing $J^\top\bar{\mathbf{y}}$ directly. That's why the backward pass costs about the same as the forward pass. The technique is called <b>reverse-mode automatic differentiation</b>.</p>
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>A layer is Example C: many inputs, many outputs. For a linear layer $\mathbf y=W\mathbf x$, nudging input $x_j$ moves output $y_i$ by exactly $W_{ij}$, so <b>the Jacobian is $W$ itself</b>. For ReLU applied entry by entry, output $i$ depends only on input $i$, so the Jacobian is diagonal: 1 where the input was positive, 0 elsewhere. Backpropagation never builds these tables in full; it only needs "Jacobian-transpose times incoming gradient", which for the linear layer is simply $W^\top\bar{\mathbf y}$.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Jacobians, plain and formal</span>
+<ul class="terms">
+<li><b>One in, one out</b>: a single sensitivity. <span class="formal">Formal name: the derivative $f'(x)$.</span></li>
+<li><b>Many in, one out</b>: a list of sensitivities. <span class="formal">Formal name: the gradient $\nabla f\in\mathbb R^n$.</span></li>
+<li><b>Many in, many out</b>: a table: one row per output, one column per input. <span class="formal">Formal name: the <em>Jacobian</em> $J=\partial\mathbf y/\partial\mathbf x\in\mathbb R^{m\times n}$.</span></li>
+<li><b>Passing blame back</b>: turn output sensitivities into input sensitivities. <span class="formal">Formal name: a <em>vector–Jacobian product</em> $J^\top\bar{\mathbf y}$ (reverse-mode autodiff).</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> derivative, gradient and Jacobian are the same idea with one, a list of, or a table of answers.</p>
+</div>
+
 </section>
 
 <section id="ca-matrix">
@@ -272,6 +405,15 @@ print("dX matches:", np.allclose(dX, num_grad(lambda: loss(W, b, X), X)))
 
 <section id="ca-backprop">
 <h2>8. Backpropagation by hand</h2>
+<div class="callout picture"><span class="title">Forget the symbols: passing the blame backwards</span>
+<p>A team assembles a product in stages, and the customer complains. To fix it, you walk backwards from the complaint and ask each stage "how much of this was you?"</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">Go forward, remember everything</span><p>First record what each stage produced. You'll need those numbers to judge each stage later.</p><span class="result">Forward pass</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">Walk back, multiplying</span><p>Each stage gets the blame passed to it, times how strongly its output affected the next stage.</p><span class="result">Backward pass: chain rule, step by step</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">One worker, two jobs</span><p>If someone contributed to two parts of the product, they collect blame from both.</p><span class="result">Gradients from several uses add up</span></div>
+</div>
+</div>
+
 <p>Any calculation can be drawn as a flowchart of tiny steps (add, multiply, square…), called a <b>computational graph</b>. Backpropagation works through it twice:</p>
 <ol>
 <li><b>Forward pass:</b> compute every intermediate value, from the inputs to the loss, and remember them.</li>
@@ -311,6 +453,21 @@ print("dX matches:", np.allclose(dX, num_grad(lambda: loss(W, b, X), X)))
 <p>Reading the result: $\frac{\partial L}{\partial w}=8$ means "raising $w$ a little raises the loss about 8 times as much," so gradient descent will lower $w$.</p></div>
 <div class="callout intuition"><span class="title">Patterns worth memorising</span>
 <p><b>Add</b> copies the gradient to every input. <b>Multiply</b> swaps: each input gets the gradient times the <em>other</em> input. <b>Max/ReLU</b> routes: only the winning (or active) input gets the gradient. A value <b>used twice</b> receives the <em>sum</em> of both gradients (the <b>multivariable chain rule</b>: contributions along every path add up).</p></div>
+
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>In the figure above, the loss is $L=(wx+b-y)^2=4$. Walking back: $\partial L/\partial e=2e=4$; the subtraction and addition pass this 4 along unchanged, so $\partial L/\partial b=4$; the multiplication hands $w$ the blame times its partner $x=2$, so $\partial L/\partial w=8$. One backward walk gives the gradient for <em>every</em> parameter, which is why training a network costs only about twice as much as running it.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Backpropagation, plain and formal</span>
+<ul class="terms">
+<li><b>Flowchart of tiny steps</b>: the calculation drawn as boxes and arrows. <span class="formal">Formal name: a <em>computational graph</em>.</span></li>
+<li><b>Go forward, remember</b>: compute and store every intermediate value. <span class="formal">Formal name: the <em>forward pass</em>.</span></li>
+<li><b>Walk back, multiply</b>: blame = blame from later × local slope. <span class="formal">Formal name: the <em>backward pass</em> (reverse-mode automatic differentiation).</span></li>
+<li><b>Add when reused</b>: a value used twice collects gradient from both uses. <span class="formal">Formal: gradient <em>accumulation</em> (the multivariable chain rule).</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> backprop is the chain rule organised so one backward sweep gives the gradient of every weight.</p>
+</div>
 
 <div class="exercise" data-kind="math">
 <p>A sigmoid neuron with cross-entropy loss: $z=wx+b$, $a=\sigma(z)$, $L=-\ln a$ (the target is 1). With $x=1,\ w=2,\ b=-1$, compute $\partial L/\partial z$ and $\partial L/\partial w$. Then show that in general $\partial L/\partial z = a-1$.</p>
@@ -459,6 +616,15 @@ $$g_{\text{numeric}}=\frac{L(\theta_i+h)-L(\theta_i-h)}{2h},\qquad \text{relativ
 
 <section id="ca-second">
 <h2>11. Curvature: the Hessian and convexity</h2>
+<div class="callout picture"><span class="title">Forget the symbols: what shape is the ground?</span>
+<p>Standing on a flat spot, the slope is zero, but that alone doesn't tell you where you are. You also need to know how the ground <em>curves</em> around you.</p>
+<div class="examples">
+<div class="ex"><span class="tag">Example A</span><span class="name">The bottom of a bowl</span><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M19.2,20.0 L21.2,24.3 L23.3,28.4 L25.3,32.4 L27.3,36.2 L29.3,39.9 L31.4,43.4 L33.4,46.8 L35.4,50.1 L37.4,53.2 L39.5,56.1 L41.5,58.9 L43.5,61.6 L45.5,64.1 L47.6,66.5 L49.6,68.8 L51.6,70.8 L53.7,72.8 L55.7,74.6 L57.7,76.3 L59.7,77.8 L61.8,79.2 L63.8,80.4 L65.8,81.5 L67.8,82.4 L69.9,83.2 L71.9,83.8 L73.9,84.4 L75.9,84.7 L78.0,84.9 L80.0,85.0 L82.0,84.9 L84.1,84.7 L86.1,84.4 L88.1,83.8 L90.1,83.2 L92.2,82.4 L94.2,81.5 L96.2,80.4 L98.2,79.2 L100.3,77.8 L102.3,76.3 L104.3,74.6 L106.3,72.8 L108.4,70.8 L110.4,68.8 L112.4,66.5 L114.5,64.1 L116.5,61.6 L118.5,58.9 L120.5,56.1 L122.6,53.2 L124.6,50.1 L126.6,46.8 L128.6,43.4 L130.7,39.9 L132.7,36.2 L134.7,32.4 L136.7,28.4 L138.8,24.3 L140.8,20.0" fill="none" stroke="var(--viz-a)" stroke-width="2.2" opacity="1"/><circle cx="80.0" cy="85.0" r="4" fill="var(--viz-a)" opacity="1"/><text x="80" y="15" fill="var(--viz-a)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">bowl: a minimum</text></svg><p>Every direction curves upward. Any step takes you higher.</p><span class="result">Minimum</span></div>
+<div class="ex"><span class="tag">Example B</span><span class="name">The top of a hill</span><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M19.2,85.0 L21.2,80.7 L23.3,76.6 L25.3,72.6 L27.3,68.8 L29.3,65.1 L31.4,61.6 L33.4,58.2 L35.4,54.9 L37.4,51.8 L39.5,48.9 L41.5,46.1 L43.5,43.4 L45.5,40.9 L47.6,38.5 L49.6,36.2 L51.6,34.2 L53.7,32.2 L55.7,30.4 L57.7,28.7 L59.7,27.2 L61.8,25.8 L63.8,24.6 L65.8,23.5 L67.8,22.6 L69.9,21.8 L71.9,21.2 L73.9,20.6 L75.9,20.3 L78.0,20.1 L80.0,20.0 L82.0,20.1 L84.1,20.3 L86.1,20.6 L88.1,21.2 L90.1,21.8 L92.2,22.6 L94.2,23.5 L96.2,24.6 L98.2,25.8 L100.3,27.2 L102.3,28.7 L104.3,30.4 L106.3,32.2 L108.4,34.2 L110.4,36.2 L112.4,38.5 L114.5,40.9 L116.5,43.4 L118.5,46.1 L120.5,48.9 L122.6,51.8 L124.6,54.9 L126.6,58.2 L128.6,61.6 L130.7,65.1 L132.7,68.8 L134.7,72.6 L136.7,76.6 L138.8,80.7 L140.8,85.0" fill="none" stroke="var(--viz-b)" stroke-width="2.2" opacity="1"/><circle cx="80.0" cy="20.0" r="4" fill="var(--viz-b)" opacity="1"/><text x="80" y="95" fill="var(--viz-b)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">dome: a maximum</text></svg><p>Every direction curves downward.</p><span class="result">Maximum</span></div>
+<div class="ex"><span class="tag">Example C</span><span class="name">A horse saddle</span><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M19.2,22.5 L21.2,24.6 L23.3,26.7 L25.3,28.7 L27.3,30.6 L29.3,32.4 L31.4,34.2 L33.4,35.9 L35.4,37.5 L37.4,39.1 L39.5,40.6 L41.5,42.0 L43.5,43.3 L45.5,44.6 L47.6,45.8 L49.6,46.9 L51.6,47.9 L53.7,48.9 L55.7,49.8 L57.7,50.6 L59.7,51.4 L61.8,52.1 L63.8,52.7 L65.8,53.2 L67.8,53.7 L69.9,54.1 L71.9,54.4 L73.9,54.7 L75.9,54.9 L78.0,55.0 L80.0,55.0 L82.0,55.0 L84.1,54.9 L86.1,54.7 L88.1,54.4 L90.1,54.1 L92.2,53.7 L94.2,53.2 L96.2,52.7 L98.2,52.1 L100.3,51.4 L102.3,50.6 L104.3,49.8 L106.3,48.9 L108.4,47.9 L110.4,46.9 L112.4,45.8 L114.5,44.6 L116.5,43.3 L118.5,42.0 L120.5,40.6 L122.6,39.1 L124.6,37.5 L126.6,35.9 L128.6,34.2 L130.7,32.4 L132.7,30.6 L134.7,28.7 L136.7,26.7 L138.8,24.6 L140.8,22.5" fill="none" stroke="var(--viz-a)" stroke-width="2" opacity="1"/><path d="M19.2,87.5 L21.2,85.4 L23.3,83.3 L25.3,81.3 L27.3,79.4 L29.3,77.6 L31.4,75.8 L33.4,74.1 L35.4,72.5 L37.4,70.9 L39.5,69.4 L41.5,68.0 L43.5,66.7 L45.5,65.4 L47.6,64.2 L49.6,63.1 L51.6,62.1 L53.7,61.1 L55.7,60.2 L57.7,59.4 L59.7,58.6 L61.8,57.9 L63.8,57.3 L65.8,56.8 L67.8,56.3 L69.9,55.9 L71.9,55.6 L73.9,55.3 L75.9,55.1 L78.0,55.0 L80.0,55.0 L82.0,55.0 L84.1,55.1 L86.1,55.3 L88.1,55.6 L90.1,55.9 L92.2,56.3 L94.2,56.8 L96.2,57.3 L98.2,57.9 L100.3,58.6 L102.3,59.4 L104.3,60.2 L106.3,61.1 L108.4,62.1 L110.4,63.1 L112.4,64.2 L114.5,65.4 L116.5,66.7 L118.5,68.0 L120.5,69.4 L122.6,70.9 L124.6,72.5 L126.6,74.1 L128.6,75.8 L130.7,77.6 L132.7,79.4 L134.7,81.3 L136.7,83.3 L138.8,85.4 L140.8,87.5" fill="none" stroke="var(--viz-b)" stroke-width="2" opacity="1" stroke-dasharray="4 3"/><circle cx="80.0" cy="55.0" r="4" fill="var(--viz-c)" opacity="1"/><text x="80" y="96" fill="var(--viz-c)" font-size="10" font-weight="600" text-anchor="middle" font-family="system-ui, sans-serif">up one way, down another</text></svg><p>Curves up front-to-back (solid) but down side-to-side (dashed). Flat in the middle, yet not a minimum.</p><span class="result">Saddle point</span></div>
+</div>
+</div>
+
 <p>The gradient tells you the slope. To know whether you're in a bowl, on a ridge or on a saddle, you need the <b>curvature</b>: how the slope itself changes, measured by <b>second derivatives</b>. For many inputs, the curvatures form the <b>Hessian</b> matrix of second derivatives, $H_{ij}=\dfrac{\partial^2 f}{\partial x_i\,\partial x_j}$ ("how the slope in direction $i$ changes as you move in direction $j$"). It's symmetric and gives a better, curved approximation of $f$ near a point (the <b>second-order Taylor expansion</b>):</p>
 $$f(\mathbf{x}+\boldsymbol\epsilon)\approx f(\mathbf{x})+\nabla f\cdot\boldsymbol\epsilon+\tfrac12\,\boldsymbol\epsilon^\top H\boldsymbol\epsilon$$
 <p>At a flat spot ($\nabla f=0$, a <b>stationary</b> or <b>critical point</b>), the eigenvalues of $H$ (Module 01, §10.5) tell you what kind of spot it is: all positive means a minimum (bowl); all negative means a maximum (hilltop); mixed signs mean a saddle.</p>
@@ -466,6 +632,21 @@ $$f(\mathbf{x}+\boldsymbol\epsilon)\approx f(\mathbf{x})+\nabla f\cdot\boldsymbo
 $$f\big(t\mathbf{a}+(1-t)\mathbf{b}\big)\le t\,f(\mathbf{a})+(1-t)\,f(\mathbf{b})\quad\text{for all } 0\le t\le1,$$
 <p>which, for smooth functions, is the same as "all Hessian eigenvalues are $\ge0$ everywhere." Convex functions have no misleading dips, so every local minimum is the global one. The losses for linear and logistic regression are convex. Neural network losses are <em>not</em>, yet gradient descent still works remarkably well on them. Why exactly is still an active research question.</p>
 <p><b>Newton's method</b> uses curvature to jump straight to the bottom of the local bowl: $\boldsymbol\epsilon=-H^{-1}\nabla f$. It's perfect for exact bowls, but with millions of parameters the Hessian has trillions of entries, far too many to store or invert. Deep learning therefore sticks to gradient-only methods, with tricks such as Adam that estimate a little curvature cheaply.</p>
+
+
+<div class="callout connect"><span class="title">Now connect it to a neural network</span>
+<p>In a network with millions of weights, a flat spot almost never curves upward in <em>every</em> one of those directions, so most flat spots are saddles, not bad minima. Gradient noise from mini-batches usually pushes training off them. The amount of curvature matters too: the sharpest direction sets the largest safe learning rate ($\eta<2/\lambda_{\max}$), and minima that are wide and flat tend to generalise better than sharp, narrow ones.</p>
+</div>
+
+<div class="callout takeaway"><span class="title">Curvature, plain and formal</span>
+<ul class="terms">
+<li><b>How the slope changes</b>: whether the ground bends up or down as you move. <span class="formal">Formal name: the <em>second derivative</em>; for many inputs the <em>Hessian</em> $H_{ij}=\partial^2f/\partial x_i\partial x_j$.</span></li>
+<li><b>Flat spot</b>: slope zero in every direction. <span class="formal">Formal name: a <em>critical</em> (stationary) point, $\nabla f=\mathbf 0$.</span></li>
+<li><b>Bowl / hill / saddle</b>: curves up everywhere / down everywhere / mixed. <span class="formal">Formal: Hessian eigenvalues all positive / all negative / mixed signs.</span></li>
+<li><b>Bowl everywhere</b>: no misleading dips anywhere. <span class="formal">Formal name: a <em>convex</em> function; every local minimum is global.</span></li>
+</ul>
+<p class="inshort"><b>In short:</b> the gradient says which way is down; the curvature says what kind of place you're in and how big a step is safe.</p>
+</div>
 
 <div class="exercise" data-kind="math">
 <p>Find the Hessian of $f(x,y)=x^2-y^2$ and classify the flat spot at the origin. Then select "saddle" in the gradient-descent figure above and start exactly on the horizontal axis ($y=0$). What happens? What if you start slightly above it?</p>
