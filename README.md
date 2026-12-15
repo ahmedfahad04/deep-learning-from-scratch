@@ -41,6 +41,25 @@ This course connects the two throughout. Each equation is tied to the lines of c
 
 No prior knowledge of linear algebra, calculus or probability beyond school level is assumed. Everything needed is built up from the start.
 
+## Future work
+
+### Ask AI: in-context help while you study
+
+When you get stuck on a concept, you should be able to ask about it right where you are, without switching to a separate chatbot and re-explaining the context.
+
+**Planned experience**
+- Select any text (an equation, a paragraph or an exercise) and an **Ask** button appears beside it.
+- A side panel opens that already knows the module, the section and the selected passage, so questions arrive with their context.
+- One-click prompts: *Explain more simply*, *Show the math step by step*, *Give another example*, *Connect this to deep learning*, *Check my answer*.
+- Answers render math and code in the same style as the course, with a per-section history to revisit later.
+- A model picker, to switch models when one is slow or rate-limited.
+
+**Planned approach**
+- **Models:** the free trial tier of the [NVIDIA API catalog](https://build.nvidia.com/models), which offers large open models (e.g. Llama, Qwen, DeepSeek families) through an OpenAI-compatible API. The trial is rate-limited per model (users commonly report about 40 requests/minute) and is intended for study and prototyping.
+- **Small local relay:** NVIDIA's API does not allow direct calls from a browser page (it sends no cross-origin permission header), so a tiny standard-library Python script will serve the course locally and forward questions to the API.
+- **Key safety:** the API key stays in an environment variable on the learner's machine and never appears in the pages.
+- **Optional offline mode:** a local model through Ollama, for fully private use without an internet connection.
+
 ## Built on
 
 The explanations are original, but their structure is informed by widely recommended resources, each cited in the relevant module: 3Blue1Brown's *Essence of Linear Algebra* and *Essence of Calculus*; Deisenroth, Faisal & Ong, *Mathematics for Machine Learning*; Goodfellow, Bengio & Courville, *Deep Learning*; *Dive into Deep Learning*; Gilbert Strang's MIT 18.06; Stanford CS231n; Simon Prince, *Understanding Deep Learning*; and Andrej Karpathy's *Neural Networks: Zero to Hero*.

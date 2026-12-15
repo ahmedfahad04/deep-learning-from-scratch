@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Deep Learning from Scratch</title>
+  <rect width="64" height="64" rx="14" fill="#b5361f"/>
+  <!-- a tiny 2-3-1 network: edges -->
+  <g stroke="#ffffff" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round">
+    <path d="M16 23 L32 15 M16 23 L32 32 M16 23 L32 49 M16 41 L32 15 M16 41 L32 32 M16 41 L32 49"/>
+    <path d="M32 15 L48 32 M32 32 L48 32 M32 49 L48 32"/>
+  </g>
+  <!-- nodes -->
+  <g fill="#ffffff">
+    <circle cx="16" cy="23" r="4.6"/>
+    <circle cx="16" cy="41" r="4.6"/>
+    <circle cx="32" cy="15" r="4.6"/>
+    <circle cx="32" cy="32" r="4.6"/>
+    <circle cx="32" cy="49" r="4.6"/>
+  </g>
+  <circle cx="48" cy="32" r="5.6" fill="#ffd9a8"/>
+</svg>

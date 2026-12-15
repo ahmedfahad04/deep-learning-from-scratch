@@ -100,7 +100,7 @@
     const hasSide = !!document.querySelector(".sidebar");
     top.innerHTML = `
       ${hasSide ? `<button id="menuBtn" class="icon-btn" aria-label="Toggle sidebar" title="Hide sidebar ( \\ )">${ICON.menu}</button>` : ""}
-      <a class="brand" href="index.html"><span class="logo">∂L</span><span class="txt">DL from Scratch</span></a>
+      <a class="brand" href="index.html"><img class="logo" src="assets/icon.svg" alt="" width="28" height="28"><span class="txt">DL from Scratch</span></a>
       <span class="crumb">/ ${cur.num} · ${cur.title}</span>
       <span class="spacer"></span>
       <div class="theme-switch" role="group" aria-label="Colour theme">
