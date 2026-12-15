@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training deep networks</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script defer src="assets/viz.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main><div class="content">
+
+<p class="kicker">Module 05 · Core deep learning</p>
+<h1>Training deep networks: optimisers, initialisation, normalisation, regularisation</h1>
+<p class="lead">Module 04's network trained easily because it was small. Deep networks bring new problems: slow optimisation, unstable gradients and overfitting. This module covers the fix for each problem, with the math behind it, and closes with a practical debugging recipe.</p>
+
+<section id="tr-gen">
+<h2>1. Generalisation: underfitting vs overfitting</h2>
+<p>What we care about is performance on <b>unseen data</b>. Compare training loss with validation loss:</p>
+<table>
+<tr><th>Train loss</th><th>Val loss</th><th>Diagnosis</th><th>What to try</th></tr>
+<tr><td>high</td><td>high</td><td><b>underfitting</b> (high bias)</td><td>bigger model, train longer, higher LR, fewer constraints, better features</td></tr>
+<tr><td>low</td><td>much higher, rising</td><td><b>overfitting</b> (high variance)</td><td>more data, augmentation, weight decay, dropout, early stopping, smaller model</td></tr>
+<tr><td>low</td><td>low (close)</td><td>good fit</td><td>ship it / scale up</td></tr>
+<tr><td>not decreasing / nan</td><td>—</td><td><b>optimisation failure</b></td><td>LR too high/low, bad init, bug, see §9</td></tr>
+</table>
+<div class="callout intuition"><span class="title">Modern twist</span>
+<p>Huge networks can fit random labels perfectly, yet generalise well on real data. Under the classic bias–variance curve they "should" overfit, and in practice they often don't ("double descent"). Implicit regularisation from SGD, the architecture and the data structure all play a role. Rely on <b>empirical validation curves</b>, not theory alone.</p></div>
+</section>
+
+<section id="tr-opt">
+<h2>2. Optimisers: from SGD to AdamW</h2>
+<p>All of them use the gradient $\mathbf g_t=\nabla L(\theta_t)$ on a mini-batch. They differ in how they turn it into a step.</p>
+
+<h3>2.1 SGD</h3>
+$$\theta_{t+1}=\theta_t-\eta\,\mathbf g_t$$
+<p>Problem (from Module 02): in ill-conditioned valleys it zig-zags across the steep direction and crawls along the flat one.</p>
+
+<h3>2.2 Momentum</h3>
+$$\mathbf v_{t+1}=\beta\mathbf v_t+\mathbf g_t,\qquad \theta_{t+1}=\theta_t-\eta\,\mathbf v_{t+1}\qquad(\beta\approx0.9)$$
+<p>Picture a heavy ball rolling downhill. $\mathbf v$ is an exponentially weighted sum of past gradients. In directions where the gradient keeps flipping sign (the zig-zag), the contributions cancel. In consistent directions (along the valley) they add up, and the effective step is about $\frac{1}{1-\beta}=10\times$ larger.</p>
+
+<h3>2.3 RMSProp: per-parameter step sizes</h3>
+$$\mathbf s_{t+1}=\rho\,\mathbf s_t+(1-\rho)\,\mathbf g_t^2,\qquad \theta_{t+1}=\theta_t-\frac{\eta}{\sqrt{\mathbf s_{t+1}}+\epsilon}\odot\mathbf g_t$$
+<p>Divide each coordinate by a running RMS of its gradient. Steep directions (large gradients) get smaller steps and flat directions larger ones. This acts as a cheap <b>diagonal preconditioner</b> and roughly equalises curvature across coordinates.</p>
+
+<h3>2.4 Adam = momentum + RMSProp + bias correction</h3>
+$$\begin{aligned}
+\mathbf m_t&=\beta_1\mathbf m_{t-1}+(1-\beta_1)\mathbf g_t, & \mathbf v_t&=\beta_2\mathbf v_{t-1}+(1-\beta_2)\mathbf g_t^2\\
+\hat{\mathbf m}_t&=\frac{\mathbf m_t}{1-\beta_1^t}, & \hat{\mathbf v}_t&=\frac{\mathbf v_t}{1-\beta_2^t}\\
+\theta_t&=\theta_{t-1}-\eta\,\frac{\hat{\mathbf m}_t}{\sqrt{\hat{\mathbf v}_t}+\epsilon}&&(\beta_1{=}0.9,\ \beta_2{=}0.999,\ \epsilon{=}10^{-8})
+\end{aligned}$$
+<p><b>Bias correction:</b> $\mathbf m,\mathbf v$ start at 0, so early on they are biased toward 0. Dividing by $1-\beta^t$ fixes that.</p>
+
+<h3>2.5 AdamW: decoupled weight decay</h3>
+<p>Adding $\lambda\|\theta\|^2$ to the loss puts the decay inside Adam's adaptive scaling, which weakens it for parameters with large gradients. AdamW applies decay directly: $\theta\leftarrow\theta-\eta\lambda\theta$ in addition to the Adam step. <b>AdamW is the default for Transformers</b>, while SGD+momentum is still strong for CNNs on vision.</p>
+
+<div class="viz" id="optViz">
+<div class="viz-title">Interactive: optimiser race</div>
+<div class="viz-hint">All four start from the orange point (drag it) with the same learning rate. Look at how each one handles the narrow valley.</div>
+<div class="row">
+<div class="canvas-wrap"><canvas></canvas></div>
+<div class="panel">
+<div class="controls" style="margin-top:0">
+<label>surface <select id="oF"><option value="valley">elongated valley</option><option value="rosen">banana (Rosenbrock)</option><option value="bumpy">bumpy bowl</option></select></label>
+<label>learning rate <input type="range" id="oLr" min="-3" max="-0.3" step="0.01" value="-1.3"></label>
+<label>steps <input type="range" id="oSteps" min="5" max="300" step="1" value="80"></label>
+</div>
+<div class="readout" id="oRead" style="margin-top:10px"></div>
+<div class="legend"><span style="--c:var(--viz-a)">SGD</span><span style="--c:var(--viz-c)">Momentum 0.9</span><span style="--c:var(--viz-d)">RMSProp</span><span style="--c:var(--viz-b)">Adam</span></div>
+</div></div></div>
+
+<script type="text/code" data-lang="python" data-label="the four optimisers from scratch" data-run>
+import numpy as np
+H = np.diag([100.0, 1.0])                     # condition number 100
+f = lambda x: 0.5 * x @ H @ x
+g = lambda x: H @ x
+
+def run(opt, lr, steps=100):
+    x = np.array([1.0, 1.0]); m = np.zeros(2); v = np.zeros(2)
+    for t in range(1, steps + 1):
+        grad = g(x)
+        if opt == "sgd":
+            x = x - lr * grad
+        elif opt == "momentum":
+            m = 0.9 * m + grad; x = x - lr * m
+        elif opt == "rmsprop":
+            v = 0.9 * v + 0.1 * grad**2; x = x - lr * grad / (np.sqrt(v) + 1e-8)
+        elif opt == "adam":
+            m = 0.9 * m + 0.1 * grad; v = 0.999 * v + 0.001 * grad**2
+            mh, vh = m / (1 - 0.9**t), v / (1 - 0.999**t)
+            x = x - lr * mh / (np.sqrt(vh) + 1e-8)
+        if not np.all(np.isfinite(x)) or np.abs(x).max() > 1e6:
+            return np.inf                             # diverged
+    return f(x)
+
+# Fair comparison: give EVERY optimiser its own best learning rate (a sweep)
+lrs = np.logspace(-4, 0, 41)
+for opt in ["sgd", "momentum", "rmsprop", "adam"]:
+    losses = [run(opt, lr) for lr in lrs]
+    i = int(np.argmin(losses))
+    print(f"{opt:9s} best lr={lrs[i]:.4f}  final loss after 100 steps: {losses[i]:.2e}")
+# SGD is capped at lr < 2/100 by the steep direction, so the flat direction crawls.
+# RMSProp/Adam rescale each coordinate; on this AXIS-ALIGNED valley that is a perfect fix
+# (try rotating H by 45 degrees and watch their advantage shrink).
+</script>
+
+<div class="exercise" data-kind="math">
+<p>(1) At the first Adam step ($t=1$), what is $\hat{\mathbf m}_1$ in terms of $\mathbf g_1$? What is the size of the first update for each coordinate (ignoring $\epsilon$)? (2) With momentum $\beta=0.99$, what is the effective step multiplier in a direction of constant gradient?</p>
+<span class="quiz" data-answer="100" data-label="(2) multiplier ="></span>
+<details><summary></summary>
+<p>(1) $\mathbf m_1=(1-\beta_1)\mathbf g_1$ and $\hat{\mathbf m}_1=\mathbf g_1$. Likewise $\hat{\mathbf v}_1=\mathbf g_1^2$, so the step is $\eta\,\mathbf g_1/|\mathbf g_1|=\eta\operatorname{sign}(\mathbf g_1)$: every coordinate moves by exactly $\eta$. This is why Adam's learning rate is roughly "the step size in parameter space", and why Adam is fairly insensitive to gradient scale.</p>
+<p>(2) $\sum_k\beta^k=\frac{1}{1-\beta}=100$.</p>
+</details></div>
+</section>
+
+<section id="tr-lr">
+<h2>3. Learning-rate schedules and warmup</h2>
+<p>A large LR early on makes fast progress; a small LR late lets the model settle into a minimum. Common schedules:</p>
+<ul>
+<li><b>Step decay:</b> multiply by 0.1 at fixed epochs (classic ResNet).</li>
+<li><b>Cosine decay:</b> $\eta_t=\eta_{\min}+\frac12(\eta_{\max}-\eta_{\min})(1+\cos\frac{\pi t}{T})$, a smooth default.</li>
+<li><b>Linear warmup:</b> ramp from ~0 to $\eta_{\max}$ over the first few hundred or thousand steps. This is essential for Transformers and Adam, because early gradients and Adam's $\hat{\mathbf v}$ estimates are unreliable and a full-size step can wreck the initialisation.</li>
+</ul>
+<script type="text/code" data-lang="python" data-label="warmup + cosine schedule" data-run>
+import numpy as np
+def lr_at(step, total=1000, warmup=100, lr_max=3e-4, lr_min=3e-5):
+    if step < warmup:
+        return lr_max * (step + 1) / warmup
+    progress = (step - warmup) / (total - warmup)
+    return lr_min + 0.5 * (lr_max - lr_min) * (1 + np.cos(np.pi * progress))
+
+for s in [0, 50, 99, 100, 300, 550, 800, 999]:
+    bar = "█" * int(lr_at(s) / 3e-4 * 40)
+    print(f"step {s:4d}  lr {lr_at(s):.2e}  {bar}")
+</script>
+</section>
+
+<section id="tr-init">
+<h2>4. Initialisation: keep signals alive</h2>
+<p>From Module 03 §2: a pre-activation $z=\sum_{i=1}^{n}w_ix_i$ has $\operatorname{Var}[z]=n\operatorname{Var}[w]\operatorname{Var}[x]$. To keep variance constant through layers:</p>
+<table>
+<tr><th>Scheme</th><th>Weight variance</th><th>Use with</th></tr>
+<tr><td>LeCun</td><td>$1/n_{\text{in}}$</td><td>SELU, linear</td></tr>
+<tr><td>Xavier/Glorot</td><td>$2/(n_{\text{in}}+n_{\text{out}})$</td><td>tanh, sigmoid (balances forward and backward)</td></tr>
+<tr><td>He/Kaiming</td><td>$2/n_{\text{in}}$</td><td>ReLU family (ReLU zeroes half the signal, so ×2)</td></tr>
+</table>
+<p>Biases are usually 0. Transformers often use small normal init (std 0.02) and scale residual-branch outputs by $1/\sqrt{\text{depth}}$.</p>
+<script type="text/code" data-lang="python" data-label="activation scale through 50 ReLU layers" data-run>
+import numpy as np
+rng = np.random.default_rng(0)
+n = 256
+for name, std in [("Xavier (1/n)", np.sqrt(1 / n)), ("He (2/n)", np.sqrt(2 / n)), ("too big (4/n)", np.sqrt(4 / n))]:
+    x = rng.normal(size=(512, n)); stds = []
+    for layer in range(50):
+        x = np.maximum(0, x @ rng.normal(0, std, (n, n)))
+        stds.append(x.std())
+    print(f"{name:14s} std at layers 1,10,25,50: {stds[0]:.3f} {stds[9]:.3e} {stds[24]:.3e} {stds[49]:.3e}")
+</script>
+<div class="exercise" data-kind="reflect">
+<p>Why can't we initialise all weights to 0 (or all to the same value)?</p>
+<details><summary></summary>
+<p><b>Symmetry.</b> All neurons in a layer would compute the same output and receive the same gradient, so they stay identical forever and the layer acts like a single neuron. Random initialisation breaks the symmetry. (With all-zero weights and ReLU, the gradients for hidden weights are also exactly zero.)</p>
+</details></div>
+</section>
+
+<section id="tr-norm">
+<h2>5. Normalisation layers</h2>
+<p>Instead of only hoping the init keeps activations well-scaled, normalisation layers <b>enforce</b> it at every step.</p>
+<h3>5.1 Batch normalisation</h3>
+<p>For each feature, over the batch dimension:</p>
+$$\mu_B=\frac1B\sum_i x_i,\quad\sigma_B^2=\frac1B\sum_i(x_i-\mu_B)^2,\quad \hat x_i=\frac{x_i-\mu_B}{\sqrt{\sigma_B^2+\epsilon}},\quad y_i=\gamma\hat x_i+\beta$$
+<p>$\gamma,\beta$ are learned, so the network can undo the normalisation if it helps. At <b>inference</b> there may be no batch, so BN uses <b>running averages</b> of $\mu,\sigma^2$ collected during training. That's why <code>model.eval()</code> matters (Module 06). BN works poorly with small batches and on sequences.</p>
+<h3>5.2 Layer normalisation and RMSNorm</h3>
+<p>LayerNorm normalises over the <b>feature</b> dimension of each example separately, so it doesn't depend on the batch. That makes it the standard in Transformers. RMSNorm drops the mean subtraction, $y=\gamma\odot\mathbf x/\sqrt{\operatorname{mean}(\mathbf x^2)+\epsilon}$, and is used in LLaMA-style models.</p>
+<script type="text/code" data-lang="python" data-label="BatchNorm vs LayerNorm: the only difference is the axis" data-run>
+import numpy as np
+rng = np.random.default_rng(0)
+X = rng.normal(5, 3, size=(4, 6))       # (batch=4, features=6)
+
+def batchnorm(X, eps=1e-5):
+    mu, var = X.mean(axis=0, keepdims=True), X.var(axis=0, keepdims=True)   # per FEATURE over batch
+    return (X - mu) / np.sqrt(var + eps)
+
+def layernorm(X, eps=1e-5):
+    mu, var = X.mean(axis=1, keepdims=True), X.var(axis=1, keepdims=True)   # per EXAMPLE over features
+    return (X - mu) / np.sqrt(var + eps)
+
+def rmsnorm(X, eps=1e-6):
+    return X / np.sqrt((X**2).mean(axis=1, keepdims=True) + eps)
+
+print("BN: column means", batchnorm(X).mean(0).round(6))
+print("LN: row means   ", layernorm(X).mean(1).round(6))
+print("RMSNorm row RMS ", np.sqrt((rmsnorm(X)**2).mean(1)).round(4))
+</script>
+</section>
+
+<section id="tr-reg">
+<h2>6. Regularisation</h2>
+<h3>6.1 Weight decay</h3>
+<p>The L2 penalty $\frac\lambda2\|\theta\|^2$ adds $\lambda\theta$ to the gradient, which shrinks weights a little every step. It is the MAP estimate with a Gaussian prior (Module 03 §8).</p>
+<h3>6.2 Dropout</h3>
+<p>During training, zero each activation with probability $p$ and scale the survivors by $\frac{1}{1-p}$ ("inverted dropout"):</p>
+$$\tilde h=\frac{m\,h}{1-p},\quad m\sim\text{Bernoulli}(1-p)\quad\Rightarrow\quad\mathbb E[\tilde h]=h$$
+<p>The scaling keeps expectations equal, so at test time you simply turn dropout off. The network can't rely on any single unit, which pushes it toward redundant, robust features. You can also view it as cheaply training an ensemble of sub-networks.</p>
+<h3>6.3 Others you'll see in papers</h3>
+<ul>
+<li><b>Early stopping:</b> keep the checkpoint with the best validation score.</li>
+<li><b>Data augmentation:</b> random crops, flips, colour jitter, mixup/cutmix, masking. This encodes known invariances and is often the strongest regulariser.</li>
+<li><b>Label smoothing:</b> use target $(1-\epsilon)$ for the true class and $\epsilon/(K-1)$ for the others, which discourages over-confidence.</li>
+<li><b>Stochastic depth, gradient noise, ensembles, model averaging (EMA of weights).</b></li>
+</ul>
+<script type="text/code" data-lang="python" data-label="inverted dropout keeps the expectation" data-run>
+import numpy as np
+rng = np.random.default_rng(0)
+h = np.ones(1_000_000) * 3.0
+p = 0.3
+mask = rng.random(h.shape) > p
+h_drop = h * mask / (1 - p)
+print("fraction kept:", mask.mean().round(4), "| mean before:", h.mean(), "after:", h_drop.mean().round(4))
+</script>
+<div class="exercise" data-kind="math">
+<p>With dropout $p=0.5$, by what factor are surviving activations scaled during training? If you forgot the scaling and also forgot to disable dropout at test time, what would happen to the expected activation at test time compared with training?</p>
+<span class="quiz" data-answer="2" data-label="scale factor ="></span>
+<details><summary></summary>
+<p>Factor $1/(1-0.5)=2$. Without scaling, training activations have expectation $0.5h$. If dropout is still on at test time, test activations are also $0.5h$ in expectation, so they match but are noisy. That gives random predictions on every run, which is a classic bug of forgetting <code>model.eval()</code>.</p>
+</details></div>
+</section>
+
+<section id="tr-resid">
+<h2>7. Residual connections: why 100+ layers train</h2>
+<p>A residual block computes $\mathbf y=\mathbf x+F(\mathbf x)$. Its Jacobian is</p>
+$$\frac{\partial\mathbf y}{\partial\mathbf x}=I+\frac{\partial F}{\partial\mathbf x}.$$
+<p>Through $L$ blocks, the backward pass multiplies $L$ such matrices. Expanding the product, one term is always just $I$: a direct "gradient highway" from the loss to every layer. Plain networks multiply $L$ Jacobians whose eigenvalues drift away from 1, so their gradients explode or vanish (Module 01 §10.3). Residual blocks also make it trivial to represent "do nothing" ($F=0$), so adding depth never makes the model worse in principle. ResNets, Transformers and U-Nets all depend on this.</p>
+<div class="exercise" data-kind="reflect">
+<p>Where else have you seen "identity plus a small correction" in this course? (Hint: Module 01, adding $\epsilon I$; Module 05, momentum.)</p>
+<details><summary></summary>
+<p>Adding $cI$ shifts all eigenvalues by $c$ (Module 01 §10), so $I+\partial F$ has eigenvalues near 1 when $\partial F$ is small. That is exactly the property that keeps repeated products stable. Gradient descent itself is "identity plus correction": $\theta\leftarrow\theta-\eta\mathbf g$. A residual network can be viewed as a discretised ODE (the idea behind Neural ODEs).</p>
+</details></div>
+</section>
+
+<section id="tr-clip">
+<h2>8. Gradient clipping</h2>
+<p>If $\|\mathbf g\|>c$, rescale to $\mathbf g\leftarrow c\,\mathbf g/\|\mathbf g\|$. The direction is kept and the length capped. It prevents a single bad batch or an RNN explosion from destroying training. It is standard for RNNs and Transformers (typical $c=1.0$). In PyTorch: <code>torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)</code>.</p>
+</section>
+
+<section id="tr-debug">
+<h2>9. A practical debugging recipe</h2>
+<p>Neural nets usually fail <b>silently</b>: the code runs and the loss goes down a bit, but something is wrong. Follow this order (adapted from Karpathy's "A Recipe for Training Neural Networks"):</p>
+<ol>
+<li><b>Look at your data.</b> Visualise samples and labels after all preprocessing and augmentation. Check class balance, duplicates, and train/test leakage.</li>
+<li><b>Check the loss at initialisation.</b> For $K$ balanced classes it should be $\approx\ln K$ (e.g. 2.303 for 10 classes). If it is much higher, the init or the output layer is wrong.</li>
+<li><b>Overfit one batch.</b> Train on 2–10 examples. The loss must reach ≈0. If not, there is a bug in the model, loss or optimiser.</li>
+<li><b>Start simple.</b> A tiny model, no augmentation, a known-good optimiser (Adam, lr 3e-4) and a baseline to beat (majority class or linear model).</li>
+<li><b>Watch the curves:</b> train and val loss, the learning rate, gradient norms per layer, and the activation and weight scales.</li>
+<li><b>Then add complexity one piece at a time</b>, and keep only the changes that measurably help.</li>
+</ol>
+<table>
+<tr><th>Symptom</th><th>Likely cause</th></tr>
+<tr><td>loss = nan</td><td>LR too high, log(0), division by 0, fp16 overflow, bad data</td></tr>
+<tr><td>loss stuck at $\ln K$</td><td>gradients not flowing: forgot <code>backward()</code>/<code>step()</code>, detached tensor, dead ReLUs, LR ≈ 0</td></tr>
+<tr><td>train great, val terrible</td><td>overfitting, or train/val preprocessing mismatch</td></tr>
+<tr><td>val randomly varies between runs on same weights</td><td>forgot <code>model.eval()</code> (dropout/BN still in training mode)</td></tr>
+<tr><td>loss goes down then explodes</td><td>no warmup, LR too high, no gradient clipping</td></tr>
+<tr><td>suspiciously perfect val score</td><td>data leakage (same subjects/images in train and val)</td></tr>
+</table>
+<div class="exercise" data-kind="math">
+<p>A 100-class classifier starts training with loss 46.2. Is that expected? What value would you expect?</p>
+<span class="quiz" data-answer="4.605" data-tol="0.002" data-label="expected initial loss ="></span>
+<details><summary></summary>
+<p>Expected $\ln100\approx4.605$ (uniform predictions). A loss of 46 means the initial logits are huge and confidently wrong. Typical causes are output-layer weights initialised too large or inputs that weren't normalised.</p>
+</details></div>
+</section>
+
+<section id="tr-hparams">
+<h2>10. Which hyper-parameters matter most</h2>
+<ol>
+<li><b>Learning rate</b> (and its schedule): by far the most important. Search on a log scale (1e-5 … 1e-1).</li>
+<li><b>Batch size</b>, which interacts with the LR (a larger batch often allows a larger LR).</li>
+<li><b>Model size</b> (width/depth) and <b>training length</b>.</li>
+<li><b>Regularisation</b> strength (weight decay, dropout, augmentation).</li>
+<li>Optimiser betas, epsilon, and the init details rarely matter if you use the defaults.</li>
+</ol>
+<p>Use random search rather than grid search (it tests more distinct values of the parameters that matter), change one thing at a time, and run several seeds before believing small differences.</p>
+</section>
+
+<section id="tr-summary">
+<h2>11. Summary and sources</h2>
+<table>
+<tr><th>Problem</th><th>Tools</th></tr>
+<tr><td>slow / zig-zag optimisation</td><td>momentum, Adam(W), LR schedules, normalisation</td></tr>
+<tr><td>exploding / vanishing signals</td><td>He/Xavier init, normalisation, residual connections, clipping, warmup</td></tr>
+<tr><td>overfitting</td><td>more data/augmentation, weight decay, dropout, early stopping</td></tr>
+<tr><td>silent bugs</td><td>check init loss, overfit one batch, visualise everything</td></tr>
+</table>
+<ul>
+<li>Andrej Karpathy, <a href="https://karpathy.github.io/2019/04/25/recipe/">A Recipe for Training Neural Networks</a>.</li>
+<li>Google Research, <a href="https://github.com/google-research/tuning_playbook">Deep Learning Tuning Playbook</a>.</li>
+<li>Goodfellow et al., <a href="https://www.deeplearningbook.org/contents/regularization.html">Deep Learning Ch. 7 (Regularization)</a> and <a href="https://www.deeplearningbook.org/contents/optimization.html">Ch. 8 (Optimization)</a>.</li>
+<li>Papers: Kingma &amp; Ba, <a href="https://arxiv.org/abs/1412.6980">Adam</a>; Loshchilov &amp; Hutter, <a href="https://arxiv.org/abs/1711.05101">AdamW</a>; Ioffe &amp; Szegedy, <a href="https://arxiv.org/abs/1502.03167">Batch Normalization</a>; Ba et al., <a href="https://arxiv.org/abs/1607.06450">Layer Normalization</a>; He et al., <a href="https://arxiv.org/abs/1502.01852">Delving Deep into Rectifiers (He init)</a> and <a href="https://arxiv.org/abs/1512.03385">ResNet</a>; Srivastava et al., <a href="https://jmlr.org/papers/v15/srivastava14a.html">Dropout</a>.</li>
+<li>Sebastian Ruder, <a href="https://www.ruder.io/optimizing-gradient-descent/">An overview of gradient descent optimization algorithms</a>.</li>
+<li>Distill, <a href="https://distill.pub/2017/momentum/">Why Momentum Really Works</a> (interactive).</li>
+</ul>
+</section>
+
+</div></main>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const box = document.getElementById("optViz");
+  const P = new Plane(box.querySelector("canvas"), { xmin: -3, xmax: 3, ymin: -2.2, ymax: 2.2, height: 400 });
+  const S = {
+    valley: { f: (x, y) => 0.5 * (0.4 * x * x + 10 * y * y), g: (x, y) => [0.4 * x, 10 * y], start: [-2.7, 1.0] },
+    rosen: { f: (x, y) => 0.1 * (1 - x) ** 2 + (y - x * x) ** 2, g: (x, y) => [-0.2 * (1 - x) - 4 * x * (y - x * x), 2 * (y - x * x)], start: [-1.6, 1.9] },
+    bumpy: { f: (x, y) => 0.3 * (x * x + y * y) + 0.3 * Math.sin(3 * x) * Math.sin(3 * y) + 1, g: (x, y) => [0.6 * x + 0.9 * Math.cos(3 * x) * Math.sin(3 * y), 0.6 * y + 0.9 * Math.sin(3 * x) * Math.cos(3 * y)], start: [-2.5, 1.8] },
+  };
+  const sel = box.querySelector("#oF"), lr = box.querySelector("#oLr"), st = box.querySelector("#oSteps"), read = box.querySelector("#oRead");
+  let start = S.valley.start.slice();
+  P.addHandle({ get: () => start, set: (x, y) => { start = [x, y]; } });
+  function run(kind, s, eta, n) {
+    let [x, y] = start, m = [0, 0], v = [0, 0]; const path = [[x, y]];
+    for (let t = 1; t <= n; t++) {
+      const g = s.g(x, y);
+      let d;
+      if (kind === "sgd") d = g.map((gi) => eta * gi);
+      else if (kind === "mom") { m = m.map((mi, i) => 0.9 * mi + g[i]); d = m.map((mi) => eta * mi); }
+      else if (kind === "rms") { v = v.map((vi, i) => 0.9 * vi + 0.1 * g[i] ** 2); d = g.map((gi, i) => eta * gi / (Math.sqrt(v[i]) + 1e-8)); }
+      else { m = m.map((mi, i) => 0.9 * mi + 0.1 * g[i]); v = v.map((vi, i) => 0.999 * vi + 0.001 * g[i] ** 2);
+        d = m.map((mi, i) => eta * (mi / (1 - 0.9 ** t)) / (Math.sqrt(v[i] / (1 - 0.999 ** t)) + 1e-8)); }
+      x -= d[0]; y -= d[1]; path.push([x, y]);
+      if (!isFinite(x) || Math.abs(x) + Math.abs(y) > 50) break;
+    }
+    return path;
+  }
+  P.draw = (p) => {
+    const s = S[sel.value], eta = 10 ** +lr.value, n = +st.value;
+    p.heat(s.f, { cell: 5 }); p.grid();
+    const runs = [["sgd", p.col.a, "SGD"], ["mom", p.col.c, "Momentum"], ["rms", p.col.d, "RMSProp"], ["adam", p.col.b, "Adam"]];
+    let txt = `η = ${eta.toFixed(4)}, ${n} steps\n`;
+    runs.forEach(([k, c, name]) => {
+      const path = run(k, s, eta, n); p.path(path, c, 2.2);
+      const e = path[path.length - 1], val = s.f(e[0], e[1]);
+      txt += `${name.padEnd(9)} final loss ${isFinite(val) && Math.abs(e[0]) < 50 ? val.toFixed(4) : "diverged"}\n`;
+    });
+    p.dot(start[0], start[1], "#e08a00", 6);
+    read.textContent = txt;
+  };
+  sel.onchange = () => { start = S[sel.value].start.slice(); P.render(); };
+  [lr, st].forEach((e) => e.addEventListener("input", () => P.render()));
+  P.render();
+});
+</script>
+</body>
+</html>

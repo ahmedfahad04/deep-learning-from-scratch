@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNNs, RNNs, Transformers</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script defer src="assets/viz.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main><div class="content">
+
+<p class="kicker">Module 07 · Architectures</p>
+<h1>CNNs, RNNs, attention and Transformers</h1>
+<p class="lead">An architecture is a set of assumptions about the data, built into the network's structure. CNNs assume locality and translation equivariance, RNNs assume sequential order, and attention lets every element look at every other one. For each architecture we cover the math, implement it from scratch in NumPy, and then write the PyTorch version you'd use in practice.</p>
+
+<section id="ar-cnn">
+<h2>1. Convolutional networks</h2>
+<h3>1.1 Why not an MLP on images?</h3>
+<p>A 224×224×3 image has 150,528 inputs. A single dense layer to 1000 units would need 150 million weights, and it would have to learn "cat at top-left" and "cat at bottom-right" separately. Images have <b>local structure</b> (nearby pixels are related) and <b>translation symmetry</b> (a cat is a cat anywhere). Convolution builds both in.</p>
+<h3>1.2 The convolution operation</h3>
+<p>Slide a small kernel $K$ (e.g. 3×3) over the image. At each position, compute a <b>dot product</b> (Module 01) between the kernel and the patch beneath it:</p>
+$$Y[i,j]=\sum_{c}\sum_{u=0}^{k-1}\sum_{v=0}^{k-1}K[c,u,v]\;X[c,\,i\cdot s+u,\;j\cdot s+v]+b$$
+<p>(Strictly, deep learning "convolution" is cross-correlation, since the kernel isn't flipped. It makes no difference because the kernel is learned.) A conv layer has $C_{\text{out}}$ such kernels, each spanning all $C_{\text{in}}$ channels, and produces $C_{\text{out}}$ feature maps.</p>
+<div class="callout def"><span class="title">The two formulas you'll use constantly</span>
+$$H_{\text{out}}=\left\lfloor\frac{H_{\text{in}}+2p-k}{s}\right\rfloor+1\qquad\#\text{params}=C_{\text{out}}\cdot(C_{\text{in}}\cdot k\cdot k)+C_{\text{out}}$$
+<p>$k$ = kernel size, $s$ = stride, $p$ = padding. "Same" padding for stride 1 is $p=(k-1)/2$.</p></div>
+
+<div class="viz" id="convViz">
+<div class="viz-title">Interactive: a 3×3 kernel sliding over an image</div>
+<div class="viz-hint">Pick a kernel and hover/click on the output grid to see which input patch produced each value. An edge detector responds strongly where intensity changes.</div>
+<div class="row">
+<div class="canvas-wrap"><canvas id="convCanvas" style="height:300px"></canvas></div>
+<div class="panel">
+<div class="controls" style="margin-top:0"><label>kernel <select id="kSel">
+<option value="vedge">vertical edge (Sobel)</option><option value="hedge">horizontal edge</option><option value="blur">blur (box)</option><option value="sharp">sharpen</option><option value="id">identity</option></select></label></div>
+<div class="readout" id="convRead" style="margin-top:8px"></div>
+</div></div></div>
+
+<script type="text/code" data-lang="python" data-label="2-D convolution from scratch (loops, then im2col = matrix multiply)" data-run>
+import numpy as np
+rng = np.random.default_rng(0)
+
+def conv2d_loops(X, K, b, stride=1, pad=0):
+    # X: (C_in, H, W), K: (C_out, C_in, k, k), b: (C_out,)
+    X = np.pad(X, ((0, 0), (pad, pad), (pad, pad)))
+    C_out, C_in, k, _ = K.shape
+    H_out = (X.shape[1] - k) // stride + 1
+    W_out = (X.shape[2] - k) // stride + 1
+    Y = np.zeros((C_out, H_out, W_out))
+    for o in range(C_out):
+        for i in range(H_out):
+            for j in range(W_out):
+                patch = X[:, i*stride:i*stride+k, j*stride:j*stride+k]
+                Y[o, i, j] = np.sum(patch * K[o]) + b[o]          # a dot product!
+    return Y
+
+def conv2d_im2col(X, K, b, stride=1, pad=0):
+    # Unroll every patch into a column -> one big matrix multiply (how GPUs do it)
+    X = np.pad(X, ((0, 0), (pad, pad), (pad, pad)))
+    C_out, C_in, k, _ = K.shape
+    H_out = (X.shape[1] - k) // stride + 1; W_out = (X.shape[2] - k) // stride + 1
+    cols = np.stack([X[:, i*stride:i*stride+k, j*stride:j*stride+k].ravel()
+                     for i in range(H_out) for j in range(W_out)], axis=1)   # (C_in*k*k, H_out*W_out)
+    Y = K.reshape(C_out, -1) @ cols + b[:, None]                              # (C_out, H_out*W_out)
+    return Y.reshape(C_out, H_out, W_out)
+
+X = rng.normal(size=(3, 8, 8)); K = rng.normal(size=(4, 3, 3, 3)); b = rng.normal(size=4)
+Y1 = conv2d_loops(X, K, b, stride=1, pad=1)
+Y2 = conv2d_im2col(X, K, b, stride=1, pad=1)
+print("output shape:", Y1.shape, "| im2col matches loops:", np.allclose(Y1, Y2))
+print("stride 2, no pad:", conv2d_loops(X, K, b, stride=2).shape)   # floor((8-3)/2)+1 = 3
+print("params:", K.size + b.size)
+</script>
+
+<h3>1.3 Building blocks of a CNN</h3>
+<ul>
+<li><b>Conv → Norm → ReLU</b>, repeated. Early layers detect edges, later layers textures, parts, and then objects.</li>
+<li><b>Downsampling</b> (stride-2 conv or max-pool) halves $H,W$, and the number of channels usually doubles. The <b>receptive field</b> (the input area each unit sees) grows with depth.</li>
+<li><b>Global average pooling</b> → linear classifier at the end.</li>
+<li><b>Residual connections</b> (ResNet, Module 05 §7) make depth trainable.</li>
+<li>1×1 convolutions mix channels at each pixel; they are a per-pixel linear layer.</li>
+</ul>
+<script type="text/code" data-lang="python" data-label="a small ResNet-style CNN in PyTorch (CIFAR-10 sized)">
+import torch
+from torch import nn
+
+class ResBlock(nn.Module):
+    def __init__(self, c_in, c_out, stride=1):
+        super().__init__()
+        self.body = nn.Sequential(
+            nn.Conv2d(c_in, c_out, 3, stride, 1, bias=False), nn.BatchNorm2d(c_out), nn.ReLU(),
+            nn.Conv2d(c_out, c_out, 3, 1, 1, bias=False), nn.BatchNorm2d(c_out))
+        self.skip = (nn.Identity() if stride == 1 and c_in == c_out else
+                     nn.Sequential(nn.Conv2d(c_in, c_out, 1, stride, bias=False), nn.BatchNorm2d(c_out)))
+    def forward(self, x):
+        return torch.relu(self.body(x) + self.skip(x))     # y = F(x) + x
+
+class SmallResNet(nn.Module):
+    def __init__(self, n_classes=10):
+        super().__init__()
+        self.stem = nn.Sequential(nn.Conv2d(3, 32, 3, 1, 1, bias=False), nn.BatchNorm2d(32), nn.ReLU())
+        self.stages = nn.Sequential(ResBlock(32, 32), ResBlock(32, 64, 2), ResBlock(64, 128, 2), ResBlock(128, 256, 2))
+        self.head = nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(256, n_classes))
+    def forward(self, x):            # (B,3,32,32)
+        x = self.stem(x)             # (B,32,32,32)
+        x = self.stages(x)           # (B,256,4,4)
+        return self.head(x)          # (B,10)
+
+m = SmallResNet()
+print(m(torch.randn(2, 3, 32, 32)).shape, sum(p.numel() for p in m.parameters()))
+# Train with the template from Module 06 on torchvision.datasets.CIFAR10 + RandomCrop/Flip -> ~90%+ accuracy.
+</script>
+<div class="exercise" data-kind="math">
+<p>Input $(3, 224, 224)$. Layer: <code>Conv2d(3, 64, kernel_size=7, stride=2, padding=3)</code>. (1) What is the output height? (2) How many parameters? (3) Two stacked 3×3 convs see a 5×5 region. How many weights do they use (single channel, no bias) compared with one 5×5 conv?</p>
+<span class="quiz" data-answer="112" data-label="(1) H_out ="></span>
+<details><summary></summary>
+<p>(1) $\lfloor(224+6-7)/2\rfloor+1=111+1=112$. (2) $64\cdot3\cdot7\cdot7+64=9472$. (3) $2\times9=18$ vs $25$: fewer weights and an extra non-linearity in between. This is why VGG and ResNet use stacks of 3×3 kernels.</p>
+</details></div>
+</section>
+
+<section id="ar-rnn">
+<h2>2. Recurrent networks</h2>
+<p>For sequences $\mathbf x_1,\dots,\mathbf x_T$, keep a hidden state that is updated at each step with the <b>same</b> weights:</p>
+$$\mathbf h_t=\tanh(W_{hh}\mathbf h_{t-1}+W_{xh}\mathbf x_t+\mathbf b),\qquad \hat{\mathbf y}_t=W_{hy}\mathbf h_t$$
+<p><b>Backprop through time (BPTT)</b> unrolls the loop and applies the chain rule. The gradient from step $T$ back to step $t$ contains the product</p>
+$$\frac{\partial\mathbf h_T}{\partial\mathbf h_t}=\prod_{k=t+1}^{T}\operatorname{diag}(\tanh'(\cdot))\,W_{hh}$$
+<p>This is a repeated matrix product, which by Module 01 §10.3 either <b>explodes</b> (largest $|\lambda|>1$) or <b>vanishes</b> (less than 1) exponentially in $T-t$. Plain RNNs therefore can't learn long-range dependencies.</p>
+<h3>2.1 LSTM: a gated "memory highway"</h3>
+$$\begin{aligned}
+\mathbf f_t&=\sigma(W_f[\mathbf h_{t-1},\mathbf x_t]+\mathbf b_f)\ \ \text{(forget)} & \mathbf i_t&=\sigma(W_i[\cdot]+\mathbf b_i)\ \ \text{(input)}\\
+\mathbf o_t&=\sigma(W_o[\cdot]+\mathbf b_o)\ \ \text{(output)} & \tilde{\mathbf c}_t&=\tanh(W_c[\cdot]+\mathbf b_c)\\
+\mathbf c_t&=\mathbf f_t\odot\mathbf c_{t-1}+\mathbf i_t\odot\tilde{\mathbf c}_t & \mathbf h_t&=\mathbf o_t\odot\tanh(\mathbf c_t)
+\end{aligned}$$
+<p>The cell state $\mathbf c_t$ is updated <b>additively</b>, so $\partial\mathbf c_t/\partial\mathbf c_{t-1}=\operatorname{diag}(\mathbf f_t)$. When the forget gate is near 1, gradients flow back almost unchanged. This is the same "identity highway" idea as residual connections. GRUs are a simpler two-gate variant.</p>
+<script type="text/code" data-lang="python" data-label="vanilla RNN forward + gradient norm through time" data-run>
+import numpy as np
+rng = np.random.default_rng(0)
+H, T = 32, 50
+Q, _ = np.linalg.qr(rng.normal(size=(H, H)))          # random orthogonal matrix: all |eigenvalues| = 1
+for rho in [0.9, 1.0, 1.1]:
+    W = rho * Q                                         # every eigenvalue now has magnitude rho
+    J_lin, J_tanh, h = np.eye(H), np.eye(H), np.zeros(H)
+    out_lin, out_tanh = [], []
+    for t in range(T):
+        J_lin = W @ J_lin                               # linear RNN: dh_t/dh_0 = W^t
+        h = np.tanh(W @ h + 0.5 * rng.normal(size=H))
+        J_tanh = np.diag(1 - h**2) @ W @ J_tanh         # tanh RNN: extra diag(tanh') factors (<= 1)
+        out_lin.append(np.linalg.norm(J_lin, 2)); out_tanh.append(np.linalg.norm(J_tanh, 2))
+    print(f"|λ|={rho}: linear ||dh_t/dh_0|| at t=10,50: {out_lin[9]:.2e} {out_lin[49]:.2e}"
+          f"   | tanh RNN: {out_tanh[9]:.2e} {out_tanh[49]:.2e}")
+# Linear: exactly |λ|^t -> vanish / stay / explode.
+# tanh: the tanh' <= 1 factors shrink it further, so vanishing is the more common failure.
+</script>
+<div class="exercise" data-kind="reflect">
+<p>Using the eigenvalue argument, explain why gradient clipping solves exploding gradients but not vanishing ones, and what LSTMs or residual connections do differently.</p>
+<details><summary></summary>
+<p>Clipping caps the gradient <em>length</em>, so huge gradients can no longer break the update. A vanishing gradient is already tiny, though, and clipping can't recover information that the repeated product has driven to ~0. LSTMs and residual connections change the <b>structure</b> of the Jacobian to $\approx I$ (an additive path), so the product doesn't shrink in the first place.</p>
+</details></div>
+</section>
+
+<section id="ar-attention">
+<h2>3. Attention</h2>
+<p>An RNN squeezes the whole past into one fixed-size vector. Attention instead lets each position <b>look up</b> information from every other position directly, using a soft dictionary lookup.</p>
+<h3>3.1 Queries, keys, values</h3>
+<p>Each token $\mathbf x_i$ produces three vectors via learned matrices: a <b>query</b> $\mathbf q_i=W_Q\mathbf x_i$ ("what am I looking for?"), a <b>key</b> $\mathbf k_j=W_K\mathbf x_j$ ("what do I contain?") and a <b>value</b> $\mathbf v_j=W_V\mathbf x_j$ ("what I'll hand over"). Stacked as matrices $Q,K,V\in\mathbb R^{T\times d}$:</p>
+$$\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$$
+<ol>
+<li>$QK^\top$ ($T\times T$): every query dotted with every key gives the <b>similarity scores</b> (Module 01 dot product).</li>
+<li>softmax over each row turns them into <b>weights</b> that sum to 1 (Module 03).</li>
+<li>multiplying by $V$ makes each output a <b>weighted average of values</b>, i.e. a convex combination (Module 01 §2).</li>
+</ol>
+<div class="callout"><span class="title">Why divide by √d? (a variance argument)</span>
+<p>If $q_i,k_i$ are independent with mean 0 and variance 1, then $\mathbf q\cdot\mathbf k=\sum_{i=1}^{d}q_ik_i$ has variance $d$ (Module 03 §2). For $d=64$ the scores have std 8, the softmax saturates to near one-hot, and its gradients vanish. Dividing by $\sqrt d$ brings the variance back to 1.</p></div>
+<h3>3.2 Masks and multiple heads</h3>
+<ul>
+<li><b>Causal mask</b> (GPT): set scores for $j>i$ to $-\infty$ before the softmax, so token $i$ can't see the future. It is the lower-triangular matrix from Module 01 §7.</li>
+<li><b>Multi-head</b>: run $h$ attentions in parallel on $d/h$-dimensional slices, so different heads can track different relations (syntax, position, coreference), then concatenate and project with $W_O$.</li>
+<li>Cost is $O(T^2d)$ in time and $O(T^2)$ in memory, which is why long context is expensive (FlashAttention is the IO-efficient implementation).</li>
+</ul>
+
+<div class="viz" id="attViz">
+<div class="viz-title">Interactive: an attention matrix</div>
+<div class="viz-hint">Rows are queries and columns are keys. Each row is a softmax distribution (it sums to 1). Toggle the causal mask and the √d scaling, and change the temperature-like dimension d to see saturation.</div>
+<div class="row">
+<div class="canvas-wrap"><canvas id="attCanvas" style="height:340px"></canvas></div>
+<div class="panel">
+<div class="controls" style="margin-top:0">
+<label><input type="checkbox" id="attMask"> causal mask</label>
+<label><input type="checkbox" id="attScale" checked> divide by √d</label>
+<label>d <select id="attD"><option>4</option><option selected>16</option><option>64</option><option>256</option></select></label>
+<button class="btn" id="attNew">new random Q, K</button>
+</div>
+<div class="readout" id="attRead" style="margin-top:8px"></div>
+</div></div></div>
+
+<script type="text/code" data-lang="python" data-label="multi-head causal self-attention from scratch" data-run>
+import numpy as np
+rng = np.random.default_rng(0)
+
+def softmax(z, axis=-1):
+    z = z - z.max(axis=axis, keepdims=True); e = np.exp(z); return e / e.sum(axis=axis, keepdims=True)
+
+def multi_head_attention(X, Wq, Wk, Wv, Wo, n_heads, causal=True):
+    B, T, D = X.shape; dh = D // n_heads
+    def split(M):                                  # (B,T,D) -> (B,heads,T,dh)
+        return M.reshape(B, T, n_heads, dh).transpose(0, 2, 1, 3)
+    Q, K, V = split(X @ Wq), split(X @ Wk), split(X @ Wv)
+    S = Q @ K.transpose(0, 1, 3, 2) / np.sqrt(dh)  # (B,h,T,T) scores
+    if causal:
+        S = np.where(np.tril(np.ones((T, T))) == 1, S, -1e9)
+    A = softmax(S, axis=-1)                        # attention weights, rows sum to 1
+    O = A @ V                                      # (B,h,T,dh)
+    O = O.transpose(0, 2, 1, 3).reshape(B, T, D)   # concat heads
+    return O @ Wo, A
+
+B, T, D, h = 2, 5, 32, 4
+X = rng.normal(size=(B, T, D))
+W = [rng.normal(0, 1 / np.sqrt(D), (D, D)) for _ in range(4)]
+out, A = multi_head_attention(X, *W, n_heads=h)
+print("output:", out.shape, "| weights:", A.shape)
+print("rows sum to 1:", np.allclose(A.sum(-1), 1))
+print("head 0, batch 0 attention (causal -> lower triangular):\n", A[0, 0].round(2))
+
+# the sqrt(d) argument, empirically
+for d in [16, 64, 256]:
+    q, k = rng.normal(size=(10000, d)), rng.normal(size=(10000, d))
+    s = (q * k).sum(1)
+    print(f"d={d:3d}: std of q.k = {s.std():6.2f}   after /sqrt(d) = {(s/np.sqrt(d)).std():.2f}")
+</script>
+<div class="exercise" data-kind="math">
+<p>A Transformer layer has $d_{\text{model}}=512$, 8 heads, sequence length 1024, batch 1. (1) What is the head dimension? (2) How many numbers are in the attention weight tensor $(h, T, T)$? (3) How many parameters do $W_Q,W_K,W_V,W_O$ have together (no biases)?</p>
+<span class="quiz" data-answer="1048576" data-label="(3) parameters ="></span>
+<details><summary></summary>
+<p>(1) $512/8=64$. (2) $8\times1024\times1024\approx8.4$ million (this is the $T^2$ memory cost). (3) $4\times512\times512=1{,}048{,}576$. Notice the count does <b>not</b> depend on the number of heads.</p>
+</details></div>
+</section>
+
+<section id="ar-transformer">
+<h2>4. The Transformer block</h2>
+<p>Attention alone is just weighted averaging and has no notion of order. A Transformer adds the following:</p>
+<ol>
+<li><b>Token embeddings</b>: a lookup table $E\in\mathbb R^{V\times d}$, where row $i$ is the vector for token $i$.</li>
+<li><b>Positional information</b>: sinusoidal or learned position vectors added to the embeddings, or rotary embeddings (RoPE) that rotate $\mathbf q,\mathbf k$ by position-dependent angles. RoPE is a 2×2 rotation matrix (Module 01 §5) applied to pairs of dimensions.</li>
+<li><b>The block</b> (pre-norm, as in GPT-2 and later):
+$$\mathbf x\leftarrow\mathbf x+\operatorname{MHA}(\operatorname{LN}(\mathbf x)),\qquad \mathbf x\leftarrow\mathbf x+\operatorname{MLP}(\operatorname{LN}(\mathbf x))$$
+The MLP is usually $d\to4d\to d$ with GELU. Attention <b>mixes information across tokens</b>; the MLP <b>processes each token independently</b>. Residual connections and LayerNorm (Module 05) make deep stacks trainable.</li>
+<li><b>Output head</b>: a linear map to vocabulary logits, trained with cross-entropy on next-token prediction. That objective is the chain rule of probability (Module 03 §3).</li>
+</ol>
+<script type="text/code" data-lang="python" data-label="a complete mini-GPT in PyTorch (~70 lines)">
+import math, torch
+from torch import nn
+import torch.nn.functional as F
+
+class CausalSelfAttention(nn.Module):
+    def __init__(self, d, n_heads, max_len):
+        super().__init__()
+        self.h = n_heads
+        self.qkv = nn.Linear(d, 3 * d)
+        self.proj = nn.Linear(d, d)
+        self.register_buffer("mask", torch.tril(torch.ones(max_len, max_len)).bool())
+    def forward(self, x):                                   # (B,T,d)
+        B, T, d = x.shape
+        q, k, v = self.qkv(x).split(d, dim=-1)              # each (B,T,d)
+        q, k, v = (t.view(B, T, self.h, d // self.h).transpose(1, 2) for t in (q, k, v))  # (B,h,T,dh)
+        att = (q @ k.transpose(-2, -1)) / math.sqrt(d // self.h)                          # (B,h,T,T)
+        att = att.masked_fill(~self.mask[:T, :T], float("-inf")).softmax(-1)
+        y = (att @ v).transpose(1, 2).reshape(B, T, d)      # merge heads
+        return self.proj(y)
+        # In practice: y = F.scaled_dot_product_attention(q, k, v, is_causal=True)  (FlashAttention)
+
+class Block(nn.Module):
+    def __init__(self, d, n_heads, max_len):
+        super().__init__()
+        self.ln1, self.ln2 = nn.LayerNorm(d), nn.LayerNorm(d)
+        self.attn = CausalSelfAttention(d, n_heads, max_len)
+        self.mlp = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Linear(4 * d, d))
+    def forward(self, x):
+        x = x + self.attn(self.ln1(x))                      # communicate across tokens
+        x = x + self.mlp(self.ln2(x))                       # compute per token
+        return x
+
+class MiniGPT(nn.Module):
+    def __init__(self, vocab, d=128, n_heads=4, n_layers=4, max_len=128):
+        super().__init__()
+        self.tok = nn.Embedding(vocab, d)
+        self.pos = nn.Embedding(max_len, d)                 # learned positions
+        self.blocks = nn.Sequential(*[Block(d, n_heads, max_len) for _ in range(n_layers)])
+        self.ln = nn.LayerNorm(d)
+        self.head = nn.Linear(d, vocab, bias=False)
+        self.head.weight = self.tok.weight                  # weight tying
+    def forward(self, idx, targets=None):                   # idx: (B,T) ints
+        T = idx.shape[1]
+        x = self.tok(idx) + self.pos(torch.arange(T, device=idx.device))
+        logits = self.head(self.ln(self.blocks(x)))         # (B,T,vocab)
+        loss = None if targets is None else F.cross_entropy(logits.flatten(0, 1), targets.flatten())
+        return logits, loss
+    @torch.no_grad()
+    def generate(self, idx, n, temperature=1.0):
+        for _ in range(n):
+            logits, _ = self(idx[:, -self.pos.num_embeddings:])
+            probs = (logits[:, -1] / temperature).softmax(-1)          # Module 03: temperature
+            idx = torch.cat([idx, torch.multinomial(probs, 1)], dim=1)
+        return idx
+
+# ---- character-level training on any text file ----
+text = open("input.txt").read()           # e.g. any public-domain book
+chars = sorted(set(text)); stoi = {c: i for i, c in enumerate(chars)}
+data = torch.tensor([stoi[c] for c in text])
+model = MiniGPT(len(chars))
+opt = torch.optim.AdamW(model.parameters(), lr=3e-4)
+for step in range(3000):
+    ix = torch.randint(len(data) - 129, (32,))
+    xb = torch.stack([data[i:i+128] for i in ix]); yb = torch.stack([data[i+1:i+129] for i in ix])
+    _, loss = model(xb, yb)
+    opt.zero_grad(); loss.backward(); opt.step()
+    if step % 500 == 0: print(step, loss.item())          # starts near ln(vocab)
+print("".join(chars[i] for i in model.generate(xb[:1, :10], 300)[0].tolist()))
+</script>
+<div class="exercise" data-kind="reflect">
+<p>(1) Why does the training loss start near $\ln(\text{vocab size})$? (2) What would the model learn if you removed the causal mask during training? (3) Why do Transformers need positional information but CNNs and RNNs don't?</p>
+<details><summary></summary>
+<ol>
+<li>At initialisation the logits are near 0, so the softmax is uniform, and the loss is $-\ln(1/V)=\ln V$ (Module 05 §9).</li>
+<li>It would "cheat" by attending to the very token it's supposed to predict. The training loss would collapse, but generation would fail because the future isn't available at inference time.</li>
+<li>Attention is <b>permutation-equivariant</b>: shuffle the input tokens and the outputs shuffle the same way, because sums of dot products don't care about order. Convolution kernels have spatial positions built in, and RNNs process tokens in order.</li>
+</ol></details></div>
+</section>
+
+<section id="ar-zoo">
+<h2>5. The wider zoo: what to reach for</h2>
+<table>
+<tr><th>Family</th><th>Key idea</th><th>Typical use</th></tr>
+<tr><td><b>U-Net</b></td><td>encoder–decoder CNN with skip connections at each resolution</td><td>segmentation (medical!), diffusion denoisers, inpainting</td></tr>
+<tr><td><b>Vision Transformer (ViT)</b></td><td>split the image into 16×16 patches → tokens → Transformer</td><td>classification, foundation models (CLIP, DINO)</td></tr>
+<tr><td><b>Autoencoder / VAE</b></td><td>compress to a latent and reconstruct; a VAE adds a KL term to $\mathcal N(0,I)$ (Module 03 §7) and uses the reparameterisation trick</td><td>representation learning, generation, anomaly detection</td></tr>
+<tr><td><b>GAN</b></td><td>generator vs discriminator minimax game</td><td>image synthesis, super-resolution, inpainting</td></tr>
+<tr><td><b>Diffusion models</b></td><td>learn to reverse a gradual Gaussian noising process; the network predicts the noise $\boldsymbol\epsilon$ with an MSE loss</td><td>state-of-the-art image/video/audio generation</td></tr>
+<tr><td><b>Graph neural networks</b></td><td>message passing: $\mathbf h_v\leftarrow f(\mathbf h_v,\sum_{u\in N(v)}g(\mathbf h_u))$</td><td>molecules, social/road networks, meshes</td></tr>
+<tr><td><b>Contrastive / self-supervised</b></td><td>pull embeddings of two views of the same item together (cosine similarity + softmax, i.e. InfoNCE)</td><td>pre-training without labels (SimCLR, CLIP)</td></tr>
+</table>
+<div class="callout dl"><span class="title">Transfer learning: your default in research</span>
+<p>Rarely train from scratch. Start from a pre-trained backbone (torchvision, <a href="https://huggingface.co/models">Hugging Face</a>, <a href="https://github.com/huggingface/pytorch-image-models">timm</a>), replace the head, and fine-tune with a small learning rate, or use LoRA (Module 01 §11) for large models. With small datasets this almost always wins.</p></div>
+<script type="text/code" data-lang="python" data-label="fine-tuning a pre-trained model">
+import torch, torchvision
+from torch import nn
+model = torchvision.models.resnet50(weights="IMAGENET1K_V2")
+for p in model.parameters():                       # 1) freeze the backbone (linear probe)...
+    p.requires_grad = False
+model.fc = nn.Linear(model.fc.in_features, 5)      # new head for 5 classes (trainable)
+opt = torch.optim.AdamW(model.fc.parameters(), lr=1e-3)
+# 2) ...later unfreeze everything and fine-tune with a smaller LR (e.g. 1e-5 backbone, 1e-4 head):
+# opt = torch.optim.AdamW([{"params": model.fc.parameters(), "lr": 1e-4},
+#                          {"params": [p for n, p in model.named_parameters() if not n.startswith("fc")], "lr": 1e-5}])
+</script>
+</section>
+
+<section id="ar-summary">
+<h2>6. Summary and sources</h2>
+<table>
+<tr><th>Architecture</th><th>Inductive bias</th><th>Core math</th></tr>
+<tr><td>CNN</td><td>locality + weight sharing (translation equivariance)</td><td>sliding dot products = im2col matrix multiply</td></tr>
+<tr><td>RNN/LSTM</td><td>sequential order, shared step function</td><td>repeated Jacobians; gating gives an additive path</td></tr>
+<tr><td>Transformer</td><td>almost none: all-to-all mixing; position must be added</td><td>softmax($QK^\top/\sqrt d$)$V$ + residual MLP blocks</td></tr>
+</table>
+<ul>
+<li>Stanford <a href="https://cs231n.github.io/convolutional-networks/">CS231n: Convolutional Neural Networks</a>, the source of the output-size and parameter formulas.</li>
+<li>Christopher Olah, <a href="https://colah.github.io/posts/2015-08-Understanding-LSTMs/">Understanding LSTM Networks</a>.</li>
+<li>Vaswani et al., <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>; Jay Alammar, <a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a>.</li>
+<li>Harvard NLP, <a href="https://nlp.seas.harvard.edu/annotated-transformer/">The Annotated Transformer</a>: the paper, line by line, in PyTorch.</li>
+<li>Andrej Karpathy, <a href="https://github.com/karpathy/nanoGPT">nanoGPT</a> and the "Let's build GPT" lecture in <a href="https://karpathy.ai/zero-to-hero.html">Zero to Hero</a>.</li>
+<li><a href="https://d2l.ai/">Dive into Deep Learning</a>, Ch. 7–11 (CNNs, modern CNNs, RNNs, attention and Transformers).</li>
+<li>He et al., <a href="https://arxiv.org/abs/1512.03385">ResNet</a>; Ronneberger et al., <a href="https://arxiv.org/abs/1505.04597">U-Net</a>; Dosovitskiy et al., <a href="https://arxiv.org/abs/2010.11929">ViT</a>; Ho et al., <a href="https://arxiv.org/abs/2006.11239">DDPM</a>; Hu et al., <a href="https://arxiv.org/abs/2106.09685">LoRA</a>.</li>
+</ul>
+</section>
+
+</div></main>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const css = window.cssVar;
+  function hexA(c, a) { if (c.startsWith("#") && c.length === 7) { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; } return c; }
+  function setup(canvas) {
+    const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr; const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return [ctx, w, h];
+  }
+  /* ---------- convolution ---------- */
+  (function () {
+    const cv = document.getElementById("convCanvas"), sel = document.getElementById("kSel"), read = document.getElementById("convRead");
+    const N = 10, img = [];
+    for (let i = 0; i < N; i++) { img.push([]); for (let j = 0; j < N; j++) img[i].push((j >= 3 && j <= 6 && i >= 2 && i <= 7) ? 1 : (i + j > 14 ? 0.5 : 0)); }
+    const K = { vedge: [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], hedge: [[-1, -2, -1], [0, 0, 0], [1, 2, 1]], blur: [[1, 1, 1], [1, 1, 1], [1, 1, 1]].map((r) => r.map((v) => v / 9)), sharp: [[0, -1, 0], [-1, 5, -1], [0, -1, 0]], id: [[0, 0, 0], [0, 1, 0], [0, 0, 0]] };
+    let sel_ij = [3, 2];
+    const out = () => { const k = K[sel.value], o = []; for (let i = 0; i < N - 2; i++) { o.push([]); for (let j = 0; j < N - 2; j++) { let s = 0; for (let u = 0; u < 3; u++) for (let v = 0; v < 3; v++) s += k[u][v] * img[i + u][j + v]; o[i].push(s); } } return o; };
+    function draw() {
+      const [ctx, w, h] = setup(cv), cell = Math.min((w - 40) / (2 * N + 2), (h - 30) / N), ox2 = cell * (N + 2) + 20;
+      const A = css("--viz-a"), B = css("--viz-b"), T = css("--text"), O = out();
+      ctx.font = "12px system-ui"; ctx.fillStyle = T; ctx.fillText("input 10×10", 0, 12); ctx.fillText("output 8×8 (no padding)", ox2, 12);
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { ctx.fillStyle = hexA(T, 0.08 + 0.8 * img[i][j]); ctx.fillRect(j * cell, 20 + i * cell, cell - 1, cell - 1); }
+      const mx = Math.max(...O.flat().map(Math.abs), 1e-6);
+      for (let i = 0; i < N - 2; i++) for (let j = 0; j < N - 2; j++) { const v = O[i][j] / mx; ctx.fillStyle = v >= 0 ? hexA(A, 0.08 + 0.85 * v) : hexA(B, 0.08 + 0.85 * -v); ctx.fillRect(ox2 + (j + 1) * cell, 20 + (i + 1) * cell, cell - 1, cell - 1); }
+      const [si, sj] = sel_ij; ctx.strokeStyle = "#e08a00"; ctx.lineWidth = 2.5;
+      ctx.strokeRect(sj * cell - 1, 20 + si * cell - 1, 3 * cell, 3 * cell); ctx.strokeRect(ox2 + (sj + 1) * cell - 1, 20 + (si + 1) * cell - 1, cell, cell);
+      const k = K[sel.value];
+      let s = `output[${si},${sj}] = Σ kernel ⊙ patch\n`;
+      for (let u = 0; u < 3; u++) s += "  [" + k[u].map((v) => (v >= 0 ? " " : "") + v.toFixed(2)).join(" ") + "]   [" + [0, 1, 2].map((v) => img[si + u][sj + v].toFixed(1)).join(" ") + "]\n";
+      read.textContent = s + `= ${O[si][sj].toFixed(3)}\n(blue = positive, red = negative response)`;
+      cv._geom = { cell, ox2 };
+    }
+    cv.addEventListener("pointermove", (e) => {
+      const g = cv._geom; if (!g) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top - 20;
+      let j = Math.floor((x - g.ox2) / g.cell) - 1, i = Math.floor(y / g.cell) - 1;
+      if (i >= 0 && j >= 0 && i < N - 2 && j < N - 2) { sel_ij = [i, j]; draw(); }
+    });
+    sel.onchange = draw; new ResizeObserver(draw).observe(cv); window.addEventListener("dlfs-theme", draw);
+  })();
+
+  /* ---------- attention ---------- */
+  (function () {
+    const cv = document.getElementById("attCanvas"), read = document.getElementById("attRead");
+    const mk = document.getElementById("attMask"), sc = document.getElementById("attScale"), dS = document.getElementById("attD");
+    const toks = ["The", "cat", "sat", "on", "the", "mat", "."], T = toks.length;
+    let Q, K;
+    const gn = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+    const gen = () => { const d = +dS.value; Q = toks.map(() => Array.from({ length: d }, gn)); K = toks.map(() => Array.from({ length: d }, gn)); };
+    function draw() {
+      const d = +dS.value; if (!Q || Q[0].length !== d) gen();
+      const S = Q.map((q, i) => K.map((k, j) => { let s = 0; for (let t = 0; t < d; t++) s += q[t] * k[t]; if (sc.checked) s /= Math.sqrt(d); return mk.checked && j > i ? -Infinity : s; }));
+      const A = S.map((r) => { const m = Math.max(...r), e = r.map((v) => Math.exp(v - m)), z = e.reduce((a, b) => a + b, 0); return e.map((v) => v / z); });
+      const [ctx, w, h] = setup(cv), pad = 44, cell = Math.min((w - pad - 10) / T, (h - pad - 10) / T), col = css("--viz-a"), txt = css("--text");
+      ctx.font = "12px system-ui"; ctx.fillStyle = txt; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      toks.forEach((t, i) => ctx.fillText(t, pad - 6, pad + i * cell + cell / 2));
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      toks.forEach((t, j) => ctx.fillText(t, pad + j * cell + cell / 2, pad - 6));
+      A.forEach((r, i) => r.forEach((a, j) => { ctx.fillStyle = hexA(col, 0.05 + 0.9 * a); ctx.fillRect(pad + j * cell, pad + i * cell, cell - 2, cell - 2);
+        ctx.fillStyle = a > 0.5 ? "#fff" : txt; ctx.textBaseline = "middle"; ctx.fillText(a.toFixed(2), pad + j * cell + cell / 2, pad + i * cell + cell / 2); }));
+      const ent = A.map((r) => -r.reduce((s, p) => s + (p > 0 ? p * Math.log(p) : 0), 0)), raw = S.flat().filter(isFinite), mean = raw.reduce((a, b) => a + b, 0) / raw.length;
+      const sd = Math.sqrt(raw.reduce((a, b) => a + (b - mean) ** 2, 0) / raw.length);
+      read.textContent = `score std = ${sd.toFixed(2)}${sc.checked ? " (scaled)" : " (unscaled: grows like √d)"}\nmean row entropy = ${(ent.reduce((a, b) => a + b, 0) / T).toFixed(3)} nats\n(max possible ln 7 = 1.946; low = peaky / saturated)\nNote: Q, K here are random. In a trained model they come from learned W_Q, W_K.`;
+    }
+    [mk, sc].forEach((e) => (e.onchange = draw)); dS.onchange = () => { gen(); draw(); };
+    document.getElementById("attNew").onclick = () => { gen(); draw(); };
+    new ResizeObserver(draw).observe(cv); window.addEventListener("dlfs-theme", draw);
+  })();
+});
+</script>
+</body>
+</html>

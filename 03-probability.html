@@ -79,12 +79,19 @@ rng = np.random.default_rng(0)
 n, depth = 512, 20
 x0 = rng.normal(size=(1000, n))
 
-for name, std in [("std=1 (naive)", 1.0), ("std=0.01 (tiny)", 0.01), ("std=1/sqrt(n) (LeCun)", 1/np.sqrt(n))]:
+print("Linear layers (no activation): Var[z] = n * Var[w] * Var[x]")
+for name, std in [("std=1 (naive)", 1.0), ("std=0.01 (tiny)", 0.01), ("std=1/sqrt(n)", 1/np.sqrt(n))]:
     x = x0.copy()
     for _ in range(depth):
-        W = rng.normal(0, std, size=(n, n))
-        x = np.tanh(x @ W)
-    print(f"{name:24s} -> activation std after {depth} tanh layers: {x.std():.4f}")
+        x = x @ rng.normal(0, std, size=(n, n))
+    print(f"  {name:15s} -> std after {depth} layers: {x.std():.3e}")
+
+print("tanh layers: too-large weights SATURATE tanh (|a| ~ 1, so tanh' ~ 0 and gradients die)")
+for name, std in [("std=1 (naive)", 1.0), ("std=1/sqrt(n)", 1/np.sqrt(n))]:
+    x = x0.copy()
+    for _ in range(depth):
+        x = np.tanh(x @ rng.normal(0, std, size=(n, n)))
+    print(f"  {name:15s} -> fraction of units with |a| > 0.99: {np.mean(np.abs(x) > 0.99):.2f}")
 </script>
 
 <div class="exercise" data-kind="math">

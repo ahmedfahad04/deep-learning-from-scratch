@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep learning from scratch</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main><div class="content">
+
+<p class="kicker">A self-study course</p>
+<h1>Deep learning from scratch: math, intuition and code</h1>
+<p class="lead">This course is for someone who has never studied deep learning, or studied it long ago and forgot it. It starts with vectors and goes all the way to Transformers and research practice. Each idea gets a picture, the math, working code and an exercise, so by the end you can open any deep learning paper and know how to approach it.</p>
+
+<div class="cards" id="cards"></div>
+
+<section id="ix-how">
+<h2>How this course works</h2>
+<div class="twocol">
+<div class="callout intuition"><span class="title">Every section follows the same pattern</span>
+<ol><li><b>Intuition</b>: the picture in your head.</li><li><b>Math</b>: defined precisely and derived step by step.</li><li><b>Code</b>: NumPy first (to see the mechanics), PyTorch later (for real work).</li><li><b>Exercise</b>: math, code or a reflection question, with a hidden worked answer and an instant answer checker.</li></ol></div>
+<div class="callout dl"><span class="title">Interactive features</span>
+<ul><li><b>▶ Run</b> on code blocks executes real Python + NumPy in your browser. You can edit them, and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs the cell.</li>
+<li>Drag the figures to explore matrices, eigenvectors, gradients, optimisers, softmax, convolutions and attention.</li>
+<li><b>Mark section complete</b> saves progress in this browser and shows on the cards above.</li>
+<li>◐ in the top bar toggles dark mode.</li></ul></div>
+</div>
+<div class="callout warn"><span class="title">Requirements</span>
+<p>Open the HTML files in any modern browser. An internet connection is needed for math rendering (KaTeX), syntax colours, and the in-browser Python, which downloads about 10 MB the first time you press Run. Everything else is local. PyTorch code (Modules 06–07) runs in <a href="https://colab.research.google.com">Google Colab</a> or a local Python install.</p></div>
+</section>
+
+<section id="ix-path">
+<h2>Suggested study plan</h2>
+<table>
+<tr><th>Week</th><th>Module</th><th>Goal</th></tr>
+<tr><td>1–2</td><td>01 Linear algebra</td><td>See matrices as transformations; compute eigenvectors/SVD; fluent with shapes and broadcasting</td></tr>
+<tr><td>3</td><td>02 Calculus &amp; gradients</td><td>Backprop by hand; build your own autograd</td></tr>
+<tr><td>4</td><td>03 Probability &amp; information</td><td>Derive every standard loss from maximum likelihood</td></tr>
+<tr><td>5</td><td>04 Neural nets from scratch</td><td>Train a NumPy MLP; gradient-check it</td></tr>
+<tr><td>6</td><td>05 Training deep networks</td><td>Optimisers, init, normalisation, regularisation, debugging</td></tr>
+<tr><td>7</td><td>06 PyTorch</td><td>Write the full training loop from memory</td></tr>
+<tr><td>8–9</td><td>07 Architectures</td><td>CNN, LSTM, attention, Transformer: implement each</td></tr>
+<tr><td>10+</td><td>08 From paper to code</td><td>Reproduce a paper; start your own project</td></tr>
+</table>
+<p>Budget 5–8 hours per week. If you are short on time, still do every exercise before opening its answer.</p>
+</section>
+
+<section id="ix-sources">
+<h2>Main sources this course is built on</h2>
+<p>The explanations here are original, but their structure and intuitions are informed by these widely recommended resources. Each module lists more specific references at the end.</p>
+<ul>
+<li>3Blue1Brown, <a href="https://www.3blue1brown.com/topics/linear-algebra">Essence of Linear Algebra</a>, <a href="https://www.3blue1brown.com/topics/calculus">Essence of Calculus</a> and <a href="https://www.3blue1brown.com/topics/neural-networks">Neural Networks</a>.</li>
+<li>Deisenroth, Faisal &amp; Ong, <a href="https://mml-book.com">Mathematics for Machine Learning</a> (free PDF).</li>
+<li>Goodfellow, Bengio &amp; Courville, <a href="https://www.deeplearningbook.org">Deep Learning</a> (free online).</li>
+<li>Zhang, Lipton, Li &amp; Smola, <a href="https://d2l.ai">Dive into Deep Learning</a> (free, code-first).</li>
+<li>Gilbert Strang, <a href="https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/">MIT 18.06 Linear Algebra</a>.</li>
+<li>Stanford <a href="https://cs231n.github.io/">CS231n course notes</a>.</li>
+<li>Simon Prince, <a href="https://udlbook.github.io/udlbook/">Understanding Deep Learning</a> (free).</li>
+<li>Andrej Karpathy, <a href="https://karpathy.ai/zero-to-hero.html">Neural Networks: Zero to Hero</a>.</li>
+</ul>
+</section>
+
+</div></main>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const blurbs = {
+    "01-linear-algebra.html": "Vectors, dot products, matrices as transformations, determinants, eigenvectors, SVD, PCA, tensors & broadcasting.",
+    "02-calculus.html": "Derivatives, chain rule, gradients, Jacobians, matrix calculus, backprop by hand, build-your-own autograd.",
+    "03-probability.html": "Distributions, expectation & variance, Bayes, maximum likelihood → MSE / cross-entropy, softmax, entropy & KL.",
+    "04-neural-nets-from-scratch.html": "Linear & logistic regression, MLPs, full backprop derivation, NumPy implementation, live training playground.",
+    "05-training.html": "SGD → AdamW, LR schedules, initialisation, BatchNorm/LayerNorm, dropout, residuals, debugging recipe.",
+    "06-pytorch.html": "Tensors, autograd, nn.Module, Dataset/DataLoader, a reusable training template, custom gradients, mixed precision.",
+    "07-architectures.html": "Convolutions, ResNets, RNN/LSTM, attention from scratch, a mini-GPT, U-Net/ViT/VAE/diffusion overview.",
+    "08-research.html": "Reading papers, notation decoder, equation → tested code, metrics, experiment design, capstone projects.",
+  };
+  const store = window.DLFS_STORE, cards = document.getElementById("cards");
+  window.DLFS_COURSE.slice(1).forEach((c) => {
+    const done = Object.values(store.get("done:" + c.file, {})).filter(Boolean).length, total = store.get("count:" + c.file, 0);
+    const pct = total ? Math.round(100 * done / total) : 0;
+    const a = document.createElement("a");
+    a.className = "card"; a.href = c.file;
+    a.innerHTML = `<span class="num">MODULE ${c.num}</span><h3>${c.title}</h3><p>${blurbs[c.file]}</p>
+      <p style="font-size:12px">${total ? `${done}/${total} sections complete` : "not started"}</p><div class="prog"><i style="width:${pct}%"></i></div>`;
+    cards.appendChild(a);
+  });
+});
+</script>
+</body>
+</html>

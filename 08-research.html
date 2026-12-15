@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From paper to code</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script defer src="assets/viz.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main><div class="content">
+
+<p class="kicker">Module 08 · Research practice</p>
+<h1>From paper to code: doing deep learning research</h1>
+<p class="lead">You have the math and the code. This module is about method: reading a paper efficiently, decoding its notation, turning equations into tested code, evaluating honestly, and organising experiments so the results can be trusted.</p>
+
+<section id="rs-read">
+<h2>1. How to read a deep learning paper</h2>
+<p>Use three passes (after S. Keshav's "How to Read a Paper"):</p>
+<ol>
+<li><b>Pass 1 (10 min):</b> title, abstract, figures, conclusion, section headings. Decide: what problem, what's new, is it relevant?</li>
+<li><b>Pass 2 (1 h):</b> read the method and experiments, skipping proofs. Fill in the template below.</li>
+<li><b>Pass 3 (hours):</b> re-derive the key equations on paper and re-implement them, checking shapes at every step. This is where real understanding comes from.</li>
+</ol>
+<div class="callout"><span class="title">Paper-reading template (copy for every paper)</span>
+<ul>
+<li><b>Task &amp; data:</b> input → output, which datasets, which splits?</li>
+<li><b>Model:</b> backbone, the new module, and every tensor shape through it.</li>
+<li><b>Loss:</b> write it out. Which distribution is it the NLL of (Module 03)? Which terms are new?</li>
+<li><b>Training:</b> optimiser, LR and schedule, batch size, epochs, augmentation, hardware.</li>
+<li><b>Evaluation:</b> metrics, baselines, ablations. Which numbers support the main claim?</li>
+<li><b>Doubts:</b> what's missing, untested or suspicious? (Seeds? Tuned baselines? Test-set tuning?)</li>
+</ul></div>
+</section>
+
+<section id="rs-notation">
+<h2>2. Notation decoder: paper symbols to code</h2>
+<table>
+<tr><th>Paper writes</th><th>Means</th><th>In code</th></tr>
+<tr><td>$\mathbb E_{\mathbf x\sim p_{\text{data}}}[f(\mathbf x)]$</td><td>average of $f$ over data</td><td><code>f(x_batch).mean()</code> (Monte-Carlo estimate)</td></tr>
+<tr><td>$\mathbb E_{\boldsymbol\epsilon\sim\mathcal N(0,I)}[\cdot]$</td><td>average over noise</td><td><code>eps = torch.randn_like(x)</code> then mean</td></tr>
+<tr><td>$\sum_{i=1}^N$, $\frac1N\sum_i$</td><td>sum / mean over examples</td><td><code>.sum(0)</code> / <code>.mean(0)</code> (watch the axis!)</td></tr>
+<tr><td>$\arg\max_k p_k$</td><td>index of the largest</td><td><code>p.argmax(-1)</code></td></tr>
+<tr><td>$\|\mathbf x\|_2^2$, $\|A\|_F$</td><td>squared L2 / Frobenius norm</td><td><code>(x**2).sum(-1)</code>, <code>torch.linalg.norm(A)</code></td></tr>
+<tr><td>$\odot$, $\otimes$, $[\mathbf a;\mathbf b]$</td><td>element-wise, outer/Kronecker, concatenation</td><td><code>a*b</code>, <code>torch.outer</code>/<code>kron</code>, <code>torch.cat([a,b],-1)</code></td></tr>
+<tr><td>$\mathbb 1[\cdot]$</td><td>indicator (1 if true)</td><td><code>(cond).float()</code></td></tr>
+<tr><td>$\operatorname{sg}(\cdot)$, $\bar\theta$ ("stop-grad")</td><td>treat as constant in backward</td><td><code>.detach()</code></td></tr>
+<tr><td>$\theta'\leftarrow\tau\theta+(1-\tau)\theta'$</td><td>EMA / target network</td><td>loop over params under <code>no_grad</code></td></tr>
+<tr><td>$\min_G\max_D$</td><td>two players, alternating updates</td><td>two optimisers, alternate steps</td></tr>
+<tr><td>$\mathcal L=\mathcal L_{\text{rec}}+\lambda\mathcal L_{\text{adv}}$</td><td>weighted multi-term loss</td><td><code>loss = rec + lam * adv</code> (log each term separately!)</td></tr>
+<tr><td>$\operatorname{softmax}_j$</td><td>normalise over index $j$</td><td><code>.softmax(dim=j_axis)</code>: getting the dim wrong is a classic bug</td></tr>
+<tr><td>$\mathbf h^{(l)}_i$, $W^{(l)}$</td><td>superscript = layer $l$, subscript = item $i$</td><td><code>layers[l]</code>, <code>h[:, i]</code></td></tr>
+<tr><td>$\mathcal O(T^2d)$</td><td>cost grows with $T^2d$</td><td>expect quadratic slow-down in sequence length</td></tr>
+</table>
+<div class="exercise" data-kind="reflect">
+<p>Translate into one line of PyTorch, with shapes: "$\mathcal L=\mathbb E_{\mathbf x,\boldsymbol\epsilon,t}\big[\|\boldsymbol\epsilon-\boldsymbol\epsilon_\theta(\sqrt{\bar\alpha_t}\mathbf x+\sqrt{1-\bar\alpha_t}\boldsymbol\epsilon,\ t)\|^2\big]$" (the DDPM loss). Assume <code>x</code> is <code>(B,C,H,W)</code> and <code>alpha_bar</code> is a 1-D tensor of length $T$.</p>
+<details><summary></summary>
+<script type="text/code" data-lang="python" data-label="DDPM training loss">
+t = torch.randint(0, T, (B,), device=x.device)                    # one timestep per example
+eps = torch.randn_like(x)                                         # (B,C,H,W)
+a = alpha_bar[t].view(B, 1, 1, 1)                                 # broadcast over C,H,W
+x_t = a.sqrt() * x + (1 - a).sqrt() * eps                         # noised input
+loss = ((eps - model(x_t, t)) ** 2).mean()                        # expectation -> batch mean
+</script>
+<p>Each expectation becomes "sample it, then take the batch mean". The <code>view(B,1,1,1)</code> is the broadcasting rule from Module 01 §13.</p>
+</details></div>
+</section>
+
+<section id="rs-eq2code">
+<h2>3. Equation → code: a reliable recipe</h2>
+<ol>
+<li><b>Write shapes</b> for every symbol.</li>
+<li><b>Implement naively</b> in NumPy/PyTorch with loops if needed, so it is obviously correct.</li>
+<li><b>Test special cases</b> where you know the answer (e.g. a new loss should reduce to a known one for some setting).</li>
+<li><b>Vectorise</b> and check it matches the naive version (<code>allclose</code>).</li>
+<li><b>Gradient-check</b> it if you wrote any custom backward (Module 02 §10).</li>
+<li><b>Overfit a tiny batch</b> with it in a real model.</li>
+</ol>
+<h3>Worked example: focal loss (Lin et al., 2017)</h3>
+<p>The paper: $\mathrm{FL}(p_t)=-\alpha_t(1-p_t)^\gamma\log p_t$, where $p_t$ is the predicted probability of the true class. The factor $(1-p_t)^\gamma$ <b>down-weights easy examples</b> (where $p_t\to1$), so training focuses on hard ones. It was designed for heavy class imbalance. Special case: $\gamma=0,\alpha=1$ is plain cross-entropy.</p>
+<script type="text/code" data-lang="python" data-label="focal loss: implement, test special case, inspect behaviour" data-run>
+import numpy as np
+
+def log_softmax(z):
+    m = z.max(-1, keepdims=True); return z - m - np.log(np.exp(z - m).sum(-1, keepdims=True))
+
+def focal_loss(logits, y, gamma=2.0, alpha=None):
+    # logits (B,K), y (B,) ints, alpha: optional (K,) per-class weights
+    logp = log_softmax(logits)
+    logp_t = logp[np.arange(len(y)), y]            # (B,) log prob of the true class
+    p_t = np.exp(logp_t)
+    a_t = 1.0 if alpha is None else alpha[y]
+    return np.mean(-a_t * (1 - p_t) ** gamma * logp_t)
+
+rng = np.random.default_rng(0)
+logits, y = rng.normal(size=(8, 4)), rng.integers(0, 4, 8)
+ce = -np.mean(log_softmax(logits)[np.arange(8), y])
+print("gamma=0 equals CE:", np.isclose(focal_loss(logits, y, gamma=0), ce))   # special-case test
+
+# How the modulating factor treats easy vs hard examples
+for p_t in [0.1, 0.5, 0.9, 0.99]:
+    ce_i = -np.log(p_t); fl_i = (1 - p_t) ** 2 * ce_i
+    print(f"p_t={p_t:4}: CE={ce_i:.4f}  FL(γ=2)={fl_i:.5f}  ratio={fl_i/ce_i:.4f}")
+</script>
+<div class="exercise" data-kind="code">
+<p>Implement the <b>soft Dice loss</b> for binary segmentation: $\mathcal L_{\text{Dice}}=1-\dfrac{2\sum_i p_ig_i+\epsilon}{\sum_ip_i+\sum_ig_i+\epsilon}$, where $p_i=\sigma(\text{logit}_i)$ and $g_i\in\{0,1\}$ is the mask. Test: a perfect prediction should give ≈0, and a completely wrong one ≈1. Inputs have shape <code>(B,1,H,W)</code>; compute the Dice per image, then average.</p>
+<details><summary></summary>
+<script type="text/code" data-lang="python" data-label="soft Dice loss" data-run>
+import numpy as np
+def dice_loss(logits, g, eps=1e-6):
+    p = 1 / (1 + np.exp(-logits))
+    inter = (p * g).sum(axis=(1, 2, 3))                          # per image
+    denom = p.sum(axis=(1, 2, 3)) + g.sum(axis=(1, 2, 3))
+    return np.mean(1 - (2 * inter + eps) / (denom + eps))
+
+g = np.zeros((2, 1, 8, 8)); g[:, :, 2:6, 2:6] = 1
+perfect = np.where(g == 1, 20.0, -20.0)
+wrong = -perfect
+print("perfect:", dice_loss(perfect, g).round(4), "| wrong:", dice_loss(wrong, g).round(4))
+</script>
+<p>Dice is popular in medical segmentation because it measures overlap and is insensitive to the huge number of easy background pixels. It's often combined with BCE: <code>loss = bce + dice</code>.</p>
+</details></div>
+</section>
+
+<section id="rs-metrics">
+<h2>4. Evaluation metrics: know what you're measuring</h2>
+<h3>4.1 Classification</h3>
+$$\text{Precision}=\frac{TP}{TP+FP}\quad\text{Recall}=\frac{TP}{TP+FN}\quad F_1=\frac{2PR}{P+R}$$
+<ul>
+<li><b>Accuracy</b> misleads with imbalance (Module 03's Bayes example). Report per-class metrics, macro-F1 and a confusion matrix.</li>
+<li><b>ROC-AUC</b> is threshold-free ranking quality. <b>PR-AUC</b> is more informative for rare positives.</li>
+<li><b>Calibration:</b> does "0.8 confidence" mean 80% correct? (Expected Calibration Error; reliability diagrams.)</li>
+</ul>
+<h3>4.2 Segmentation, regression and generation</h3>
+<table>
+<tr><th>Metric</th><th>Formula / idea</th><th>Used for</th></tr>
+<tr><td>IoU (Jaccard)</td><td>$|P\cap G|/|P\cup G|$</td><td>segmentation, detection</td></tr>
+<tr><td>Dice</td><td>$2|P\cap G|/(|P|+|G|)$</td><td>medical segmentation</td></tr>
+<tr><td>MAE / RMSE</td><td>$\frac1N\sum|e_i|$ / $\sqrt{\frac1N\sum e_i^2}$</td><td>regression</td></tr>
+<tr><td>PSNR</td><td>$10\log_{10}\frac{\text{MAX}^2}{\text{MSE}}$ dB</td><td>restoration, inpainting, super-resolution</td></tr>
+<tr><td>SSIM</td><td>local luminance, contrast and structure similarity</td><td>perceptual image quality</td></tr>
+<tr><td>LPIPS</td><td>distance between deep features of two images</td><td>perceptual similarity (lower is better)</td></tr>
+<tr><td>FID</td><td>Fréchet distance between Gaussians fitted to Inception features of real vs generated sets: $\|\mu_r-\mu_g\|^2+\operatorname{tr}(\Sigma_r+\Sigma_g-2(\Sigma_r\Sigma_g)^{1/2})$</td><td>generative models (set-level realism)</td></tr>
+</table>
+<script type="text/code" data-lang="python" data-label="metrics from scratch" data-run>
+import numpy as np
+y_true = np.array([1, 1, 1, 0, 0, 0, 0, 0, 1, 0])
+y_pred = np.array([1, 0, 1, 0, 0, 1, 0, 0, 1, 0])
+TP = np.sum((y_pred == 1) & (y_true == 1)); FP = np.sum((y_pred == 1) & (y_true == 0))
+FN = np.sum((y_pred == 0) & (y_true == 1)); TN = np.sum((y_pred == 0) & (y_true == 0))
+P, R = TP / (TP + FP), TP / (TP + FN)
+print(f"confusion [[TN FP],[FN TP]] = [[{TN} {FP}],[{FN} {TP}]]")
+print(f"accuracy {(TP+TN)/len(y_true):.2f}  precision {P:.2f}  recall {R:.2f}  F1 {2*P*R/(P+R):.3f}")
+
+def psnr(a, b, max_val=1.0):
+    return 10 * np.log10(max_val**2 / np.mean((a - b) ** 2))
+img = np.random.default_rng(0).random((64, 64))
+print("PSNR with noise std 0.03:", psnr(img, img + 0.03 * np.random.default_rng(1).normal(size=img.shape)).round(2), "dB")
+</script>
+<div class="exercise" data-kind="math">
+<p>(1) TP = 40, FP = 10, FN = 20. Compute $F_1$. (2) Images in $[0,1]$ have reconstruction MSE 0.001. What is the PSNR?</p>
+<span class="quiz" data-answer="0.7273" data-tol="0.002" data-label="(1) F1 ="></span>
+<span class="quiz" data-answer="30" data-tol="0.01" data-label="(2) PSNR (dB) ="></span>
+<details><summary></summary>
+<p>(1) $P=0.8$, $R=40/60=0.667$, $F_1=2(0.8)(0.667)/1.467=0.727$. (2) $10\log_{10}(1/0.001)=30$ dB.</p>
+</details></div>
+</section>
+
+<section id="rs-experiments">
+<h2>5. Experiment design that reviewers trust</h2>
+<ul>
+<li><b>Strong baselines, equally tuned.</b> A new method compared with an untuned baseline proves nothing. Include the simplest reasonable baseline as well.</li>
+<li><b>Ablations:</b> remove one component at a time to show each part matters.</li>
+<li><b>Variance:</b> run ≥3 seeds and report mean ± std (or confidence intervals). A 0.3% gain with a seed std of 0.5% is noise.</li>
+<li><b>No test-set peeking:</b> all decisions use validation data, and the test set is evaluated once at the end.</li>
+<li><b>Leakage checks:</b> split by patient/subject/video, deduplicate near-identical samples, and fit preprocessing statistics on train only.</li>
+<li><b>Report compute:</b> GPU type, hours, parameter count, FLOPs or inference speed.</li>
+<li><b>Failure cases:</b> show where the method breaks. It builds trust and suggests future work.</li>
+</ul>
+<script type="text/code" data-lang="python" data-label="is my improvement real? (seeds + a simple test)" data-run>
+import numpy as np
+baseline = np.array([84.1, 84.9, 83.7, 84.6, 84.3])   # accuracy over 5 seeds
+ours     = np.array([84.8, 85.0, 84.2, 85.3, 84.5])
+d = ours - baseline                                    # paired by seed / split
+t = d.mean() / (d.std(ddof=1) / np.sqrt(len(d)))
+print(f"baseline {baseline.mean():.2f} ± {baseline.std(ddof=1):.2f}")
+print(f"ours     {ours.mean():.2f} ± {ours.std(ddof=1):.2f}")
+print(f"paired diff {d.mean():.2f}, t = {t:.2f}  (|t| > 2.78 needed for p<0.05 with 4 dof)")
+# bootstrap CI of the mean difference
+rng = np.random.default_rng(0)
+boots = [rng.choice(d, len(d)).mean() for _ in range(10000)]
+print("95% bootstrap CI:", np.percentile(boots, [2.5, 97.5]).round(3))
+</script>
+</section>
+
+<section id="rs-project">
+<h2>6. Organising a research codebase</h2>
+<pre class="code" style="padding:12px 16px;font-family:var(--mono);font-size:14px;overflow-x:auto">project/
+├── configs/            # one YAML per experiment (all hyper-parameters live here)
+│   └── baseline.yaml
+├── data/               # (git-ignored) raw + processed data, split files
+├── src/
+│   ├── datasets.py     # Dataset classes, transforms
+│   ├── models/         # one file per architecture / module
+│   ├── losses.py       # every loss, each with a unit test
+│   ├── train.py        # the Module 06 template, reads a config
+│   └── evaluate.py     # metrics, runs on a checkpoint
+├── tests/              # shape tests, special-case tests, gradcheck
+├── notebooks/          # exploration only; nothing important lives only here
+├── runs/               # logs + checkpoints, named by date_config_seed
+└── README.md           # how to reproduce every table in the paper</pre>
+<ul>
+<li><b>Version everything:</b> code (git), environment (<code>requirements.txt</code>/<code>environment.yml</code>), data split files, config + git hash saved with each run.</li>
+<li><b>Log everything:</b> TensorBoard or Weights &amp; Biases. Log every loss term separately, LR, gradient norm, validation metrics and sample predictions/images.</li>
+<li><b>Name runs</b> so you can find them months later; keep an experiment journal (date, hypothesis, result, conclusion).</li>
+</ul>
+</section>
+
+<section id="rs-reproduce">
+<h2>7. Reproducing a paper: the checklist</h2>
+<ol>
+<li>Look for official code (<a href="https://paperswithcode.com">Papers with Code</a> or the GitHub link in the paper) and run it <em>before</em> writing your own.</li>
+<li>Reproduce the <b>simplest</b> reported number first (the baseline row, or a small dataset).</li>
+<li>Match the details papers under-report: preprocessing, augmentation, LR warmup, weight decay exclusions (no decay on norms/biases), EMA, test-time augmentation, evaluation protocol.</li>
+<li>Compare intermediate values against the official code on the same input (layer outputs, loss at step 0).</li>
+<li>Expect ±0.5–1% differences, and report them honestly.</li>
+</ol>
+</section>
+
+<section id="rs-roadmap">
+<h2>8. Capstone projects (in increasing difficulty)</h2>
+<table>
+<tr><th>#</th><th>Project</th><th>Skills exercised</th></tr>
+<tr><td>1</td><td>NumPy MLP on MNIST, beat 97% with only your own code</td><td>Modules 01–04, gradient checking</td></tr>
+<tr><td>2</td><td>PyTorch ResNet on CIFAR-10, ≥ 90%, with an ablation on augmentation, BN and residuals</td><td>Modules 05–07, experiment design</td></tr>
+<tr><td>3</td><td>Fine-tune a pre-trained model on a small domain dataset (medical, satellite, your own photos); compare linear probe vs full fine-tune vs LoRA</td><td>transfer learning, evaluation</td></tr>
+<tr><td>4</td><td>Train the mini-GPT on a text corpus; plot loss vs model size</td><td>Transformers, scaling</td></tr>
+<tr><td>5</td><td>U-Net for segmentation or inpainting with BCE+Dice or L1+perceptual losses; report Dice/IoU or PSNR/SSIM/LPIPS</td><td>encoder–decoders, multi-term losses, image metrics</td></tr>
+<tr><td>6</td><td>Reproduce one table from a recent paper in your area, then propose and test one change</td><td>everything: this is research</td></tr>
+</table>
+</section>
+
+<section id="rs-checklist">
+<h2>9. Final self-assessment</h2>
+<p>Tick these off honestly. Each one points back to the module that covers it.</p>
+<ul id="finalChecks" style="list-style:none;padding-left:0">
+<li><label><input type="checkbox"> I can read $\sigma(W\mathbf x+\mathbf b)$ and state every shape. (01)</label></li>
+<li><label><input type="checkbox"> I can explain eigenvectors, SVD and PCA geometrically and compute them for 2×2 matrices. (01)</label></li>
+<li><label><input type="checkbox"> I can explain exploding/vanishing gradients using eigenvalues. (01, 05, 07)</label></li>
+<li><label><input type="checkbox"> I can derive the gradients of a linear layer from shapes alone. (02)</label></li>
+<li><label><input type="checkbox"> I can backprop by hand through a small graph and build a mini autograd. (02)</label></li>
+<li><label><input type="checkbox"> I can derive MSE and cross-entropy from maximum likelihood. (03)</label></li>
+<li><label><input type="checkbox"> I know why softmax + CE gives gradient $\mathbf p-\mathbf y$ and why we pass logits to the loss. (03)</label></li>
+<li><label><input type="checkbox"> I can write and gradient-check a NumPy MLP. (04)</label></li>
+<li><label><input type="checkbox"> I can explain Adam, BatchNorm/LayerNorm, dropout, He init and residuals, with the math. (05)</label></li>
+<li><label><input type="checkbox"> I have a debugging recipe and know the common silent bugs. (05, 06)</label></li>
+<li><label><input type="checkbox"> I can write a full PyTorch training/eval loop from memory. (06)</label></li>
+<li><label><input type="checkbox"> I can compute conv output sizes/params and implement attention from scratch. (07)</label></li>
+<li><label><input type="checkbox"> I can turn a paper's loss equation into tested code. (08)</label></li>
+<li><label><input type="checkbox"> I design experiments with baselines, ablations and multiple seeds. (08)</label></li>
+</ul>
+<p id="finalScore" class="lead"></p>
+</section>
+
+<section id="rs-sources">
+<h2>10. Sources</h2>
+<ul>
+<li>S. Keshav, <a href="http://ccr.sigcomm.org/online/files/p83-keshavA.pdf">How to Read a Paper</a>.</li>
+<li>Lipton &amp; Steinhardt, <a href="https://arxiv.org/abs/1807.03341">Troubling Trends in Machine Learning Scholarship</a>.</li>
+<li>Bouthillier et al., <a href="https://arxiv.org/abs/2103.03098">Accounting for Variance in Machine Learning Benchmarks</a>.</li>
+<li>Lin et al., <a href="https://arxiv.org/abs/1708.02002">Focal Loss for Dense Object Detection</a>; Milletari et al., <a href="https://arxiv.org/abs/1606.04797">V-Net (Dice loss)</a>.</li>
+<li>Heusel et al., <a href="https://arxiv.org/abs/1706.08500">FID</a>; Zhang et al., <a href="https://arxiv.org/abs/1801.03924">LPIPS</a>; Wang et al., <a href="https://ieeexplore.ieee.org/document/1284395">SSIM</a>.</li>
+<li><a href="https://paperswithcode.com">Papers with Code</a>, <a href="https://github.com/huggingface/pytorch-image-models">timm</a>, <a href="https://huggingface.co/docs">Hugging Face docs</a>.</li>
+<li>Google Research, <a href="https://github.com/google-research/tuning_playbook">Deep Learning Tuning Playbook</a>; Karpathy, <a href="https://karpathy.github.io/2019/04/25/recipe/">A Recipe for Training Neural Networks</a>.</li>
+<li>Book-length references to keep: <a href="https://www.deeplearningbook.org">Goodfellow et al., Deep Learning</a>; <a href="https://d2l.ai">Dive into Deep Learning</a>; <a href="https://udlbook.github.io/udlbook/">Prince, Understanding Deep Learning</a> (free, modern, excellent figures); <a href="https://mml-book.com">Mathematics for Machine Learning</a>.</li>
+</ul>
+</section>
+
+</div></main>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const boxes = [...document.querySelectorAll("#finalChecks input")], out = document.getElementById("finalScore");
+  const saved = (window.DLFS_STORE && DLFS_STORE.get("finalChecks", [])) || [];
+  boxes.forEach((b, i) => { b.checked = !!saved[i]; b.onchange = paint; });
+  function paint() {
+    const v = boxes.map((b) => b.checked); window.DLFS_STORE && DLFS_STORE.set("finalChecks", v);
+    const n = v.filter(Boolean).length;
+    out.textContent = `${n} / ${boxes.length} — ` + (n === boxes.length ? "You're ready for deep learning research. Go build something." : n > 9 ? "Almost there: revisit the unticked modules." : "Keep going: work through the modules in order.");
+  }
+  paint();
+});
+</script>
+</body>
+</html>
