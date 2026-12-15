@@ -57,7 +57,7 @@
     }
     ticks(stepX, stepY, fmt) {
       const { ctx } = this, v = this.view; fmt = fmt || ((n) => +n.toFixed(2));
-      ctx.fillStyle = this.col.muted; ctx.font = "11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillStyle = this.col.muted; ctx.font = "11px 'Source Sans 3', system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "top";
       for (let x = Math.ceil(v.xmin / stepX) * stepX; x <= v.xmax; x += stepX) if (Math.abs(x) > 1e-9) ctx.fillText(fmt(x), this.X(x), Math.min(this.H - 12, Math.max(2, this.Y(0) + 3)));
       ctx.textAlign = "left"; ctx.textBaseline = "middle";
       for (let y = Math.ceil(v.ymin / stepY) * stepY; y <= v.ymax; y += stepY) if (Math.abs(y) > 1e-9) ctx.fillText(fmt(y), Math.max(2, Math.min(this.W - 28, this.X(0) + 4)), this.Y(y));
@@ -78,12 +78,12 @@
       ctx.beginPath(); ctx.moveTo(X1, Y1);
       ctx.lineTo(X1 - hl * Math.cos(ang - 0.4), Y1 - hl * Math.sin(ang - 0.4));
       ctx.lineTo(X1 - hl * Math.cos(ang + 0.4), Y1 - hl * Math.sin(ang + 0.4)); ctx.closePath(); ctx.fill();
-      if (label) { ctx.font = "600 13px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText(label, X1 + 6, Y1 - 4); }
+      if (label) { ctx.font = "600 13px 'Source Sans 3', system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText(label, X1 + 6, Y1 - 4); }
       ctx.restore();
     }
     dot(x, y, color, r, label) {
       const { ctx } = this; ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(this.X(x), this.Y(y), r || 4, 0, 7); ctx.fill();
-      if (label) { ctx.font = "12px system-ui"; ctx.fillText(label, this.X(x) + 6, this.Y(y) - 6); } ctx.restore();
+      if (label) { ctx.font = "12px 'Source Sans 3', system-ui"; ctx.fillText(label, this.X(x) + 6, this.Y(y) - 6); } ctx.restore();
     }
     poly(pts, fill, stroke, w) {
       const { ctx } = this; ctx.save(); ctx.beginPath();
@@ -97,7 +97,7 @@
       ctx.stroke(); ctx.restore();
     }
     fn(f, color, w, n) { const v = this.view; n = n || 300; const pts = []; for (let i = 0; i <= n; i++) { const x = v.xmin + (v.xmax - v.xmin) * i / n; pts.push([x, f(x)]); } this.path(pts, color, w); }
-    text(s, x, y, color, align) { const { ctx } = this; ctx.save(); ctx.fillStyle = color || this.col.text; ctx.font = "13px system-ui"; ctx.textAlign = align || "left"; ctx.fillText(s, this.X(x), this.Y(y)); ctx.restore(); }
+    text(s, x, y, color, align) { const { ctx } = this; ctx.save(); ctx.fillStyle = color || this.col.text; ctx.font = "13px 'Source Sans 3', system-ui"; ctx.textAlign = align || "left"; ctx.fillText(s, this.X(x), this.Y(y)); ctx.restore(); }
     /* banded contour heat-map of f(x,y); bands spaced in log scale when log=true */
     heat(f, opts) {
       opts = Object.assign({ cell: 4, bands: 14, log: true }, opts);

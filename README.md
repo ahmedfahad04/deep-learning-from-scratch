@@ -1,25 +1,46 @@
-# Deep Learning From Scratch — math, intuition and code
+# Deep Learning from Scratch
 
-A self-study course in plain HTML. Open `index.html` in a browser to start.
+**Math, intuition and code — from vectors to Transformers to your first research project.**
 
-| File | Module |
-|---|---|
-| `index.html` | Roadmap, study plan, progress cards |
-| `01-linear-algebra.html` | Vectors → dot products → matrices as transformations → determinant → inverse/rank/least squares → **eigenvalues & eigenvectors** → **SVD** → **PCA** → tensors, broadcasting, einsum |
-| `02-calculus.html` | Derivatives, chain rule, gradients, gradient descent, Jacobians, matrix calculus, backprop by hand, build-your-own autograd, Hessian |
-| `03-probability.html` | Distributions, expectation/variance, Bayes, MLE → MSE/cross-entropy, softmax, entropy/KL, MAP |
-| `04-neural-nets-from-scratch.html` | Linear/logistic regression, MLP, full backprop derivation, NumPy MLP, live training playground |
-| `05-training.html` | SGD → AdamW, LR schedules, init, BatchNorm/LayerNorm, dropout, residuals, debugging recipe |
-| `06-pytorch.html` | Tensors, autograd, nn.Module, DataLoader, reusable training template, custom gradients, AMP |
-| `07-architectures.html` | CNNs (+ im2col), RNN/LSTM, attention from scratch, mini-GPT, model zoo, fine-tuning |
-| `08-research.html` | Reading papers, notation decoder, equation → tested code, metrics, experiment design, capstones |
+## What it is
 
-Each section has: intuition → math (derived) → code → exercise (hidden answer + answer checker).
+A complete, self-paced course that teaches deep learning from first principles. It starts with the linear algebra behind every neural network, builds up the calculus and probability that explain *why* training works, and then turns that foundation into working models, first in NumPy and then in PyTorch.
 
-* **▶ Run** buttons run Python + NumPy in the browser (Pyodide, ~10 MB on first use). Ctrl+Enter runs an edited cell.
-* PyTorch code (modules 06–07) runs in Google Colab or a local `pip install torch torchvision`.
-* Internet is needed for KaTeX (math), highlight.js and Pyodide (all loaded from CDNs).
-* Progress ("Mark section complete") is stored in your browser's localStorage.
+Every topic follows the same four steps:
 
-If a browser blocks scripts on `file://` pages, serve the folder instead:
-`python3 -m http.server 8000` and open http://localhost:8000.
+1. **Intuition**: the picture to keep in your head, often as an interactive figure you can drag and explore.
+2. **Math**: defined precisely and derived step by step, never just stated.
+3. **Code**: a short program that makes the idea concrete and that you can run and modify.
+4. **Check**: a math, code or reflection exercise with a worked answer, so you can verify what you have learned before moving on.
+
+### The path
+
+| Module | Topic | You come away able to… |
+|---|---|---|
+| 01 | Linear algebra | see matrices as transformations; compute and *explain* eigenvectors, SVD and PCA; reason fluently about tensor shapes |
+| 02 | Calculus & gradients | backpropagate by hand and build a small automatic-differentiation engine |
+| 03 | Probability & information | derive MSE and cross-entropy from maximum likelihood; understand softmax, entropy and KL divergence |
+| 04 | Neural networks from scratch | implement, gradient-check and train a multi-layer network without a framework |
+| 05 | Training deep networks | choose and explain optimisers, initialisation, normalisation and regularisation; debug models that fail silently |
+| 06 | PyTorch | write a complete, reusable training and evaluation pipeline |
+| 07 | Architectures | implement convolutions, LSTMs, attention and a small GPT, and know when to reach for each |
+| 08 | From paper to code | read papers efficiently, translate equations into tested code, and design experiments that hold up |
+
+## Why it exists
+
+Deep learning research is hard to approach from two directions at once. Mathematical texts often skip the code, and coding tutorials often skip the math, so learners end up able to *run* models without understanding them, or able to follow derivations without being able to build anything.
+
+This course connects the two throughout. Each equation is tied to the lines of code that implement it, and each piece of code is tied to the math that justifies it. The aim is confidence rather than just familiarity: when you meet notation like $\sigma(W\mathbf{x}+\mathbf{b})$, a new loss function or an unfamiliar architecture in a paper, you should know how to take it apart, check it, and build it.
+
+## Who it is for
+
+- **Complete beginners** to deep learning who are comfortable with basic programming (Python) and high-school algebra.
+- **Returning learners** who studied machine learning years ago and need to rebuild the foundations properly.
+- **Researchers and graduate students** in adjacent fields (medicine, biology, physics, engineering, social science) whose work increasingly involves deep learning models and who want to understand them rather than treat them as black boxes.
+- **Practitioners** who can train models with high-level libraries but want the mathematical grounding to read papers, debug training and adapt methods to new problems.
+
+No prior knowledge of linear algebra, calculus or probability beyond school level is assumed. Everything needed is built up from the start.
+
+## Built on
+
+The explanations are original, but their structure is informed by widely recommended resources, each cited in the relevant module: 3Blue1Brown's *Essence of Linear Algebra* and *Essence of Calculus*; Deisenroth, Faisal & Ong, *Mathematics for Machine Learning*; Goodfellow, Bengio & Courville, *Deep Learning*; *Dive into Deep Learning*; Gilbert Strang's MIT 18.06; Stanford CS231n; Simon Prince, *Understanding Deep Learning*; and Andrej Karpathy's *Neural Networks: Zero to Hero*.

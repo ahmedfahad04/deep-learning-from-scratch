@@ -29,17 +29,43 @@
   };
   window.DLFS_STORE = store;
 
-  /* ---------- theme ---------- */
+  /* ---------- theme: light | dim | dark (saved), else follow the OS ---------- */
+  const THEMES = ["light", "dim", "dark"];
   const savedTheme = store.get("theme", null);
-  if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
-  function toggleTheme() {
-    const cur = document.documentElement.getAttribute("data-theme") ||
+  if (THEMES.includes(savedTheme)) document.documentElement.setAttribute("data-theme", savedTheme);
+  function currentTheme() {
+    return document.documentElement.getAttribute("data-theme") ||
       (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    const next = cur === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    store.set("theme", next);
+  }
+  function setTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    store.set("theme", t);
+    paintThemeSwitch();
     window.dispatchEvent(new Event("dlfs-theme"));
   }
+  function paintThemeSwitch() {
+    const t = currentTheme();
+    document.querySelectorAll(".theme-switch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.theme === t)));
+  }
+
+  /* ---------- sidebar collapse (desktop) / drawer (mobile) ---------- */
+  if (store.get("sidebarCollapsed", false)) document.documentElement.classList.add("pre-collapsed");
+  const isMobile = () => matchMedia("(max-width: 960px)").matches;
+  function toggleSidebar() {
+    if (isMobile()) { document.body.classList.toggle("nav-open"); return; }
+    const c = document.body.classList.toggle("sidebar-collapsed");
+    store.set("sidebarCollapsed", c);
+    const b = document.getElementById("menuBtn");
+    if (b) b.title = c ? "Show sidebar ( \\ )" : "Hide sidebar ( \\ )";
+  }
+
+  /* ---------- inline SVG icons (Lucide-style strokes) ---------- */
+  const ICON = {
+    menu: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+    sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+    dim: '<svg viewBox="0 0 24 24"><path d="M2 6s1.5-2 5-2 5 2 5 2v14s-1.5-1-5-1-5 1-5 1z"/><path d="M12 6s1.5-2 5-2 5 2 5 2v14s-1.5-1-5-1-5 1-5 1z"/></svg>',
+    moon: '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>',
+  };
 
   document.addEventListener("DOMContentLoaded", () => {
     buildChrome();
@@ -48,6 +74,8 @@
     buildCompletion();
     buildToc();
     buildPager();
+    // canvases draw before web fonts arrive; redraw once they are ready
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => window.dispatchEvent(new Event("dlfs-theme")));
     if (window.renderMathInElement) {
       renderMathInElement(document.body, {
         delimiters: [
@@ -66,17 +94,30 @@
   /* ---------- top bar + sidebar ---------- */
   function buildChrome() {
     const cur = COURSE.find((c) => c.file === page) || COURSE[0];
+    if (document.documentElement.classList.contains("pre-collapsed") && !isMobile()) document.body.classList.add("sidebar-collapsed");
     const top = document.createElement("header");
     top.className = "topbar";
+    const hasSide = !!document.querySelector(".sidebar");
     top.innerHTML = `
-      <button id="menuBtn" aria-label="Open menu">☰</button>
-      <a class="brand" href="index.html">DL from Scratch</a>
+      ${hasSide ? `<button id="menuBtn" class="icon-btn" aria-label="Toggle sidebar" title="Hide sidebar ( \\ )">${ICON.menu}</button>` : ""}
+      <a class="brand" href="index.html"><span class="logo">∂L</span><span class="txt">DL from Scratch</span></a>
       <span class="crumb">/ ${cur.num} · ${cur.title}</span>
       <span class="spacer"></span>
-      <button id="themeBtn" title="Toggle light/dark">◐</button>`;
+      <div class="theme-switch" role="group" aria-label="Colour theme">
+        <button data-theme="light" title="Light theme">${ICON.sun}<span class="lbl">Light</span></button>
+        <button data-theme="dim" title="Dim theme: warm paper">${ICON.dim}<span class="lbl">Dim</span></button>
+        <button data-theme="dark" title="Dark theme">${ICON.moon}<span class="lbl">Dark</span></button>
+      </div>`;
     document.body.prepend(top);
-    top.querySelector("#themeBtn").onclick = toggleTheme;
-    top.querySelector("#menuBtn").onclick = () => document.body.classList.toggle("nav-open");
+    top.querySelectorAll(".theme-switch button").forEach((b) => (b.onclick = () => setTheme(b.dataset.theme)));
+    paintThemeSwitch();
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintThemeSwitch);
+    if (hasSide) top.querySelector("#menuBtn").onclick = toggleSidebar;
+    // keyboard: "\" toggles the sidebar (ignored while typing in an input or editable code)
+    document.addEventListener("keydown", (e) => {
+      const t = e.target;
+      if (e.key === "\\" && !e.ctrlKey && !e.metaKey && !(t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName))) { e.preventDefault(); toggleSidebar(); }
+    });
 
     const side = document.querySelector(".sidebar");
     if (!side) return;
@@ -218,7 +259,7 @@
       const kind = ex.dataset.kind || "math";
       const tag = document.createElement("span");
       tag.className = "tag " + kind;
-      tag.textContent = "✎ " + (labels[kind] || "Exercise");
+      tag.textContent = labels[kind] || "Exercise";
       ex.prepend(tag);
       ex.querySelectorAll("details > summary:empty").forEach((s) => (s.textContent = "Show answer & explanation"));
     });

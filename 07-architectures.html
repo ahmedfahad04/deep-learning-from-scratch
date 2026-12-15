@@ -403,7 +403,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function draw() {
       const [ctx, w, h] = setup(cv), cell = Math.min((w - 40) / (2 * N + 2), (h - 30) / N), ox2 = cell * (N + 2) + 20;
       const A = css("--viz-a"), B = css("--viz-b"), T = css("--text"), O = out();
-      ctx.font = "12px system-ui"; ctx.fillStyle = T; ctx.fillText("input 10×10", 0, 12); ctx.fillText("output 8×8 (no padding)", ox2, 12);
+      ctx.font = "12px 'Source Sans 3', system-ui"; ctx.fillStyle = T; ctx.fillText("input 10×10", 0, 12); ctx.fillText("output 8×8 (no padding)", ox2, 12);
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { ctx.fillStyle = hexA(T, 0.08 + 0.8 * img[i][j]); ctx.fillRect(j * cell, 20 + i * cell, cell - 1, cell - 1); }
       const mx = Math.max(...O.flat().map(Math.abs), 1e-6);
       for (let i = 0; i < N - 2; i++) for (let j = 0; j < N - 2; j++) { const v = O[i][j] / mx; ctx.fillStyle = v >= 0 ? hexA(A, 0.08 + 0.85 * v) : hexA(B, 0.08 + 0.85 * -v); ctx.fillRect(ox2 + (j + 1) * cell, 20 + (i + 1) * cell, cell - 1, cell - 1); }
@@ -436,7 +436,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const S = Q.map((q, i) => K.map((k, j) => { let s = 0; for (let t = 0; t < d; t++) s += q[t] * k[t]; if (sc.checked) s /= Math.sqrt(d); return mk.checked && j > i ? -Infinity : s; }));
       const A = S.map((r) => { const m = Math.max(...r), e = r.map((v) => Math.exp(v - m)), z = e.reduce((a, b) => a + b, 0); return e.map((v) => v / z); });
       const [ctx, w, h] = setup(cv), pad = 44, cell = Math.min((w - pad - 10) / T, (h - pad - 10) / T), col = css("--viz-a"), txt = css("--text");
-      ctx.font = "12px system-ui"; ctx.fillStyle = txt; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.font = "12px 'Source Sans 3', system-ui"; ctx.fillStyle = txt; ctx.textAlign = "right"; ctx.textBaseline = "middle";
       toks.forEach((t, i) => ctx.fillText(t, pad - 6, pad + i * cell + cell / 2));
       ctx.textAlign = "center"; ctx.textBaseline = "bottom";
       toks.forEach((t, j) => ctx.fillText(t, pad + j * cell + cell / 2, pad - 6));
