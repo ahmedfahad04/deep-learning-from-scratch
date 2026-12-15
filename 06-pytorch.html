@@ -380,7 +380,7 @@ print(torch.autograd.gradcheck(MySquare.apply, (x,)))   # True -> backward is co
 <h2>9. Speed and scale: mixed precision, accumulation, compile</h2>
 <p>Three tricks that make training faster or let it fit in memory:</p>
 <ul>
-<li><b>Mixed precision:</b> store and compute most numbers with 16 bits instead of 32. It's like rounding prices to the nearest cent instead of a tenth of a cent: slightly less precise, but about twice as fast and half the memory. <code>bfloat16</code> keeps float32's range and is the safest choice on modern GPUs.</li>
+<li><b>Mixed precision:</b> store and compute most numbers with 16 bits (<b>half precision</b>) instead of 32 (<b>single precision</b>). It's like rounding prices to the nearest cent instead of a tenth of a cent: slightly less precise, but about twice as fast and half the memory. <code>bfloat16</code> keeps float32's range and is the safest choice on modern GPUs.</li>
 <li><b>Gradient accumulation:</b> if a batch of 256 doesn't fit in memory, process 4 batches of 64, add up their gradients, and only then take one optimiser step. Because the loss is an average, dividing each mini-loss by 4 gives exactly the same gradient as one batch of 256:
 $$\nabla\Big(\frac{1}{256}\sum_{i=1}^{256}\ell_i\Big)=\sum_{k=1}^{4}\frac14\,\nabla\Big(\frac{1}{64}\sum_{i\in\text{batch }k}\ell_i\Big)$$</li>
 <li><b><code>torch.compile</code>:</b> lets PyTorch analyse your model and fuse operations into faster GPU code. It's a one-line change that often gives a 1.3–2× speed-up.</li>

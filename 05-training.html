@@ -51,11 +51,11 @@ $$\theta_{t+1}=\theta_t-\eta\,\mathbf g_t$$
 
 <h3>2.2 Momentum</h3>
 $$\mathbf v_{t+1}=\beta\mathbf v_t+\mathbf g_t,\qquad \theta_{t+1}=\theta_t-\eta\,\mathbf v_{t+1}\qquad(\beta\approx0.9)$$
-<p>Picture a heavy ball rolling downhill. $\mathbf v$ is an exponentially weighted sum of past gradients. In directions where the gradient keeps flipping sign (the zig-zag), the contributions cancel. In consistent directions (along the valley) they add up, and the effective step is about $\frac{1}{1-\beta}=10\times$ larger.</p>
+<p>Picture a heavy ball rolling downhill (in optimisation books, Polyak's <b>heavy-ball method</b>). $\mathbf v$ is an exponentially weighted sum of past gradients. In directions where the gradient keeps flipping sign (the zig-zag), the contributions cancel. In consistent directions (along the valley) they add up, and the effective step is about $\frac{1}{1-\beta}=10\times$ larger.</p>
 
 <h3>2.3 RMSProp: per-parameter step sizes</h3>
 $$\mathbf s_{t+1}=\rho\,\mathbf s_t+(1-\rho)\,\mathbf g_t^2,\qquad \theta_{t+1}=\theta_t-\frac{\eta}{\sqrt{\mathbf s_{t+1}}+\epsilon}\odot\mathbf g_t$$
-<p>Imagine walking downhill where some directions are icy and steep and others are gentle. Sensibly, you'd take small steps on the steep parts and bigger ones on the gentle parts. RMSProp does this for every weight separately: $\mathbf s$ is a running average of each weight's <em>squared</em> gradient (all operations here are per entry), and dividing by its square root (the "root mean square", RMS) shrinks the steps of weights whose gradients are consistently large and enlarges those of weights with small ones. Mathematically this is a cheap <b>diagonal preconditioner</b>: it roughly evens out the curvature across directions. $\epsilon$ is a tiny number that prevents division by zero.</p>
+<p>Imagine walking downhill where some directions are icy and steep and others are gentle. Sensibly, you'd take small steps on the steep parts and bigger ones on the gentle parts. RMSProp does this for every weight separately: $\mathbf s$ is a running average of each weight's <em>squared</em> gradient (all operations here are per entry), and dividing by its square root (the "root mean square", RMS) shrinks the steps of weights whose gradients are consistently large and enlarges those of weights with small ones. Mathematically this is a cheap <b>diagonal preconditioner</b>: it roughly evens out the curvature across directions. $\epsilon$ is a tiny number that prevents division by zero. Optimisers with a separate effective step size for each weight like this are called <b>adaptive</b> methods.</p>
 
 <h3>2.4 Adam = momentum + RMSProp + bias correction</h3>
 $$\begin{aligned}
@@ -63,7 +63,7 @@ $$\begin{aligned}
 \hat{\mathbf m}_t&=\frac{\mathbf m_t}{1-\beta_1^t}, & \hat{\mathbf v}_t&=\frac{\mathbf v_t}{1-\beta_2^t}\\
 \theta_t&=\theta_{t-1}-\eta\,\frac{\hat{\mathbf m}_t}{\sqrt{\hat{\mathbf v}_t}+\epsilon}&&(\beta_1{=}0.9,\ \beta_2{=}0.999,\ \epsilon{=}10^{-8})
 \end{aligned}$$
-<p>Adam keeps two running averages per weight: $\mathbf m$ (the average gradient, i.e. the direction, like momentum) and $\mathbf v$ (the average squared gradient, i.e. the typical size, like RMSProp). The step is "average direction ÷ typical size".</p>
+<p>Adam (<b>ada</b>ptive <b>m</b>oment estimation) keeps two running averages per weight, estimates of the gradient's first and second <b>moments</b>: $\mathbf m$ (the average gradient, i.e. the direction, like momentum) and $\mathbf v$ (the average squared gradient, i.e. the typical size, like RMSProp). The step is "average direction ÷ typical size".</p>
 <p><b>Bias correction:</b> both averages start at 0, so for the first few steps they are too small, much as a thermostat that starts at 0° needs time to warm up. Dividing by $1-\beta^t$ exactly compensates for this; the correction fades away as $t$ grows.</p>
 
 <h3>2.5 AdamW: decoupled weight decay</h3>
@@ -132,7 +132,7 @@ for opt in ["sgd", "momentum", "rmsprop", "adam"]:
 
 <section id="tr-lr">
 <h2>3. Learning-rate schedules and warmup</h2>
-<p>When parking a car, you drive quickly across the car park, then slow down to manoeuvre into the space. Training works best the same way: a large learning rate early on covers ground fast, and a small one later lets the model settle precisely into a low point. A <b>schedule</b> changes the learning rate $\eta_t$ over the $T$ training steps. Common ones:</p>
+<p>When parking a car, you drive quickly across the car park, then slow down to manoeuvre into the space. Training works best the same way: a large learning rate early on covers ground fast, and a small one later lets the model settle precisely into a low point. A <b>schedule</b> (also called <b>learning-rate decay</b> or <b>annealing</b>) changes the learning rate $\eta_t$ over the $T$ training steps. Common ones:</p>
 <ul>
 <li><b>Step decay:</b> multiply by 0.1 at fixed epochs (classic ResNet).</li>
 <li><b>Cosine decay:</b> $\eta_t=\eta_{\min}+\frac12(\eta_{\max}-\eta_{\min})(1+\cos\frac{\pi t}{T})$, a smooth default.</li>
@@ -154,7 +154,7 @@ for s in [0, 50, 99, 100, 300, 550, 800, 999]:
 
 <section id="tr-init">
 <h2>4. Initialisation: keep signals alive</h2>
-<p>Think of the children's game "telephone": a message whispered down a long line of people gets louder or fainter at each step until it's unrecognisable. A signal passing through 50 layers has the same problem. If each layer slightly amplifies it, it explodes; if each slightly weakens it, it vanishes. The fix is to choose the scale of the starting weights so that each layer passes the signal on at the same strength.</p>
+<p>Think of the children's game "telephone": a message whispered down a long line of people gets louder or fainter at each step until it's unrecognisable. A signal passing through 50 layers has the same problem. If each layer slightly amplifies it, it explodes; if each slightly weakens it, it vanishes. These are the <b>exploding</b> and <b>vanishing</b> signal problems (for activations going forward and for gradients going backward). The fix is to choose the scale of the starting weights so that each layer passes the signal on at the same strength, a principle called <b>variance preservation</b>.</p>
 <p>From Module 03 §2: a neuron's weighted sum $z=\sum_{i=1}^{n}w_ix_i$ over $n$ inputs ($n_{\text{in}}$, the "fan-in") has $\operatorname{Var}[z]=n\operatorname{Var}[w]\operatorname{Var}[x]$. Setting the weight variance so that this factor is 1 gives the standard schemes:</p>
 <table>
 <tr><th>Scheme</th><th>Weight variance</th><th>Use with</th></tr>
@@ -183,7 +183,7 @@ for name, std in [("Xavier (1/n)", np.sqrt(1 / n)), ("He (2/n)", np.sqrt(2 / n))
 
 <section id="tr-norm">
 <h2>5. Normalisation layers</h2>
-<p>Good initialisation only keeps signals well-scaled at the start; as the weights change during training, the scale drifts again. Normalisation layers fix this by <b>re-standardising</b> the numbers at every step, the same way you'd convert exam scores to "how many standard deviations above average" so that scores from different exams can be compared. In each case: subtract the mean, divide by the standard deviation, then let the network learn its own preferred scale $\gamma$ and shift $\beta$.</p>
+<p>Good initialisation only keeps signals well-scaled at the start; as the weights change during training, the scale drifts again. Normalisation layers fix this by <b>re-standardising</b> the numbers at every step, the same way you'd convert exam scores to "how many standard deviations above average" (a <b>z-score</b>) so that scores from different exams can be compared. In each case: subtract the mean, divide by the standard deviation, then let the network learn its own preferred scale $\gamma$ and shift $\beta$ (a learned <b>affine transformation</b>).</p>
 <h3>5.1 Batch normalisation</h3>
 <p>For each feature separately, compute the mean and variance across the $B$ examples in the batch, then standardise ($\epsilon$ is a tiny number that avoids division by zero):</p>
 $$\mu_B=\frac1B\sum_i x_i,\quad\sigma_B^2=\frac1B\sum_i(x_i-\mu_B)^2,\quad \hat x_i=\frac{x_i-\mu_B}{\sqrt{\sigma_B^2+\epsilon}},\quad y_i=\gamma\hat x_i+\beta$$
@@ -218,11 +218,11 @@ print("RMSNorm row RMS ", np.sqrt((rmsnorm(X)**2).mean(1)).round(4))
 <h2>6. Regularisation: discouraging memorisation</h2>
 <p><b>Regularisation</b> means anything that makes it harder for a model to memorise its training data, so it is pushed to learn patterns that carry over to new data.</p>
 <h3>6.1 Weight decay</h3>
-<p>Add a penalty for large weights to the loss: $L_{\text{total}}=L+\frac\lambda2\|\theta\|^2$. Its gradient is $\lambda\theta$, so every step shrinks each weight slightly towards zero, unless the data keeps pushing back. Models with small weights tend to be smoother and generalise better. It's the MAP estimate with a bell-curve prior (Module 03 §8).</p>
+<p>Add a penalty for large weights to the loss (<b>L2 regularisation</b>, also called <b>Tikhonov</b> regularisation): $L_{\text{total}}=L+\frac\lambda2\|\theta\|^2$. Its gradient is $\lambda\theta$, so every step shrinks each weight slightly towards zero, unless the data keeps pushing back. Models with small weights tend to be smoother and generalise better. It's the MAP estimate with a bell-curve prior (Module 03 §8).</p>
 <h3>6.2 Dropout</h3>
 <p>During training, zero each activation with probability $p$ and scale the survivors by $\frac{1}{1-p}$ ("inverted dropout"):</p>
 $$\tilde h=\frac{m\,h}{1-p},\quad m\sim\text{Bernoulli}(1-p)\quad\Rightarrow\quad\mathbb E[\tilde h]=h$$
-<p>Think of a team where, at every practice, a random third of the players are told to stay home. No one can rely on a single star, so everyone learns to cover several roles. Here $m$ is a random 0/1 "stay or go" mask and $h$ is the activation. The scaling keeps the average activation unchanged, so at test time you simply switch dropout off. You can also view it as cheaply training a huge ensemble of smaller networks that share weights.</p>
+<p>Think of a team where, at every practice, a random third of the players are told to stay home. No one can rely on a single star, so everyone learns to cover several roles. Here $m$ is a random 0/1 "stay or go" mask (a <b>Bernoulli mask</b>) and $h$ is the activation. The scaling keeps the average activation unchanged, so at test time you simply switch dropout off. You can also view it as cheaply training a huge ensemble of smaller networks that share weights.</p>
 <h3>6.3 Others you'll see in papers</h3>
 <ul>
 <li><b>Early stopping:</b> keep the checkpoint with the best validation score.</li>
@@ -252,7 +252,7 @@ print("fraction kept:", mask.mean().round(4), "| mean before:", h.mean(), "after
 
 <section id="tr-resid">
 <h2>7. Residual connections: why 100+ layers train</h2>
-<p>Before 2015, networks deeper than about 20 layers trained <em>worse</em> than shallower ones. The fix was surprisingly simple: instead of asking each block to compute a completely new output, ask it to compute a <em>correction</em> that is added to its input. It's like editing a document with tracked changes rather than retyping it from scratch: if a block has nothing useful to add, it can leave the input untouched. A <b>residual block</b> computes $\mathbf y=\mathbf x+F(\mathbf x)$. Its Jacobian (Module 02 §6) is</p>
+<p>Before 2015, networks deeper than about 20 layers trained <em>worse</em> than shallower ones. The fix was surprisingly simple: instead of asking each block to compute a completely new output, ask it to compute a <em>correction</em> (a <b>residual</b>, hence the name) that is added to its input. It's like editing a document with tracked changes rather than retyping it from scratch: if a block has nothing useful to add, it can leave the input untouched (the input travels along a <b>skip connection</b>, or <b>shortcut</b>). A <b>residual block</b> computes $\mathbf y=\mathbf x+F(\mathbf x)$. Its Jacobian (Module 02 §6) is</p>
 $$\frac{\partial\mathbf y}{\partial\mathbf x}=I+\frac{\partial F}{\partial\mathbf x}.$$
 <p>Through $L$ blocks, the backward pass multiplies $L$ such matrices. Expanding the product, one term is always just $I$: a direct "gradient highway" from the loss to every layer. Plain networks multiply $L$ Jacobians whose eigenvalues drift away from 1, so their gradients explode or vanish (Module 01 §10.3). Residual blocks also make it trivial to represent "do nothing" ($F=0$), so adding depth never makes the model worse in principle. ResNets, Transformers and U-Nets all depend on this.</p>
 <div class="exercise" data-kind="reflect">
@@ -264,7 +264,7 @@ $$\frac{\partial\mathbf y}{\partial\mathbf x}=I+\frac{\partial F}{\partial\mathb
 
 <section id="tr-clip">
 <h2>8. Gradient clipping</h2>
-<p>Occasionally a strange batch produces an enormous gradient, and one huge step can undo hours of training. Gradient clipping is a speed limiter: keep the gradient's direction, but cap its length at a threshold $c$:</p>
+<p>Occasionally a strange batch produces an enormous gradient, and one huge step can undo hours of training. Gradient clipping (more precisely, <b>clipping by global norm</b>) is a speed limiter: keep the gradient's direction, but cap its length at a threshold $c$:</p>
 $$\mathbf g\leftarrow\begin{cases}\mathbf g & \text{if } \|\mathbf g\|\le c\\[2pt] c\,\dfrac{\mathbf g}{\|\mathbf g\|} & \text{if } \|\mathbf g\|>c\end{cases}$$
 <p>Here $\|\mathbf g\|$ is the length of all the gradients together, treated as one long vector. It's standard for RNNs and Transformers (typically $c=1.0$). In PyTorch: <code>torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)</code>.</p>
 </section>

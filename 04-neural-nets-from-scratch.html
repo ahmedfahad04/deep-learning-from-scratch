@@ -44,7 +44,7 @@
 
 <section id="nn-linreg">
 <h2>2. Linear regression, trained by gradient descent</h2>
-<p>Start with the simplest possible model: predict a number (say, a house price) as a weighted sum of features plus a constant. Each weight says how much one feature matters, and the constant $b$ (the <b>bias</b>) is the baseline. For one example, $\hat y=\mathbf w\cdot\mathbf x+b$; for all $N$ examples at once, stacked as rows of $X$:</p>
+<p>Start with the simplest possible model: predict a number (say, a house price) as a weighted sum of features plus a constant. Each weight says how much one feature matters, and the constant $b$ (the <b>bias</b>, or <b>intercept</b> in statistics) is the baseline. For one example, $\hat y=\mathbf w\cdot\mathbf x+b$; for all $N$ examples at once, stacked as rows of $X$:</p>
 $$\hat{\mathbf y}=X\mathbf w+b,\qquad L=\frac1N\sum_{i=1}^N(\hat y_i-y_i)^2=\frac1N\|\hat{\mathbf y}-\mathbf y\|^2$$
 <p>The loss is the <b>mean squared error</b> (MSE): the average squared miss, which comes from assuming bell-curve noise (Module 03 §5.1). Using the matrix-calculus results from Module 02 §7, the gradients are:</p>
 $$\nabla_{\mathbf w}L=\frac2N X^\top(\hat{\mathbf y}-\mathbf y),\qquad \frac{\partial L}{\partial b}=\frac2N\sum_i(\hat y_i-y_i)$$
@@ -77,11 +77,11 @@ print("closed :", np.round(closed, 3))
 
 <section id="nn-logreg">
 <h2>3. Logistic regression: the single neuron classifier</h2>
-<p>Now suppose the answer is yes/no: spam or not, tumour or not. We compute the same weighted score $z=\mathbf w^\top\mathbf x+b$, then squash it into a probability between 0 and 1 with the sigmoid (Module 02), and score it with binary cross-entropy (Module 03 §5.2):</p>
+<p>Now suppose the answer is yes/no: spam or not, tumour or not. We compute the same weighted score $z=\mathbf w^\top\mathbf x+b$, then squash it into a probability between 0 and 1 with the sigmoid (also called the <b>logistic function</b>; Module 02), and score it with binary cross-entropy (Module 03 §5.2):</p>
 $$\hat p=\sigma(\mathbf w^\top\mathbf x+b)=\frac{1}{1+e^{-(\mathbf w^\top\mathbf x+b)}},\qquad L=-\frac1N\sum_i\big[y_i\log\hat p_i+(1-y_i)\log(1-\hat p_i)\big]$$
-<p>This is a single artificial <b>neuron</b>. Because $\partial L/\partial z=\hat p-y$ (Module 02 §8), the gradient over a batch is</p>
+<p>This is a single artificial <b>neuron</b> (in statistics, <b>logistic regression</b>). Because $\partial L/\partial z=\hat p-y$ (Module 02 §8), the gradient over a batch is</p>
 $$\nabla_{\mathbf w}L=\frac1N X^\top(\hat{\mathbf p}-\mathbf y),\qquad \frac{\partial L}{\partial b}=\frac1N\sum_i(\hat p_i-y_i)$$
-<p>It has exactly the same form as linear regression ("inputs transposed, times prediction-minus-target"). That's no accident: both pair a model with the loss that matches its output distribution. The <b>decision boundary</b>, where the neuron is exactly 50/50, is where $\mathbf w^\top\mathbf x+b=0$: a straight line in 2-D (a flat "hyperplane" in more dimensions). So a single neuron can only separate classes with a straight cut.</p>
+<p>It has exactly the same form as linear regression ("inputs transposed, times prediction-minus-target"). That's no accident: both pair a model with the loss that matches its output distribution (both are <b>generalised linear models</b> with their <b>canonical link</b> functions). The <b>decision boundary</b>, where the neuron is exactly 50/50, is where $\mathbf w^\top\mathbf x+b=0$: a straight line in 2-D (a flat "hyperplane" in more dimensions). So a single neuron can only separate classes with a straight cut: it can only solve <b>linearly separable</b> problems.</p>
 <script type="text/code" data-lang="python" data-label="logistic regression from scratch" data-run>
 import numpy as np
 rng = np.random.default_rng(1)
@@ -112,8 +112,8 @@ print(f"decision boundary: {w[0]:.2f}*x1 + {w[1]:.2f}*x2 + {b:.2f} = 0")
 <section id="nn-xor">
 <h2>4. Why hidden layers: the XOR problem and activations</h2>
 <p>Picture four points on the corners of a square: top-left and bottom-right are red, top-right and bottom-left are blue. This is the <b>XOR</b> pattern ("exactly one of the two inputs is on"). Try to separate red from blue with a single straight line: it can't be done. A single neuron is therefore helpless.</p>
-<p>The fix is to add a <b>hidden layer</b> in between. Its job is to <b>reshape the space</b> (a matrix, Module 01) and then <b>bend</b> it (an activation function), so that, in the new coordinates, the classes <em>can</em> be split by a line, which the final neuron then does. It's like folding a sheet of paper so that two dots that were far apart end up on top of each other. This is the central idea of deep learning: the network <b>learns a better representation</b> of the data, not just a classifier.</p>
-<p>The bending step is essential. Without it, layers collapse into one matrix (Module 01 §6) and you're back to a straight line. The bend is supplied by an <b>activation function</b> applied to each number separately. The common ones:</p>
+<p>The fix is to add a <b>hidden layer</b> in between. Its job is to <b>reshape the space</b> (a matrix, Module 01) and then <b>bend</b> it (an activation function), so that, in the new coordinates, the classes <em>can</em> be split by a line (they become <b>linearly separable</b>), which the final neuron then does. It's like folding a sheet of paper so that two dots that were far apart end up on top of each other. This is the central idea of deep learning: the network <b>learns a better representation</b> of the data, not just a classifier. This is called <b>representation learning</b> (or <b>feature learning</b>).</p>
+<p>The bending step is essential. Without it, layers collapse into one matrix (Module 01 §6) and you're back to a straight line. The bend is supplied by an <b>activation function</b> applied to each number separately (<b>element-wise</b>), also called a <b>non-linearity</b>. The common ones:</p>
 <div class="viz" id="actViz">
 <div class="viz-title">Activation functions and their derivatives</div>
 <div class="viz-hint">The derivative controls how much gradient flows backward. Look for regions where it is ≈ 0 ("saturation" → vanishing gradients).</div>
@@ -135,7 +135,7 @@ print(f"decision boundary: {w[0]:.2f}*x1 + {w[1]:.2f}*x2 + {b:.2f} = 0")
 
 <section id="nn-mlp">
 <h2>5. The multi-layer perceptron: forward pass</h2>
-<p>Stack the pieces: a layer that reshapes and bends, then a final layer that turns the result into class scores. This is a <b>multi-layer perceptron</b> (MLP), the basic "fully connected" neural network. Below is a 2-layer MLP that sorts inputs into $K$ classes, processing a batch of $B$ examples with $d$ features each, $X\in\mathbb R^{B\times d}$, through $h$ hidden units. Read it top to bottom like a recipe; the right-hand column gives the size of each result. (This module writes weights as "inputs × outputs", $W_1\in\mathbb R^{d\times h}$; PyTorch stores the transpose.)</p>
+<p>Stack the pieces: a layer that reshapes and bends, then a final layer that turns the result into class scores. This is a <b>multi-layer perceptron</b> (MLP), the basic "fully connected" neural network (also called a <b>feedforward</b> or <b>dense</b> network). Below is a 2-layer MLP that sorts inputs into $K$ classes, processing a batch of $B$ examples with $d$ features each, $X\in\mathbb R^{B\times d}$, through $h$ hidden units. Read it top to bottom like a recipe; the right-hand column gives the size of each result. (This module writes weights as "inputs × outputs", $W_1\in\mathbb R^{d\times h}$; PyTorch stores the transpose.)</p>
 $$\begin{aligned}
 Z_1&=XW_1+\mathbf b_1 &&(B\times h)\\
 A_1&=\operatorname{ReLU}(Z_1) &&(B\times h)\\
@@ -149,7 +149,7 @@ L&=-\tfrac1B\textstyle\sum_i\log P_{i,y_i}&&\text{scalar}
 
 <section id="nn-backprop">
 <h2>6. Backpropagation through the MLP: full derivation</h2>
-<p>Now run the recipe in reverse to find out how much each weight is to blame for the loss. We write one backward line for each forward line, starting from the end, using two earlier results: the shape trick (Module 02 §7) and "softmax plus cross-entropy gives prediction minus target" (Module 03 §6). The bar notation $\bar Z=\partial L/\partial Z$ means "the gradient of the loss with respect to $Z$" and always has the same shape as $Z$. $\mathbb 1[Z_1>0]$ is 1 where $Z_1$ was positive and 0 elsewhere, and $\odot$ multiplies entry by entry.</p>
+<p>Now run the recipe in reverse to find out how much each weight is to blame for the loss (the <b>credit assignment</b> problem). We write one backward line for each forward line, starting from the end, using two earlier results: the shape trick (Module 02 §7) and "softmax plus cross-entropy gives prediction minus target" (Module 03 §6). The bar notation $\bar Z=\partial L/\partial Z$ means "the gradient of the loss with respect to $Z$" and always has the same shape as $Z$. $\mathbb 1[Z_1>0]$ is 1 where $Z_1$ was positive and 0 elsewhere, and $\odot$ multiplies entry by entry.</p>
 $$\begin{aligned}
 \bar Z_2&=\tfrac1B(P-Y_{\text{onehot}}) &&(B\times K) &&\text{softmax + CE}\\
 \bar W_2&=A_1^\top\bar Z_2 &&(h\times K) &&\text{linear layer}\\

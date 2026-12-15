@@ -25,10 +25,10 @@
 
 <section id="pr-rv">
 <h2>1. Random variables and distributions</h2>
-<p>Roll a die. Before it lands you don't know the result, but you do know what's possible and how likely each outcome is. A <b>random variable</b> $X$ is a quantity like that: its value is uncertain. Its <b>distribution</b> lists how likely each value is. There are two kinds:</p>
+<p>Roll a die. Before it lands you don't know the result, but you do know what's possible (the <b>sample space</b>) and how likely each outcome is. A <b>random variable</b> $X$ is a quantity like that: its value is uncertain. Its <b>distribution</b> lists how likely each value is. There are two kinds:</p>
 <ul>
-<li><b>Discrete</b>: values you can list, like a die face, a class label or the next word. Each value gets a probability $P(X=x)$ between 0 and 1, and all of them add up to 1: $\sum_x P(x)=1$.</li>
-<li><b>Continuous</b>: values on a smooth scale, like a person's height or the noise in a sensor. Here any single exact value (height exactly 1.7300000… m) has probability zero, so instead we use a <b>density</b> $p(x)$: "probability per unit of $x$". Probabilities become <em>areas</em> under the density curve, and the total area is 1:
+<li><b>Discrete</b>: values you can list, like a die face, a class label or the next word. Each value gets a probability $P(X=x)$ between 0 and 1 (together, the <b>probability mass function</b>, PMF), and all of them add up to 1: $\sum_x P(x)=1$.</li>
+<li><b>Continuous</b>: values on a smooth scale, like a person's height or the noise in a sensor. Here any single exact value (height exactly 1.7300000… m) has probability zero, so instead we use a <b>density</b> $p(x)$, formally the <b>probability density function</b> (PDF): "probability per unit of $x$". Probabilities become <em>areas</em> under the density curve, and the total area is 1:
 $$P(a\le X\le b)=\int_a^b p(x)\,dx,\qquad \int_{-\infty}^{\infty} p(x)\,dx=1.$$
 (Read $\int_a^b$ as "the area under the curve between $a$ and $b$.") Because it's per unit, a density value can exceed 1.</li>
 </ul>
@@ -37,9 +37,9 @@ $$P(a\le X\le b)=\int_a^b p(x)\,dx,\qquad \int_{-\infty}^{\infty} p(x)\,dx=1.$$
 <tr><th>Name</th><th>Everyday picture</th><th>Formula</th><th>Used for</th></tr>
 <tr><td><b>Bernoulli</b>$(p)$</td><td>a (possibly unfair) coin flip</td><td>$P(X=1)=p,\ P(X=0)=1-p$; in one line, $P(x)=p^x(1-p)^{1-x}$</td><td>yes/no classification (sigmoid output), dropout masks</td></tr>
 <tr><td><b>Categorical</b>$(\mathbf{p})$</td><td>rolling a (possibly loaded) die with $K$ faces</td><td>$P(X=k)=p_k$ with $\sum_k p_k=1$; in one line $\prod_k p_k^{y_k}$, where $\mathbf y$ is "one-hot" (1 for the true class, 0 elsewhere)</td><td>multi-class classification (softmax output), next-word prediction</td></tr>
-<tr><td><b>Gaussian</b> $\mathcal{N}(\mu,\sigma^2)$</td><td>the bell curve: heights, measurement errors</td><td>$p(x)=\dfrac{1}{\sqrt{2\pi\sigma^2}}\exp\!\left(-\dfrac{(x-\mu)^2}{2\sigma^2}\right)$, centred at $\mu$ ("mu") with spread $\sigma$ ("sigma")</td><td>regression noise, weight initialisation, VAEs, diffusion models</td></tr>
+<tr><td><b>Gaussian</b> $\mathcal{N}(\mu,\sigma^2)$</td><td>the bell curve, also called the <b>normal distribution</b>: heights, measurement errors</td><td>$p(x)=\dfrac{1}{\sqrt{2\pi\sigma^2}}\exp\!\left(-\dfrac{(x-\mu)^2}{2\sigma^2}\right)$, centred at $\mu$ ("mu") with spread $\sigma$ ("sigma"), its <b>mean</b> and <b>standard deviation</b></td><td>regression noise, weight initialisation, VAEs, diffusion models</td></tr>
 </table>
-<p>In the Gaussian formula, the important part is the exponent: $-(x-\mu)^2/2\sigma^2$ is zero at the centre and becomes more negative the further $x$ is from $\mu$, measured in units of $\sigma$. The fraction in front only makes the total area equal 1.</p>
+<p>In the Gaussian formula, the important part is the exponent: $-(x-\mu)^2/2\sigma^2$ is zero at the centre and becomes more negative the further $x$ is from $\mu$, measured in units of $\sigma$. The fraction in front only makes the total area equal 1 (it is the <b>normalising constant</b>).</p>
 
 <div class="viz" id="gaussViz">
 <div class="viz-title">Interactive: the Gaussian and sampling</div>
@@ -65,9 +65,9 @@ $$P(a\le X\le b)=\int_a^b p(x)\,dx,\qquad \int_{-\infty}^{\infty} p(x)\,dx=1.$$
 <h2>2. Average, spread and moving together</h2>
 <p>Three numbers summarise most distributions well enough for deep learning:</p>
 <ul>
-<li>The <b>expectation</b> (mean) $\mathbb{E}[X]$: the long-run average if you repeated the experiment forever. Each value counts in proportion to its probability.</li>
-<li>The <b>variance</b> $\operatorname{Var}[X]$: how spread out the values are, measured as the average squared distance from the mean. Its square root is the <b>standard deviation</b> $\sigma$, which has the same units as $X$.</li>
-<li>The <b>covariance</b> $\operatorname{Cov}[X,Y]$: whether two quantities tend to move together (positive, like height and weight), in opposite directions (negative), or show no linear pattern (zero). Scaled into $[-1,1]$, it becomes the <b>correlation</b> $\rho$.</li>
+<li>The <b>expectation</b> (mean, or <b>expected value</b>) $\mathbb{E}[X]$: the long-run average if you repeated the experiment forever. Each value counts in proportion to its probability.</li>
+<li>The <b>variance</b> $\operatorname{Var}[X]$: how spread out the values are, measured as the average squared distance from the mean (the <b>second central moment</b>). Its square root is the <b>standard deviation</b> $\sigma$, which has the same units as $X$.</li>
+<li>The <b>covariance</b> $\operatorname{Cov}[X,Y]$: whether two quantities tend to move together (positive, like height and weight), in opposite directions (negative), or show no linear pattern (zero). Scaled into $[-1,1]$, it becomes the (Pearson) <b>correlation coefficient</b> $\rho$.</li>
 </ul>
 <div class="callout def"><span class="title">Definitions</span>
 $$\mathbb{E}[X]=\sum_x x\,P(x)\ \ \text{(discrete)}\qquad \mathbb{E}[X]=\int x\,p(x)\,dx\ \ \text{(continuous)}$$
@@ -76,14 +76,14 @@ $$\operatorname{Cov}[X,Y]=\mathbb{E}\big[(X-\mathbb{E}X)(Y-\mathbb{E}Y)\big],\qq
 </div>
 <p>Rules you'll use constantly:</p>
 <ul>
-<li><b>Averages add:</b> $\mathbb{E}[aX+bY]=a\,\mathbb{E}X+b\,\mathbb{E}Y$, always, even when $X$ and $Y$ are related.</li>
+<li><b>Averages add</b> (<b>linearity of expectation</b>): $\mathbb{E}[aX+bY]=a\,\mathbb{E}X+b\,\mathbb{E}Y$, always, even when $X$ and $Y$ are related.</li>
 <li><b>Scaling spreads by the square:</b> $\operatorname{Var}[aX+b]=a^2\operatorname{Var}[X]$. Shifting everything by $b$ doesn't change the spread; doubling everything quadruples the variance.</li>
 <li>If $X$ and $Y$ are <b>independent</b> (knowing one tells you nothing about the other), their variances add: $\operatorname{Var}[X+Y]=\operatorname{Var}X+\operatorname{Var}Y$, and $\mathbb{E}[XY]=\mathbb{E}X\,\mathbb{E}Y$.</li>
 <li>For a list of random numbers $\mathbf{x}$, all the pairwise covariances form the <b>covariance matrix</b> $\Sigma=\mathbb{E}[(\mathbf{x}-\boldsymbol\mu)(\mathbf{x}-\boldsymbol\mu)^\top]$, the same matrix PCA uses in Module 01.</li>
 </ul>
 
 <div class="callout dl"><span class="title">Why initial weights are scaled by 1/√n</span>
-<p>A neuron adds up $n$ inputs, each multiplied by a weight: $z=\sum_{i=1}^{n}w_ix_i$. Suppose the weights are random with mean 0 and variance $\sigma_w^2$, and the inputs have variance 1. Since variances of independent terms add, $\operatorname{Var}[z]=n\,\sigma_w^2$. With $n=512$ and $\sigma_w=1$, the output is 512 times more spread out than the input, and after 20 such layers the numbers are astronomically large. To keep the scale steady from layer to layer, you need $n\sigma_w^2=1$, i.e. $\sigma_w=1/\sqrt{n}$. This is <b>Xavier/LeCun initialisation</b>. <b>He initialisation</b> uses $\sqrt{2/n}$ because ReLU zeroes out about half of its inputs (Module 05).</p></div>
+<p>A neuron adds up $n$ inputs (its <b>fan-in</b>), each multiplied by a weight: $z=\sum_{i=1}^{n}w_ix_i$. Suppose the weights are random with mean 0 and variance $\sigma_w^2$, and the inputs have variance 1. Since variances of independent terms add, $\operatorname{Var}[z]=n\,\sigma_w^2$. With $n=512$ and $\sigma_w=1$, the output is 512 times more spread out than the input, and after 20 such layers the numbers are astronomically large. To keep the scale steady from layer to layer, you need $n\sigma_w^2=1$, i.e. $\sigma_w=1/\sqrt{n}$. This is <b>Xavier/LeCun initialisation</b>. <b>He initialisation</b> uses $\sqrt{2/n}$ because ReLU zeroes out about half of its inputs (Module 05).</p></div>
 
 <script type="text/code" data-lang="python" data-label="variance through layers, with and without proper init" data-run>
 import numpy as np
@@ -123,14 +123,14 @@ for name, std in [("std=1 (naive)", 1.0), ("std=1/sqrt(n)", 1/np.sqrt(n))]:
 <li><b>Conditional</b> $P(A\mid B)$: the probability of $A$ once you know $B$ happened (late, <em>given</em> rain). Read the bar as "given". It is the joint probability rescaled to the world where $B$ is true:
 $$P(A\mid B)=\frac{P(A,B)}{P(B)}$$</li>
 <li><b>Product rule:</b> turn that around to get $P(A,B)=P(A\mid B)\,P(B)$. In the example, $0.6\times0.3=0.18$ of all days are rainy and late.</li>
-<li><b>Marginal:</b> $P(A)=\sum_b P(A,b)$. To get the overall chance the bus is late, add up "late and rainy" plus "late and dry".</li>
+<li><b>Marginal:</b> $P(A)=\sum_b P(A,b)$. To get the overall chance the bus is late, add up "late and rainy" plus "late and dry". This summing-out is called <b>marginalisation</b> (the <b>law of total probability</b>).</li>
 <li><b>Independence:</b> $P(A,B)=P(A)\,P(B)$, i.e. knowing one tells you nothing about the other. Training data is usually assumed <b>i.i.d.</b> ("independent and identically distributed": every example is a separate draw from the same source), which lets us multiply the probabilities of individual examples (Section 5).</li>
 </ul>
 <p>Applying the product rule repeatedly to a sequence gives the <b>chain rule of probability</b>:</p>
 $$P(x_1,x_2,\dots,x_T)=P(x_1)\,P(x_2\mid x_1)\,P(x_3\mid x_1,x_2)\cdots=\prod_{t=1}^{T}P(x_t\mid x_{\lt t})$$
-<p>This is <b>exactly how ChatGPT-style language models are defined</b>: the probability of a whole sentence is the product of "the probability of each word, given all the words before it."</p>
+<p>This is <b>exactly how ChatGPT-style language models are defined</b>: the probability of a whole sentence is the product of "the probability of each word, given all the words before it." Models defined this way are called <b>autoregressive</b>.</p>
 
-<p><b>Bayes' rule</b> tells you how to flip a conditional around, which is how you update a belief after seeing evidence. A doctor knows "how often does the test come back positive if you have the disease," but the patient wants "how likely is it that I have the disease, given a positive test":</p>
+<p><b>Bayes' rule</b> tells you how to flip a conditional around, which is how you update a belief after seeing evidence (<b>Bayesian inference</b>). A doctor knows "how often does the test come back positive if you have the disease," but the patient wants "how likely is it that I have the disease, given a positive test":</p>
 <div class="callout def"><span class="title">Bayes' rule</span>
 $$\underbrace{P(\theta\mid D)}_{\text{posterior: belief after the evidence}}=\frac{\overbrace{P(D\mid\theta)}^{\text{likelihood: how well }\theta\text{ explains the data}}\ \cdot\ \overbrace{P(\theta)}^{\text{prior: belief before}}}{\underbrace{P(D)}_{\text{evidence: overall chance of the data}}}$$
 <p>Here $\theta$ is whatever you're uncertain about (a diagnosis, or a model's weights) and $D$ is the data you observed.</p>
@@ -147,15 +147,15 @@ $$\underbrace{P(\theta\mid D)}_{\text{posterior: belief after the evidence}}=\fr
 
 <section id="pr-mvn">
 <h2>4. The bell curve in many dimensions</h2>
-<p>Measure the height and weight of many people and plot them. You get an oval cloud, densest in the middle and tilted because taller people tend to weigh more. The <b>multivariate Gaussian</b> describes such clouds in any number of dimensions. Its centre is the mean vector $\boldsymbol\mu$, and its shape (how wide, how tilted) is the covariance matrix $\Sigma$:</p>
+<p>Measure the height and weight of many people and plot them. You get an oval cloud, densest in the middle and tilted because taller people tend to weigh more. The <b>multivariate Gaussian</b> (or <b>multivariate normal</b> distribution) describes such clouds in any number of dimensions. Its centre is the mean vector $\boldsymbol\mu$, and its shape (how wide, how tilted) is the covariance matrix $\Sigma$:</p>
 $$\mathcal{N}(\mathbf{x};\boldsymbol\mu,\Sigma)=\frac{1}{\sqrt{(2\pi)^d\det\Sigma}}\exp\!\Big(-\tfrac12(\mathbf{x}-\boldsymbol\mu)^\top\Sigma^{-1}(\mathbf{x}-\boldsymbol\mu)\Big)$$
 <p>It's the 1-D formula with each piece upgraded, and each piece connects to Module 01:</p>
 <ul>
 <li>$(\mathbf{x}-\boldsymbol\mu)^\top\Sigma^{-1}(\mathbf{x}-\boldsymbol\mu)$ replaces $(x-\mu)^2/\sigma^2$: a "distance from the centre" that accounts for the cloud's shape (called the Mahalanobis distance). Points with equal values form ellipses.</li>
 <li>Those ellipses have their axes along the <b>eigenvectors of $\Sigma$</b>, with half-widths proportional to $\sqrt{\lambda_i}$. This is the PCA picture.</li>
-<li>$\det\Sigma$ measures the cloud's "volume". If $\Sigma=\sigma^2I$ the cloud is perfectly round.</li>
+<li>$\det\Sigma$ measures the cloud's "volume". If $\Sigma=\sigma^2I$ the cloud is perfectly round (<b>isotropic</b>).</li>
 </ul>
-<p><b>How to generate such a cloud:</b> start with round, standard noise $\boldsymbol\epsilon\sim\mathcal N(\mathbf 0,I)$ and stretch and tilt it with a matrix. If $\Sigma=LL^\top$ (for example via the Cholesky factorisation), then $\boldsymbol\mu+L\boldsymbol\epsilon$ has exactly the distribution $\mathcal N(\boldsymbol\mu,\Sigma)$. The VAE "reparameterisation trick" $\mathbf z=\boldsymbol\mu+\boldsymbol\sigma\odot\boldsymbol\epsilon$ is the same idea with a diagonal $L$. Writing the random sample as "fixed formula plus outside noise" lets gradients flow through $\boldsymbol\mu$ and $\boldsymbol\sigma$.</p>
+<p><b>How to generate such a cloud:</b> start with round, standard noise $\boldsymbol\epsilon\sim\mathcal N(\mathbf 0,I)$ (<b>standard normal</b>, or <b>white</b>, noise) and stretch and tilt it with a matrix. If $\Sigma=LL^\top$ (for example via the Cholesky factorisation), then $\boldsymbol\mu+L\boldsymbol\epsilon$ has exactly the distribution $\mathcal N(\boldsymbol\mu,\Sigma)$. The VAE "reparameterisation trick" $\mathbf z=\boldsymbol\mu+\boldsymbol\sigma\odot\boldsymbol\epsilon$ is the same idea with a diagonal $L$. Writing the random sample as "fixed formula plus outside noise" lets gradients flow through $\boldsymbol\mu$ and $\boldsymbol\sigma$.</p>
 <script type="text/code" data-lang="python" data-label="sample a correlated Gaussian by transforming white noise" data-run>
 import numpy as np
 rng = np.random.default_rng(0)
@@ -171,19 +171,19 @@ print("sample cov:\n", np.cov(x.T).round(3))
 
 <section id="pr-mle">
 <h2>5. Maximum likelihood: where loss functions come from</h2>
-<p>A detective weighs suspects by asking "which explanation makes the evidence most likely?" Training a model works the same way. Treat the model as producing a <b>probability distribution</b> for the answer, $p_\theta(y\mid\mathbf{x})$ ("how likely is answer $y$ for input $\mathbf x$, according to parameters $\theta$"). Good parameters are the ones under which the training answers look most likely. This is <b>maximum likelihood estimation</b> (MLE).</p>
-<p>Because the examples are independent, the probability of the whole dataset is a product. Products of thousands of small numbers underflow to zero, so we take the logarithm, which turns the product into a sum without changing which $\theta$ wins (log only ever goes up). Finally we flip the sign so that it becomes something to <em>minimise</em>, a loss:</p>
+<p>A detective weighs suspects by asking "which explanation makes the evidence most likely?" Training a model works the same way. Treat the model as producing a <b>probability distribution</b> for the answer, $p_\theta(y\mid\mathbf{x})$ ("how likely is answer $y$ for input $\mathbf x$, according to parameters $\theta$"). Good parameters are the ones under which the training answers look most likely. This is <b>maximum likelihood estimation</b> (MLE). Viewed as a function of $\theta$ with the data held fixed, the probability of the data is called the <b>likelihood function</b>.</p>
+<p>Because the examples are independent, the probability of the whole dataset is a product. Products of thousands of small numbers underflow to zero, so we take the logarithm (giving the <b>log-likelihood</b>), which turns the product into a sum without changing which $\theta$ wins (log only ever goes up: it is <b>monotonically increasing</b>). Finally we flip the sign so that it becomes something to <em>minimise</em>, a loss:</p>
 $$\theta^\star=\arg\max_\theta\prod_{i=1}^N p_\theta(y_i\mid\mathbf x_i)=\arg\min_\theta\ \underbrace{-\frac1N\sum_{i=1}^N\log p_\theta(y_i\mid\mathbf x_i)}_{\text{negative log-likelihood (NLL)}}$$
 <p>("$\arg\max_\theta$" means "the $\theta$ that makes this largest.") The punchline: pick what kind of distribution your model outputs, and the loss function follows automatically.</p>
 
-<h3>5.1 Bell-curve noise gives mean squared error</h3>
+<h3>5.1 Bell-curve (Gaussian) noise gives mean squared error</h3>
 <p>Assume the true answer is the model's prediction plus Gaussian noise: $y=f_\theta(\mathbf x)+\text{noise}$, noise $\sim\mathcal N(0,\sigma^2)$. Taking $-\log$ of the Gaussian formula:</p>
 $$-\log p_\theta(y\mid\mathbf x)=\frac{(y-f_\theta(\mathbf x))^2}{2\sigma^2}+\underbrace{\tfrac12\log(2\pi\sigma^2)}_{\text{doesn't depend on }\theta}\quad\Longrightarrow\quad \text{minimise }\sum_i\big(y_i-f_\theta(\mathbf x_i)\big)^2$$
-<h3>5.2 A coin flip gives binary cross-entropy</h3>
+<h3>5.2 A coin flip (Bernoulli) gives binary cross-entropy</h3>
 <p>For a yes/no answer, the model outputs $\hat p=\sigma(f_\theta(\mathbf x))$, the probability of "yes", and $P(y)=\hat p^{\,y}(1-\hat p)^{1-y}$. Then:</p>
 $$-\log P(y)=-\big[y\log\hat p+(1-y)\log(1-\hat p)\big]$$
 <p>If the answer is yes ($y=1$), the loss is $-\log\hat p$; if no, it's $-\log(1-\hat p)$.</p>
-<h3>5.3 A die roll gives (categorical) cross-entropy</h3>
+<h3>5.3 A die roll (categorical) gives cross-entropy</h3>
 <p>With probabilities $\hat{\mathbf p}=\operatorname{softmax}(\mathbf z)$ over $K$ classes and a one-hot target $\mathbf y$, everything except the true class drops out:</p>
 $$-\log\prod_k\hat p_k^{\,y_k}=-\sum_k y_k\log\hat p_k=-\log\hat p_{\text{true class}}$$
 <p>In plain words: the loss is "minus the log of the probability the model gave to the correct answer."</p>
@@ -201,7 +201,7 @@ $$-\log\prod_k\hat p_k^{\,y_k}=-\sum_k y_k\log\hat p_k=-\log\hat p_{\text{true c
 
 <section id="pr-softmax">
 <h2>6. Softmax: turning scores into probabilities</h2>
-<p>A classifier's last layer produces one raw score per class, such as $(2.0, 1.0, -0.5)$. These scores, called <b>logits</b>, can be any numbers, negative included. To turn them into probabilities, we need them positive and summing to 1. Softmax does both: exponentiate each score (making it positive while keeping the order), then divide by the total:</p>
+<p>A classifier's last layer produces one raw score per class, such as $(2.0, 1.0, -0.5)$. These scores, called <b>logits</b>, can be any numbers, negative included. To turn them into probabilities, we need them positive and summing to 1. Softmax (the <b>normalised exponential</b> function) does both: exponentiate each score (making it positive while keeping the order), then divide by the total:</p>
 $$\operatorname{softmax}(\mathbf z)_k=\frac{e^{z_k}}{\sum_j e^{z_j}}$$
 <p>A <b>temperature</b> $T$ divides the scores first: $\operatorname{softmax}(\mathbf z/T)$. Low temperature exaggerates differences (as $T\to0$ the top class gets all the probability), and high temperature flattens them towards "all equally likely". The "temperature" setting in chatbots is exactly this.</p>
 
@@ -270,7 +270,7 @@ print("loss:", round(L, 4), "| grad matches p - y:", np.allclose(grad, num, atol
 
 <section id="pr-info">
 <h2>7. Information theory: surprise, entropy and KL</h2>
-<p>"The sun rose this morning" is not news; "it snowed in the Sahara" is. Information theory measures this <b>surprise</b>: an event with probability $p$ carries surprise $-\log p$. Certain events ($p=1$) carry zero surprise, and rare events carry a lot. Averaging surprise gives three key quantities:</p>
+<p>"The sun rose this morning" is not news; "it snowed in the Sahara" is. Information theory measures this <b>surprise</b>: an event with probability $p$ carries surprise $-\log p$, formally its <b>self-information</b> (or <b>information content</b>). Certain events ($p=1$) carry zero surprise, and rare events carry a lot. Averaging surprise gives three key quantities:</p>
 <div class="callout def"><span class="title">Definitions (discrete)</span>
 $$H(p)=-\sum_x p(x)\log p(x)\qquad\text{entropy: average surprise when outcomes follow } p$$
 $$H(p,q)=-\sum_x p(x)\log q(x)\qquad\text{cross-entropy: average surprise if reality is } p \text{ but you expect } q$$
@@ -278,7 +278,7 @@ $$D_{\mathrm{KL}}(p\,\|\,q)=\sum_x p(x)\log\frac{p(x)}{q(x)}=H(p,q)-H(p)\ \ge 0\
 </div>
 <ul>
 <li>Entropy is largest when all outcomes are equally likely (maximum uncertainty) and zero when one outcome is certain. With $\log_2$ the unit is <b>bits</b>; with the natural log $\ln$, <b>nats</b>.</li>
-<li>KL divergence is never negative, is 0 only when $q$ matches $p$ exactly, and is <b>not symmetric</b>: $D_{\mathrm{KL}}(p\|q)\ne D_{\mathrm{KL}}(q\|p)$ in general, so it's not a true "distance".</li>
+<li>KL divergence (also called <b>relative entropy</b>) is never negative (<b>Gibbs' inequality</b>), is 0 only when $q$ matches $p$ exactly, and is <b>not symmetric</b>: $D_{\mathrm{KL}}(p\|q)\ne D_{\mathrm{KL}}(q\|p)$ in general, so it's not a true "distance" (not a <b>metric</b>).</li>
 <li><b>Training with cross-entropy minimises KL</b> between the data's distribution $p$ and the model's $q$, because $H(p)$ is fixed by the data and doesn't depend on the model.</li>
 <li><b>Perplexity</b>, the standard language-model score, is $e^{H(p,q)}$: "the model is as unsure as if it were choosing uniformly among this many words." Lower is better.</li>
 </ul>
@@ -314,7 +314,7 @@ print("KL(N(1,0.5²) || N(0,1)) =", kl_gauss(1, 0.5, 0, 1).round(4))
 <h2>8. Prior beliefs and regularisation (MAP)</h2>
 <p>If a friend claims a coin is unfair after 3 heads in a row, you'd stay sceptical, because you start out believing most coins are fair. Bayes' rule lets a model hold such prior beliefs about its own weights. Instead of maximising only the likelihood, maximise the posterior (<b>MAP</b>, "maximum a posteriori"). Taking logs of Bayes' rule, and dropping $P(D)$, which doesn't depend on $\theta$:</p>
 $$\theta^\star_{\text{MAP}}=\arg\max_\theta\ \underbrace{\log p(D\mid\theta)}_{\text{fit the data}}+\underbrace{\log p(\theta)}_{\text{stay plausible}}$$
-<p>A common prior belief is "weights are probably small": a bell curve centred at zero, $\theta\sim\mathcal N(0,\tau^2 I)$. Its log is $\log p(\theta)=-\frac{1}{2\tau^2}\|\theta\|^2+\text{const}$, so the objective becomes "data loss + $\lambda\|\theta\|^2$" with $\lambda=\frac{1}{2\tau^2}$. In other words, <b>L2 regularisation (weight decay) is a bell-curve prior on the weights</b>, and an L1 penalty $\lambda\sum_i|\theta_i|$ corresponds to a Laplace prior, which favours many weights being exactly zero. A larger $\lambda$ means a stronger belief that weights should be small.</p>
+<p>A common prior belief is "weights are probably small": a bell curve centred at zero, $\theta\sim\mathcal N(0,\tau^2 I)$. Its log is $\log p(\theta)=-\frac{1}{2\tau^2}\|\theta\|^2+\text{const}$, so the objective becomes "data loss + $\lambda\|\theta\|^2$" with $\lambda=\frac{1}{2\tau^2}$. In other words, <b>L2 regularisation (weight decay) is a bell-curve (Gaussian) prior on the weights</b>, and an L1 penalty $\lambda\sum_i|\theta_i|$ corresponds to a Laplace prior, which favours many weights being exactly zero. A larger $\lambda$ means a stronger belief that weights should be small. In classical statistics, these two penalties give <b>ridge</b> (L2) and <b>lasso</b> (L1) regression.</p>
 <div class="exercise" data-kind="reflect">
 <p>Using the MAP view, explain why regularisation matters more when you have <em>less</em> data.</p>
 <details><summary></summary>

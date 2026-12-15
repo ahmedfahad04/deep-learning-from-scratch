@@ -26,19 +26,19 @@
 <section id="ca-why">
 <h2>1. The big picture: walking downhill in fog</h2>
 <p>Imagine standing on a hillside in thick fog, trying to reach the lowest point in the valley. You can't see the valley, but you can feel which way the ground slopes under your feet. A sensible plan: take a small step in the steepest downhill direction, feel the slope again, and repeat.</p>
-<p>Training a neural network is exactly this. The network is a function $f(\mathbf{x};\boldsymbol\theta)$ whose behaviour depends on its parameters $\boldsymbol\theta$ ("theta": all the weights and biases, often millions of numbers). The <b>loss</b> $L(\boldsymbol\theta)$ is a single number measuring how wrong the network's predictions are: the "height" of the landscape. The <b>gradient</b> $\nabla_{\boldsymbol\theta}L$ is the slope under your feet: it points uphill. So we step the other way:</p>
+<p>Training a neural network is exactly this. The network is a function $f(\mathbf{x};\boldsymbol\theta)$ whose behaviour depends on its parameters $\boldsymbol\theta$ ("theta": all the weights and biases, often millions of numbers). The <b>loss</b> $L(\boldsymbol\theta)$ (also called the <b>cost</b> or <b>objective function</b>) is a single number measuring how wrong the network's predictions are: the "height" of the landscape. The <b>gradient</b> $\nabla_{\boldsymbol\theta}L$ is the slope under your feet: it points uphill, in the direction of <b>steepest ascent</b>. So we step the other way:</p>
 $$\boldsymbol\theta_{\text{new}} = \boldsymbol\theta_{\text{old}} - \eta\,\nabla_{\boldsymbol\theta} L(\boldsymbol\theta_{\text{old}})$$
-<p>This rule is <b>gradient descent</b>. The <b>learning rate</b> $\eta$ ("eta") is the size of each step. The rest of this module explains what the gradient is and how to compute it.</p>
+<p>This rule is <b>gradient descent</b> (also called <b>steepest descent</b>). The <b>learning rate</b> $\eta$ ("eta") is the size of each step. The rest of this module explains what the gradient is and how to compute it.</p>
 </section>
 
 <section id="ca-deriv">
 <h2>2. Derivatives: how sensitive is the output to a nudge?</h2>
 <p>Your car's speedometer shows how fast your position is changing <em>right now</em>. That instantaneous rate of change is a <b>derivative</b>. For any function $f$, the derivative at $x$ is the "output change divided by input change" for a vanishingly small nudge $h$:</p>
 $$f'(x)=\frac{df}{dx}=\lim_{h\to0}\frac{f(x+h)-f(x)}{h}$$
-<p>("$\lim_{h\to0}$" means "the value this ratio settles on as $h$ gets closer and closer to zero.") On a graph, $f'(x)$ is the slope of the line that just touches the curve at $x$, the <b>tangent line</b>.</p>
+<p>("$\lim_{h\to0}$", the <b>limit</b>, means "the value this ratio settles on as $h$ gets closer and closer to zero"; the ratio itself is the <b>difference quotient</b>.) On a graph, $f'(x)$ is the slope of the line that just touches the curve at $x$, the <b>tangent line</b>.</p>
 <p>The most useful way to read a derivative is as a <b>sensitivity</b>: if you nudge the input by a small amount $\epsilon$, the output changes by about $f'(x)$ times that amount:</p>
 $$f(x+\epsilon)\approx f(x)+f'(x)\,\epsilon$$
-<p>For example, if $f'(x)=10$, nudging $x$ by $0.01$ changes $f$ by about $0.1$. This one approximation is the foundation of all of training.</p>
+<p>In textbooks this is the <b>first-order Taylor approximation</b> (or <b>linearisation</b>) of $f$ around $x$. For example, if $f'(x)=10$, nudging $x$ by $0.01$ changes $f$ by about $0.1$. This one approximation is the foundation of all of training.</p>
 
 <div class="viz" id="tanViz">
 <div class="viz-title">Interactive: the derivative is the slope of the tangent</div>
@@ -73,7 +73,7 @@ $$f(x+\epsilon)\approx f(x)+f'(x)\,\epsilon$$
 <details class="callout"><summary><b>Derive σ′ = σ(1−σ) yourself</b> (click)</summary>
 <p>Write $\sigma(x)=(1+e^{-x})^{-1}$. By the chain rule: $\sigma'(x) = -(1+e^{-x})^{-2}\cdot(-e^{-x}) = \dfrac{e^{-x}}{(1+e^{-x})^2}$. Split that fraction into two factors: $\dfrac{1}{1+e^{-x}}\cdot\dfrac{e^{-x}}{1+e^{-x}}$. The first is $\sigma(x)$; the second equals $1-\dfrac{1}{1+e^{-x}}=1-\sigma(x)$. So $\sigma'(x)=\sigma(x)\big(1-\sigma(x)\big)$.</p></details>
 
-<p>Computers can also estimate a derivative directly from its definition by trying a tiny $h$. The most accurate simple version nudges both ways (the <b>central difference</b>):</p>
+<p>Computers can also estimate a derivative directly from its definition by trying a tiny $h$ (<b>numerical differentiation</b> by <b>finite differences</b>). The most accurate simple version nudges both ways (the <b>central difference</b>):</p>
 $$f'(x)\approx\frac{f(x+h)-f(x-h)}{2h}\qquad(h \text{ tiny, e.g. } 10^{-5})$$
 
 <script type="text/code" data-lang="python" data-label="numerical derivatives" data-run>
@@ -105,9 +105,9 @@ for h in [1e-1, 1e-3, 1e-5]:
 
 <section id="ca-chain">
 <h2>3. The chain rule: sensitivities multiply</h2>
-<p>Picture three meshing gears. If the middle gear turns 3 times for each turn of the first, and the last gear turns 2 times for each turn of the middle one, then the last gear turns $3\times2=6$ times for each turn of the first. When one quantity affects another through a middle step, the rates of change multiply. That's the <b>chain rule</b>. If $y$ depends on $u$, and $u$ depends on $x$:</p>
+<p>Picture three meshing gears. If the middle gear turns 3 times for each turn of the first, and the last gear turns 2 times for each turn of the middle one, then the last gear turns $3\times2=6$ times for each turn of the first. When one quantity affects another through a middle step, the rates of change multiply. That's the <b>chain rule</b>, the rule for differentiating a <b>composition</b> of functions $f(g(x))$, also written $(f\circ g)(x)$. If $y$ depends on $u$, and $u$ depends on $x$:</p>
 $$\frac{dy}{dx}=\frac{dy}{du}\cdot\frac{du}{dx}$$
-<p><b>Example:</b> $y=e^{-x^2/2}$. Name the inner part $u=-x^2/2$. Then $\frac{du}{dx}=-x$ and $\frac{dy}{du}=e^u$, so $\frac{dy}{dx}=e^{-x^2/2}\cdot(-x)$.</p>
+<p><b>Example:</b> $y=e^{-x^2/2}$. Name the inner part (the <b>inner function</b>) $u=-x^2/2$; $e^u$ is the <b>outer function</b>. Then $\frac{du}{dx}=-x$ and $\frac{dy}{du}=e^u$, so $\frac{dy}{dx}=e^{-x^2/2}\cdot(-x)$.</p>
 <p>Longer chains just keep multiplying. For $y=f_3(f_2(f_1(x)))$:</p>
 $$\frac{dy}{dx}=f_3'\cdot f_2'\cdot f_1'\qquad(\text{each derivative evaluated at the value flowing through it})$$
 <p>A deep network is a long chain of such steps. Backpropagation multiplies these "gear ratios" from the loss back to each weight.</p>
@@ -133,8 +133,8 @@ $$f(\mathbf{x}+\boldsymbol\epsilon)\approx f(\mathbf{x})+\nabla f(\mathbf{x})\cd
 <p>Three useful facts follow from this:</p>
 <ol>
 <li><b>Slope in any direction.</b> Moving along a unit direction $\mathbf{u}$, the slope you feel is $\nabla f\cdot\mathbf{u}=\|\nabla f\|\cos\theta$. This is called the <b>directional derivative</b>.</li>
-<li><b>The gradient points straight uphill.</b> That slope is biggest when $\mathbf{u}$ points the same way as $\nabla f$ ($\cos\theta=1$), and the steepness there is $\|\nabla f\|$. So $-\nabla f$ is the steepest way down.</li>
-<li><b>The gradient is perpendicular to contour lines.</b> On a hiking map, walking along a contour line keeps your height constant, so the slope along it is 0, and that only happens at a right angle to $\nabla f$.</li>
+<li><b>The gradient points straight uphill.</b> That slope is biggest when $\mathbf{u}$ points the same way as $\nabla f$ ($\cos\theta=1$), and the steepness there is $\|\nabla f\|$. So $-\nabla f$ is the steepest way down, the direction of <b>steepest descent</b>.</li>
+<li><b>The gradient is perpendicular to contour lines</b> (formally, <b>level sets</b> $\{\mathbf x: f(\mathbf x)=c\}$). On a hiking map, walking along a contour line keeps your height constant, so the slope along it is 0, and that only happens at a right angle to $\nabla f$.</li>
 </ol>
 <p><b>Example:</b> $f(x,y)=x^2y+3y$. To get $\frac{\partial f}{\partial x}$, treat $y$ as a fixed number: $2xy$. To get $\frac{\partial f}{\partial y}$, treat $x$ as fixed: $x^2+3$.</p>
 
@@ -167,18 +167,18 @@ $$f(\mathbf{x}+\boldsymbol\epsilon)\approx f(\mathbf{x})+\nabla f(\mathbf{x})\cd
 <h2>5. Gradient descent, and why the step size matters</h2>
 <p>Plug the step $\boldsymbol\epsilon=-\eta\nabla f$ into the nudge approximation:</p>
 $$f(\mathbf{x}-\eta\nabla f)\approx f(\mathbf{x})-\eta\,\nabla f\cdot\nabla f = f(\mathbf{x})-\eta\,\|\nabla f\|^2$$
-<p>Since $\|\nabla f\|^2$ is never negative, a small enough step always lowers the loss. But the approximation only holds <b>nearby</b>. Take too big a stride in the fog and you can overshoot the valley floor and end up higher on the opposite slope.</p>
+<p>Since $\|\nabla f\|^2$ is never negative, a small enough step always lowers the loss (we call $-\nabla f$ a <b>descent direction</b>). But the approximation only holds <b>nearby</b>. Take too big a stride in the fog and you can overshoot the valley floor and end up higher on the opposite slope.</p>
 <h3>5.1 Exactly how big is too big?</h3>
 <p>Take the simplest valley, $f(x)=\frac{\lambda}{2}x^2$, where $\lambda$ measures how sharply it curves. Its slope is $f'(x)=\lambda x$, so one step does</p>
 $$x_{\text{new}}=x-\eta\lambda x=(1-\eta\lambda)\,x\qquad\Longrightarrow\qquad x_k=(1-\eta\lambda)^k\,x_0 \text{ after } k \text{ steps.}$$
 <p>Everything depends on the factor $(1-\eta\lambda)$:</p>
 <ul>
-<li>$0\lt\eta\lt 1/\lambda$: the factor is between 0 and 1, so you slide smoothly to the bottom.</li>
-<li>$1/\lambda\lt\eta\lt 2/\lambda$: the factor is between −1 and 0, so you hop from side to side but still settle down.</li>
+<li>$0\lt\eta\lt 1/\lambda$: the factor is between 0 and 1, so you slide smoothly to the bottom (<b>monotone convergence</b>).</li>
+<li>$1/\lambda\lt\eta\lt 2/\lambda$: the factor is between −1 and 0, so you hop from side to side but still settle down (<b>oscillating convergence</b>).</li>
 <li>$\eta\gt 2/\lambda$: the factor is below −1, so each hop is bigger than the last and training <b>diverges</b>.</li>
 </ul>
 <div class="callout dl"><span class="title">Connecting to eigenvalues (Module 01)</span>
-<p>A real loss near its minimum looks like $\frac12\mathbf{x}^\top H\mathbf{x}$, where the eigenvalues of $H$ are the curvatures in different directions. The same analysis applies along each eigen-direction. To stay stable you need $\eta\lt2/\lambda_{\max}$ (the sharpest direction), but then progress along the flattest direction crawls. That is the zig-zag in the valley above, and it's why we use momentum, Adam and normalisation layers (Module 05).</p></div>
+<p>A real loss near its minimum looks like $\frac12\mathbf{x}^\top H\mathbf{x}$, where the eigenvalues of $H$ are the curvatures in different directions. The same analysis applies along each eigen-direction. To stay stable you need $\eta\lt2/\lambda_{\max}$ (the sharpest direction), but then progress along the flattest direction crawls. Such a problem is called <b>ill-conditioned</b>. That is the zig-zag in the valley above, and it's why we use momentum, Adam and normalisation layers (Module 05).</p></div>
 
 <script type="text/code" data-lang="python" data-label="gradient descent on a valley" data-run>
 import numpy as np
@@ -205,7 +205,7 @@ for lr in [0.05, 0.15, 0.19, 0.21]:
 <h2>6. When the output is a list too: the Jacobian</h2>
 <p>A network layer takes a list of numbers and returns another list: $\mathbf{y}=f(\mathbf{x})$, with $\mathbf{x}\in\mathbb{R}^n$ and $\mathbf{y}\in\mathbb{R}^m$. Now there's a sensitivity for <em>every</em> output with respect to <em>every</em> input. Arrange them in a table, one row per output and one column per input, and you get the <b>Jacobian</b>:</p>
 $$J=\frac{\partial\mathbf{y}}{\partial\mathbf{x}}=\begin{bmatrix}\frac{\partial y_1}{\partial x_1}&\cdots&\frac{\partial y_1}{\partial x_n}\\\vdots&\ddots&\vdots\\\frac{\partial y_m}{\partial x_1}&\cdots&\frac{\partial y_m}{\partial x_n}\end{bmatrix}\in\mathbb{R}^{m\times n},\qquad \mathbf{y}(\mathbf{x}+\boldsymbol\epsilon)\approx\mathbf{y}(\mathbf{x})+J\boldsymbol\epsilon$$
-<p>The second formula says that, zoomed in close enough, <em>any</em> smooth function behaves like a matrix (a linear transformation, Module 01). Two cases you'll meet constantly:</p>
+<p>The second formula says that, zoomed in close enough, <em>any</em> smooth function behaves like a matrix (a linear transformation, Module 01): the Jacobian is the multivariable <b>derivative</b>, the function's <b>best linear approximation</b> at that point. Two cases you'll meet constantly:</p>
 <ul>
 <li>A linear layer $\mathbf{y}=W\mathbf{x}$ has Jacobian $J=W$. A linear map is its own best linear approximation.</li>
 <li>An activation applied to each entry separately, $y_i=\sigma(x_i)$, has a diagonal Jacobian $J=\operatorname{diag}\big(\sigma'(x_1),\dots,\sigma'(x_n)\big)$, because output $i$ depends only on input $i$.</li>
@@ -214,7 +214,7 @@ $$J=\frac{\partial\mathbf{y}}{\partial\mathbf{x}}=\begin{bmatrix}\frac{\partial 
 <p>If $\mathbf{x}\to\mathbf{y}\to\mathbf{z}$, the gear ratios become matrices and they multiply in the same way:</p>
 $$\frac{\partial\mathbf{z}}{\partial\mathbf{x}}=\frac{\partial\mathbf{z}}{\partial\mathbf{y}}\;\frac{\partial\mathbf{y}}{\partial\mathbf{x}}$$
 <h3>6.2 What backpropagation actually computes</h3>
-<p>The loss $L$ is one number, so its sensitivity to $\mathbf{y}$ is just a list, $\bar{\mathbf{y}}=\partial L/\partial\mathbf{y}$ (read the bar as "the gradient arriving from later layers"). Passing it back through $\mathbf{y}=f(\mathbf{x})$ is a single transposed-matrix product:</p>
+<p>The loss $L$ is one number, so its sensitivity to $\mathbf{y}$ is just a list, $\bar{\mathbf{y}}=\partial L/\partial\mathbf{y}$ (read the bar as "the gradient arriving from later layers"; formally the <b>upstream gradient</b> or <b>adjoint</b>). Passing it back through $\mathbf{y}=f(\mathbf{x})$ is a single transposed-matrix product:</p>
 $$\bar{\mathbf{x}}=J^\top\bar{\mathbf{y}}\qquad\text{(same size as }\mathbf{x}\text{)}$$
 <p>This is called a <b>vector–Jacobian product</b>. Frameworks never build the full Jacobian table; each operation has a shortcut for computing $J^\top\bar{\mathbf{y}}$ directly. That's why the backward pass costs about the same as the forward pass. The technique is called <b>reverse-mode automatic differentiation</b>.</p>
 </section>
@@ -275,7 +275,7 @@ print("dX matches:", np.allclose(dX, num_grad(lambda: loss(W, b, X), X)))
 <p>Any calculation can be drawn as a flowchart of tiny steps (add, multiply, square…), called a <b>computational graph</b>. Backpropagation works through it twice:</p>
 <ol>
 <li><b>Forward pass:</b> compute every intermediate value, from the inputs to the loss, and remember them.</li>
-<li><b>Backward pass:</b> start at the end with $\partial L/\partial L=1$ and walk back through the flowchart. At each step, multiply the gradient arriving from later steps by that step's own local derivative, and pass the result to its inputs. If a value was used in several places, <b>add up</b> the gradients coming back from each use.</li>
+<li><b>Backward pass:</b> start at the end with $\partial L/\partial L=1$ and walk back through the flowchart. At each step, multiply the gradient arriving from later steps by that step's own local derivative (its <b>local gradient</b>), and pass the result to its inputs. If a value was used in several places, <b>add up</b> the gradients coming back from each use.</li>
 </ol>
 
 <figure>
@@ -310,7 +310,7 @@ print("dX matches:", np.allclose(dX, num_grad(lambda: loss(W, b, X), X)))
 </ul>
 <p>Reading the result: $\frac{\partial L}{\partial w}=8$ means "raising $w$ a little raises the loss about 8 times as much," so gradient descent will lower $w$.</p></div>
 <div class="callout intuition"><span class="title">Patterns worth memorising</span>
-<p><b>Add</b> copies the gradient to every input. <b>Multiply</b> swaps: each input gets the gradient times the <em>other</em> input. <b>Max/ReLU</b> routes: only the winning (or active) input gets the gradient. A value <b>used twice</b> receives the <em>sum</em> of both gradients.</p></div>
+<p><b>Add</b> copies the gradient to every input. <b>Multiply</b> swaps: each input gets the gradient times the <em>other</em> input. <b>Max/ReLU</b> routes: only the winning (or active) input gets the gradient. A value <b>used twice</b> receives the <em>sum</em> of both gradients (the <b>multivariable chain rule</b>: contributions along every path add up).</p></div>
 
 <div class="exercise" data-kind="math">
 <p>A sigmoid neuron with cross-entropy loss: $z=wx+b$, $a=\sigma(z)$, $L=-\ln a$ (the target is 1). With $x=1,\ w=2,\ b=-1$, compute $\partial L/\partial z$ and $\partial L/\partial w$. Then show that in general $\partial L/\partial z = a-1$.</p>
@@ -323,7 +323,7 @@ print("dX matches:", np.allclose(dX, num_grad(lambda: loss(W, b, X), X)))
 
 <section id="ca-autograd">
 <h2>9. Build your own autograd engine (about 60 lines)</h2>
-<p>PyTorch's <code>loss.backward()</code> is the algorithm from Section 8, automated. Building a tiny version yourself takes away the mystery for good. Each <code>Value</code> object stores four things: its number, its gradient, which values it was made from, and a small function that knows that step's local derivative and passes the gradient back to its parents. <code>backward()</code> lines all the steps up in order and runs those functions from the end to the start.</p>
+<p>PyTorch's <code>loss.backward()</code> is the algorithm from Section 8, automated. Building a tiny version yourself takes away the mystery for good. Each <code>Value</code> object stores four things: its number, its gradient, which values it was made from, and a small function that knows that step's local derivative and passes the gradient back to its parents. <code>backward()</code> lines all the steps up in order (a <b>topological sort</b> of the graph) and runs those functions from the end to the start.</p>
 
 <script type="text/code" data-lang="python" data-label="tiny scalar autograd engine" data-run>
 import math
@@ -459,9 +459,9 @@ $$g_{\text{numeric}}=\frac{L(\theta_i+h)-L(\theta_i-h)}{2h},\qquad \text{relativ
 
 <section id="ca-second">
 <h2>11. Curvature: the Hessian and convexity</h2>
-<p>The gradient tells you the slope. To know whether you're in a bowl, on a ridge or on a saddle, you need the <b>curvature</b>: how the slope itself changes. For many inputs, the curvatures form the <b>Hessian</b> matrix of second derivatives, $H_{ij}=\dfrac{\partial^2 f}{\partial x_i\,\partial x_j}$ ("how the slope in direction $i$ changes as you move in direction $j$"). It's symmetric and gives a better, curved approximation of $f$ near a point:</p>
+<p>The gradient tells you the slope. To know whether you're in a bowl, on a ridge or on a saddle, you need the <b>curvature</b>: how the slope itself changes, measured by <b>second derivatives</b>. For many inputs, the curvatures form the <b>Hessian</b> matrix of second derivatives, $H_{ij}=\dfrac{\partial^2 f}{\partial x_i\,\partial x_j}$ ("how the slope in direction $i$ changes as you move in direction $j$"). It's symmetric and gives a better, curved approximation of $f$ near a point (the <b>second-order Taylor expansion</b>):</p>
 $$f(\mathbf{x}+\boldsymbol\epsilon)\approx f(\mathbf{x})+\nabla f\cdot\boldsymbol\epsilon+\tfrac12\,\boldsymbol\epsilon^\top H\boldsymbol\epsilon$$
-<p>At a flat spot ($\nabla f=0$), the eigenvalues of $H$ (Module 01, §10.5) tell you what kind of spot it is: all positive means a minimum (bowl); all negative means a maximum (hilltop); mixed signs mean a saddle.</p>
+<p>At a flat spot ($\nabla f=0$, a <b>stationary</b> or <b>critical point</b>), the eigenvalues of $H$ (Module 01, §10.5) tell you what kind of spot it is: all positive means a minimum (bowl); all negative means a maximum (hilltop); mixed signs mean a saddle.</p>
 <p>A function is <b>convex</b> when it is bowl-shaped everywhere. Precisely, the straight line between any two points on its graph never dips below the graph:</p>
 $$f\big(t\mathbf{a}+(1-t)\mathbf{b}\big)\le t\,f(\mathbf{a})+(1-t)\,f(\mathbf{b})\quad\text{for all } 0\le t\le1,$$
 <p>which, for smooth functions, is the same as "all Hessian eigenvalues are $\ge0$ everywhere." Convex functions have no misleading dips, so every local minimum is the global one. The losses for linear and logistic regression are convex. Neural network losses are <em>not</em>, yet gradient descent still works remarkably well on them. Why exactly is still an active research question.</p>

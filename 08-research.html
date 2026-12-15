@@ -142,7 +142,7 @@ print("perfect:", dice_loss(perfect, g).round(4), "| wrong:", dice_loss(wrong, g
 <tr><td><b>In the net</b> (predicted positive)</td><td>true positive, $TP$</td><td>false positive, $FP$ (a false alarm)</td></tr>
 <tr><td><b>Not in the net</b> (predicted negative)</td><td>false negative, $FN$ (a miss)</td><td>true negative, $TN$</td></tr>
 </table>
-<p><b>Precision</b> asks "of what I caught, how much was salmon?" <b>Recall</b> asks "of all the salmon in the river, how much did I catch?" A huge net catches every salmon (high recall) but also a lot of other fish (low precision). The <b>F1 score</b> is their harmonic mean, which is high only when <em>both</em> are high:</p>
+<p><b>Precision</b> (also <b>positive predictive value</b>) asks "of what I caught, how much was salmon?" <b>Recall</b> (also <b>sensitivity</b> or <b>true positive rate</b>) asks "of all the salmon in the river, how much did I catch?" A huge net catches every salmon (high recall) but also a lot of other fish (low precision). The <b>F1 score</b> is their harmonic mean, which is high only when <em>both</em> are high:</p>
 $$\text{Precision}=\frac{TP}{TP+FP}\qquad\text{Recall}=\frac{TP}{TP+FN}\qquad F_1=\frac{2PR}{P+R}\qquad\text{Accuracy}=\frac{TP+TN}{TP+TN+FP+FN}$$
 <ul>
 <li><b>Accuracy</b> misleads with imbalance (Module 03's Bayes example). Report per-class metrics, macro-F1 and a confusion matrix.</li>
