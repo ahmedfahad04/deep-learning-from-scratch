@@ -28,6 +28,9 @@
   --violet-soft: #efe8fc;
   --info: #2f5bd3;
   --info-soft: #e8eefc;
+  --output-bg: #eaf5ee;      /* code output: soft mint, distinct from the editor */
+  --output-text: #173a28;
+  --output-label: #2f7a52;
   --code-bg: #f5f5f1;
   --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
   --texture: none;
@@ -53,6 +56,7 @@
     --border: #2d3239; --accent: #ff8c73; --accent-soft: #3a211c; --link: #8fb4ff;
     --green: #5cc995; --green-soft: #15302a; --amber: #f0b45a; --amber-soft: #352a15; --red: #ff8a80; --red-soft: #3a1c1a;
     --violet: #b99bff; --violet-soft: #2a2140; --info: #7ea2ff; --info-soft: #1e2a47; --code-bg: #1e2126; --shadow: none;
+    --output-bg: #14261d; --output-text: #d2eedd; --output-label: #6fcf9b;
     --viz-grid: #2b3037; --viz-axis: #5d646e; --viz-a: #7ea2ff; --viz-b: #ff8a6e; --viz-c: #5cc995; --viz-d: #c39bff;
     color-scheme: dark;
   }
@@ -62,6 +66,7 @@
   --border: #2d3239; --accent: #ff8c73; --accent-soft: #3a211c; --link: #8fb4ff;
   --green: #5cc995; --green-soft: #15302a; --amber: #f0b45a; --amber-soft: #352a15; --red: #ff8a80; --red-soft: #3a1c1a;
   --violet: #b99bff; --violet-soft: #2a2140; --info: #7ea2ff; --info-soft: #1e2a47; --code-bg: #1e2126; --shadow: none;
+  --output-bg: #14261d; --output-text: #d2eedd; --output-label: #6fcf9b;
   --viz-grid: #2b3037; --viz-axis: #5d646e; --viz-a: #7ea2ff; --viz-b: #ff8a6e; --viz-c: #5cc995; --viz-d: #c39bff;
   color-scheme: dark;
 }
@@ -71,6 +76,7 @@
   --border: #ddd0b2; --accent: #9c3f1d; --accent-soft: #f1dfcb; --link: #2c5a8c;
   --green: #3d6b35; --green-soft: #e3e8cf; --amber: #8a5300; --amber-soft: #f3e2bf; --red: #a0321f; --red-soft: #f2d9cc;
   --violet: #6c4a8f; --violet-soft: #e8ddd9; --info: #2c5a8c; --info-soft: #e3e3d8; --code-bg: #efe5cd;
+  --output-bg: #e4ead2; --output-text: #2c3a1f; --output-label: #55703a;
   --shadow: 0 1px 2px rgba(90,60,20,.06), 0 4px 16px rgba(90,60,20,.05);
   --texture: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.1  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   --viz-grid: #e3d6b9; --viz-axis: #a8987a; --viz-a: #2c5a8c; --viz-b: #b8492c; --viz-c: #4b7a3a; --viz-d: #7d4f9e;
@@ -208,8 +214,10 @@ details.callout[open] > summary { margin-bottom: 10px; }
 .code .bar button.run { background: var(--green); color: #fff; border-color: var(--green); }
 .code pre code { display: block; padding: 14px 16px; overflow-x: auto; background: transparent; font-size: 14px; line-height: 1.55; outline: none; }
 .code pre code.hljs { background: transparent; }
-.code .output { border-top: 1px dashed var(--border); padding: 10px 16px; font-family: var(--mono); font-size: 13px; white-space: pre-wrap; color: var(--text); background: var(--surface); max-height: 360px; overflow: auto; }
-.code .output.err { color: var(--red); }
+.code .output { border-top: 1px solid color-mix(in srgb, var(--output-label) 30%, transparent); padding: 10px 16px 12px; font-family: var(--mono); font-size: 13.5px; font-weight: 500; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--output-text); background: var(--output-bg); max-height: 360px; overflow: auto; }
+.code .output::before { content: "Output"; display: block; margin-bottom: 4px; font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--output-label); }
+.code .output.err { color: var(--red); background: var(--red-soft); }
+.code .output.err::before { content: "Error"; color: var(--red); }
 .code .output:empty { display: none; }
 
 /* ---------- exercises ---------- */
@@ -308,4 +316,32 @@ figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
 .hljs-meta, .hljs-params { color: var(--text); }
 .hljs-operator { color: var(--red); }
 @media (max-width: 960px) { body { font-size: 17px; } }
+
+/* ---------- small screens: keep everything inside the viewport ---------- */
+html, body { overflow-x: clip; }
+.content { overflow-wrap: break-word; }
+.content img, .content svg, .content canvas, figure { max-width: 100%; }
+figure svg { height: auto; }
+.katex { max-width: 100%; }
+@media (max-width: 720px) {
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.35rem; margin-top: 52px; }
+  h3 { font-size: 1.15rem; margin-top: 30px; }
+  .lead { font-size: 1.07rem; }
+  .callout { padding: 14px 15px 12px; border-radius: 12px; margin: 20px 0; }
+  table { font-size: 14px; }
+  th, td { padding: 6px 8px; }
+  .code pre code { font-size: 13px; padding: 12px; }
+  .code .output { font-size: 12.5px; padding: 8px 12px 10px; }
+  .code .bar { flex-wrap: wrap; }
+  .pager { flex-direction: column; }
+  .pager a.next { text-align: left; }
+  .viz { padding: 10px; }
+  .viz .row > .canvas-wrap, .viz .row > .panel { flex-basis: 100%; }
+  .exercise { padding: 14px 14px; }
+  .controls { gap: 8px 12px; }
+  .viz input[type="range"] { width: 110px; }
+  .katex-display { font-size: .92em; }
+  ul, ol { padding-left: 20px; }
+}
 @media (max-width: 520px) { .topbar .brand .txt { display: none; } .topbar { gap: 6px; } }

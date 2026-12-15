@@ -22,13 +22,14 @@
 
 <p class="kicker">Module 06 · Practice</p>
 <h1>PyTorch for real work</h1>
-<p class="lead">You've built tensors, autograd and training loops by hand. PyTorch is the same ideas, made fast (GPU), convenient (layers, optimisers, data loaders) and robust. This module maps each piece to what you already built, then gives you a training template you can reuse for any research project.</p>
+<p class="lead">You've built arrays, automatic gradients and training loops by hand. PyTorch is those same ideas, made fast (it runs on graphics cards, GPUs), convenient (ready-made layers, optimisers and data loaders) and battle-tested. Think of it as swapping your hand-built go-kart for a production car with the same steering wheel and pedals. This module maps each PyTorch piece to the version you already built, then gives you a training template you can reuse in any research project.</p>
 
 <div class="callout warn"><span class="title">Running this code</span>
 <p>PyTorch can't run inside this web page. Use <a href="https://colab.research.google.com">Google Colab</a> (free GPU: Runtime → Change runtime type → GPU) or a local install: <code>pip install torch torchvision</code> (see <a href="https://pytorch.org/get-started/locally/">pytorch.org</a> for the right CUDA build). Copy each block with the <b>copy</b> button.</p></div>
 
 <section id="pt-tensors">
 <h2>1. Tensors: NumPy arrays that live on GPUs and track gradients</h2>
+<p>A PyTorch <b>tensor</b> is almost exactly a NumPy array (Module 01 §13): a block of numbers with a shape. It adds two abilities: it can live on a GPU, which does thousands of multiplications in parallel, and it can remember how it was computed so that gradients can flow back through it. Most NumPy habits carry over directly.</p>
 <script type="text/code" data-lang="python" data-label="tensor basics">
 import torch
 import numpy as np
@@ -63,7 +64,7 @@ print(torch.cat([img, img], dim=0).shape, torch.stack([img, img]).shape)
 
 <section id="pt-autograd">
 <h2>2. Autograd: your Value class, industrial strength</h2>
-<p>Set <code>requires_grad=True</code> and PyTorch records every operation in a graph. <code>.backward()</code> runs reverse-mode autodiff (Module 02 §9) and stores results in <code>.grad</code>.</p>
+<p>Remember the <code>Value</code> class from Module 02 §9, which recorded each operation so it could later run backwards? PyTorch does exactly that for whole tensors. Mark a tensor with <code>requires_grad=True</code> and every operation on it is recorded in a graph. Calling <code>.backward()</code> on the final loss walks the graph in reverse (reverse-mode autodiff) and stores each gradient in that tensor's <code>.grad</code>.</p>
 <script type="text/code" data-lang="python" data-label="the hand-worked example from Module 02, in PyTorch">
 import torch
 w = torch.tensor(3.0, requires_grad=True)
@@ -109,7 +110,7 @@ print(torch.allclose(z.grad, F.softmax(z, -1).detach() - F.one_hot(y, 5)))
 
 <section id="pt-module">
 <h2>3. nn.Module: organising parameters and layers</h2>
-<p>A <code>Module</code> holds <code>Parameter</code>s (tensors with <code>requires_grad=True</code> that get registered automatically) and sub-modules, and defines <code>forward</code>. Here is the Module 04 MLP:</p>
+<p>A real network has dozens of weight tensors. <code>nn.Module</code> is a container that keeps track of them for you, like a toolbox where each tool is registered as you put it in. A module holds <code>Parameter</code>s (tensors that should be learned; they are registered automatically and have <code>requires_grad=True</code>) and smaller sub-modules, and defines a <code>forward</code> method describing the computation. Here is the Module 04 MLP:</p>
 <script type="text/code" data-lang="python" data-label="the Module 04 MLP in PyTorch (two styles)">
 import torch
 from torch import nn
@@ -190,7 +191,7 @@ sched.step()             # update learning rate
 
 <section id="pt-data">
 <h2>5. Data: Dataset and DataLoader</h2>
-<p>A <code>Dataset</code> answers two questions: <em>how many items?</em> and <em>give me item i</em>. A <code>DataLoader</code> handles batching, shuffling and parallel loading.</p>
+<p>Think of a library. A <code>Dataset</code> is the catalogue: it answers two questions, <em>how many items are there?</em> (<code>__len__</code>) and <em>give me item number i</em> (<code>__getitem__</code>). A <code>DataLoader</code> is the librarian who fetches items in shuffled batches, using several helpers (worker processes) in parallel so the GPU never sits waiting.</p>
 <script type="text/code" data-lang="python" data-label="custom dataset template (e.g. image files + CSV labels)">
 import torch
 from torch.utils.data import Dataset, DataLoader, random_split
@@ -377,6 +378,13 @@ print(torch.autograd.gradcheck(MySquare.apply, (x,)))   # True -> backward is co
 
 <section id="pt-speed">
 <h2>9. Speed and scale: mixed precision, accumulation, compile</h2>
+<p>Three tricks that make training faster or let it fit in memory:</p>
+<ul>
+<li><b>Mixed precision:</b> store and compute most numbers with 16 bits instead of 32. It's like rounding prices to the nearest cent instead of a tenth of a cent: slightly less precise, but about twice as fast and half the memory. <code>bfloat16</code> keeps float32's range and is the safest choice on modern GPUs.</li>
+<li><b>Gradient accumulation:</b> if a batch of 256 doesn't fit in memory, process 4 batches of 64, add up their gradients, and only then take one optimiser step. Because the loss is an average, dividing each mini-loss by 4 gives exactly the same gradient as one batch of 256:
+$$\nabla\Big(\frac{1}{256}\sum_{i=1}^{256}\ell_i\Big)=\sum_{k=1}^{4}\frac14\,\nabla\Big(\frac{1}{64}\sum_{i\in\text{batch }k}\ell_i\Big)$$</li>
+<li><b><code>torch.compile</code>:</b> lets PyTorch analyse your model and fuse operations into faster GPU code. It's a one-line change that often gives a 1.3–2× speed-up.</li>
+</ul>
 <script type="text/code" data-lang="python" data-label="mixed precision + gradient accumulation">
 scaler = torch.amp.GradScaler("cuda")            # only needed for float16; bfloat16 usually doesn't need it
 accum = 4                                        # effective batch = 4 x loader batch

@@ -19,186 +19,214 @@
 <div class="layout">
 <aside class="sidebar"></aside>
 <main><div class="content">
-
 <p class="kicker">Module 01 · Foundations</p>
 <h1>Linear algebra for deep learning</h1>
-<p class="lead">Neural networks mostly multiply matrices and add vectors. This module builds the geometry behind that: vectors, matrices as transformations, determinants, eigenvectors, SVD and PCA. It ends with the tensor and shape skills you need for code. Each idea comes with a picture, the math, NumPy code and an exercise.</p>
+<p class="lead">Under the hood, a neural network does two simple things over and over: it multiplies tables of numbers together, and it adds lists of numbers together. Linear algebra is the language for those two operations. This module teaches it from zero. Each idea starts from something you already know from daily life, then shows the picture, then the formula, then the code.</p>
 
 <div class="callout">
 <span class="title">How to use this module</span>
 <ul>
-<li><b>Go in order.</b> Each section uses the ones before it. Eigenvectors make sense once matrices feel like transformations, and that starts with vectors as arrows.</li>
-<li><b>Play with every interactive figure</b> until you can predict what will happen before you drag.</li>
-<li><b>Run the code.</b> Blocks marked <span class="pill">▶ Run</span> run real Python + NumPy in your browser (first run downloads ~10 MB). You can edit them; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs.</li>
-<li><b>Do the exercise before opening the answer.</b> Writing an answer on paper first is how you find out what you actually know.</li>
+<li><b>Go in order.</b> Each section uses the one before it. Eigenvectors, for example, only make sense once you can picture a matrix as a way of stretching space.</li>
+<li><b>Play with every interactive figure.</b> Keep dragging until you can guess what will happen before you let go.</li>
+<li><b>Run the code.</b> Blocks marked <span class="pill">▶ Run</span> run real Python in your browser. The first run downloads about 10 MB. You can edit any block; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs it.</li>
+<li><b>Try each exercise before opening the answer.</b> Writing an answer on paper first is the fastest way to find out what you actually understood.</li>
 </ul>
 </div>
 
 <!-- ======================================================= -->
 <section id="la-notation">
-<h2>0. Notation you will meet in papers</h2>
-<p>Most of the fear of math in papers comes from notation, not ideas. The table below covers almost everything in this module. Come back to it whenever a symbol looks unfamiliar.</p>
+<h2>0. Reading the symbols</h2>
+<p>Research papers look intimidating mostly because of their symbols, not because the ideas are hard. Every symbol below is shorthand for something simple. You don't need to memorise the table now. Come back to it whenever a symbol looks unfamiliar.</p>
 <table>
-<tr><th>Symbol</th><th>Read as</th><th>Meaning</th><th>NumPy</th></tr>
-<tr><td>$a,\ \lambda,\ \alpha$</td><td>scalar</td><td>a single number (lowercase, italic)</td><td><code>3.0</code></td></tr>
-<tr><td>$\mathbf{x},\ \boldsymbol{v}$</td><td>vector</td><td>an ordered list of numbers (bold lowercase); column by default</td><td><code>np.array([1,2])</code></td></tr>
-<tr><td>$x_i$</td><td>x sub i</td><td>the $i$-th entry of $\mathbf{x}$</td><td><code>x[i]</code></td></tr>
-<tr><td>$\mathbf{A},\ W$</td><td>matrix</td><td>a 2-D grid of numbers (bold or plain capital)</td><td><code>A</code> with <code>A.ndim == 2</code></td></tr>
-<tr><td>$A_{ij}$</td><td>A i j</td><td>row $i$, column $j$</td><td><code>A[i, j]</code></td></tr>
-<tr><td>$\mathbb{R}^n$</td><td>R n</td><td>the set of all real vectors with $n$ entries</td><td><code>x.shape == (n,)</code></td></tr>
-<tr><td>$\mathbb{R}^{m\times n}$</td><td>R m by n</td><td>real matrices with $m$ rows, $n$ columns</td><td><code>A.shape == (m, n)</code></td></tr>
-<tr><td>$A^\top$</td><td>A transpose</td><td>swap rows and columns</td><td><code>A.T</code></td></tr>
-<tr><td>$\mathbf{x}^\top\mathbf{y}$, $\langle \mathbf{x},\mathbf{y}\rangle$</td><td>dot / inner product</td><td>$\sum_i x_i y_i$</td><td><code>x @ y</code></td></tr>
-<tr><td>$\|\mathbf{x}\|_2$</td><td>norm of x</td><td>length of a vector</td><td><code>np.linalg.norm(x)</code></td></tr>
-<tr><td>$A\mathbf{x},\ AB$</td><td>matrix product</td><td>apply transformation / compose</td><td><code>A @ x</code>, <code>A @ B</code></td></tr>
-<tr><td>$A\odot B$</td><td>Hadamard product</td><td>element-wise multiply</td><td><code>A * B</code></td></tr>
-<tr><td>$I$, $I_n$</td><td>identity</td><td>the "do nothing" matrix</td><td><code>np.eye(n)</code></td></tr>
-<tr><td>$A^{-1}$</td><td>A inverse</td><td>undoes $A$</td><td><code>np.linalg.inv(A)</code></td></tr>
-<tr><td>$\det(A)$, $|A|$</td><td>determinant</td><td>volume scaling factor</td><td><code>np.linalg.det(A)</code></td></tr>
-<tr><td>$\operatorname{tr}(A)$</td><td>trace</td><td>sum of diagonal entries</td><td><code>np.trace(A)</code></td></tr>
-<tr><td>$\operatorname{diag}(\mathbf{d})$</td><td>diag</td><td>diagonal matrix with $\mathbf{d}$ on the diagonal</td><td><code>np.diag(d)</code></td></tr>
-<tr><td>$\mathbf{x}\in\mathbb{R}^n$</td><td>x in R n</td><td>"x is an n-dimensional real vector", a <em>shape declaration</em></td><td>—</td></tr>
+<tr><th>Symbol</th><th>Say it as</th><th>What it means</th><th>In Python (NumPy)</th></tr>
+<tr><td>$a,\ \lambda,\ \alpha$</td><td>a scalar</td><td>one ordinary number (written lowercase, italic)</td><td><code>3.0</code></td></tr>
+<tr><td>$\mathbf{x},\ \boldsymbol{v}$</td><td>a vector</td><td>a list of numbers in a fixed order (written in bold)</td><td><code>np.array([1, 2])</code></td></tr>
+<tr><td>$x_i$</td><td>"x sub i"</td><td>the $i$-th number in the list $\mathbf{x}$</td><td><code>x[i]</code></td></tr>
+<tr><td>$A,\ W$</td><td>a matrix</td><td>a table (grid) of numbers, written as a capital letter</td><td>a 2-D array</td></tr>
+<tr><td>$A_{ij}$</td><td>"A i j"</td><td>the number in row $i$, column $j$</td><td><code>A[i, j]</code></td></tr>
+<tr><td>$\mathbb{R}^n$</td><td>"R n"</td><td>all possible lists of $n$ real numbers</td><td><code>x.shape == (n,)</code></td></tr>
+<tr><td>$\mathbb{R}^{m\times n}$</td><td>"R m by n"</td><td>all tables with $m$ rows and $n$ columns</td><td><code>A.shape == (m, n)</code></td></tr>
+<tr><td>$\mathbf{x}\in\mathbb{R}^n$</td><td>"x is in R n"</td><td>"$\mathbf{x}$ is a list of $n$ numbers": a statement about its <em>size</em></td><td>—</td></tr>
+<tr><td>$A^\top$</td><td>"A transpose"</td><td>the table flipped so rows become columns</td><td><code>A.T</code></td></tr>
+<tr><td>$\mathbf{x}\cdot\mathbf{y} = \mathbf{x}^\top\mathbf{y}$</td><td>"dot product"</td><td>multiply matching entries, then add up: $\sum_i x_i y_i$</td><td><code>x @ y</code></td></tr>
+<tr><td>$\sum_{i=1}^{n} x_i$</td><td>"sum over i"</td><td>$x_1 + x_2 + \dots + x_n$</td><td><code>x.sum()</code></td></tr>
+<tr><td>$\|\mathbf{x}\|$</td><td>"norm of x"</td><td>the length of a vector</td><td><code>np.linalg.norm(x)</code></td></tr>
+<tr><td>$A\mathbf{x},\ AB$</td><td>"matrix product"</td><td>apply a table to a list, or combine two tables (Sections 4–6)</td><td><code>A @ x</code>, <code>A @ B</code></td></tr>
+<tr><td>$A\odot B$</td><td>"element-wise product"</td><td>multiply matching entries only: $(A\odot B)_{ij}=A_{ij}B_{ij}$</td><td><code>A * B</code></td></tr>
+<tr><td>$I$</td><td>"identity"</td><td>the "do nothing" matrix: 1s on the diagonal, 0s elsewhere</td><td><code>np.eye(n)</code></td></tr>
+<tr><td>$A^{-1}$</td><td>"A inverse"</td><td>the matrix that undoes $A$</td><td><code>np.linalg.inv(A)</code></td></tr>
+<tr><td>$\det(A)$</td><td>"determinant"</td><td>how much $A$ stretches area or volume</td><td><code>np.linalg.det(A)</code></td></tr>
+<tr><td>$\operatorname{tr}(A)$</td><td>"trace"</td><td>sum of the diagonal: $\sum_i A_{ii}$</td><td><code>np.trace(A)</code></td></tr>
+<tr><td>$\operatorname{diag}(\mathbf{d})$</td><td>"diag d"</td><td>a matrix with the numbers $\mathbf{d}$ on its diagonal and zeros elsewhere</td><td><code>np.diag(d)</code></td></tr>
 </table>
 <div class="callout intuition"><span class="title">Read math like code</span>
-<p>When a paper writes $\mathbf{h} = \sigma(W\mathbf{x} + \mathbf{b})$ with $W \in \mathbb{R}^{256\times 784}$, it is telling you the shapes: $\mathbf{x}$ has 784 entries, $\mathbf{h}$ has 256. In this tutorial, <b>always write down the shape of every symbol</b>. That habit alone clears up most confusion in papers.</p></div>
+<p>When a paper writes $\mathbf{h} = \sigma(W\mathbf{x} + \mathbf{b})$ with $W \in \mathbb{R}^{256\times 784}$, it is quietly telling you sizes: $W$ is a table with 256 rows and 784 columns, so $\mathbf{x}$ must be a list of 784 numbers and the result $\mathbf{h}$ is a list of 256 numbers. <b>Always write down the size of every symbol.</b> That one habit removes most of the confusion in papers.</p></div>
 
 <div class="exercise" data-kind="reflect">
-<p>A paper says: "Let $X \in \mathbb{R}^{N\times d}$ be the data matrix and $\mathbf{w}\in\mathbb{R}^d$." What is the shape of $X\mathbf{w}$, and what does each entry of it mean if each row of $X$ is one data point?</p>
+<p>A paper says: "Let $X \in \mathbb{R}^{N\times d}$ be the data matrix and $\mathbf{w}\in\mathbb{R}^d$." Each row of $X$ is one data point (say, one patient) and each column is one measurement (age, weight, …). What is the size of $X\mathbf{w}$, and what does each number in it mean?</p>
 <details><summary></summary>
-<p>$X\mathbf{w}$ has shape $N$ (one number per data point). Entry $i$ is the dot product of row $i$ (data point $i$, which has $d$ features) with the weights $\mathbf{w}$, so it is the model's score for data point $i$. This is exactly a linear model applied to a whole dataset at once.</p>
+<p>$X\mathbf{w}$ is a list of $N$ numbers, one per patient. Number $i$ is the dot product of patient $i$'s $d$ measurements with the weights $\mathbf{w}$: a weighted score for that patient. This is a simple linear model applied to the whole dataset in one line.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-vectors">
 <h2>1. Vectors: arrows and lists of numbers</h2>
-<p>A vector has two faces, and you need both:</p>
+<p>Suppose someone gives you directions: "walk 3 blocks east, then 2 blocks north." Those two numbers, written together as $(3, 2)$, are a <b>vector</b>. You can picture a vector in two equivalent ways, and deep learning uses both all the time:</p>
 <div class="twocol">
-<div class="callout intuition"><span class="title">Geometric view</span>An arrow from the origin with a <b>direction</b> and a <b>length</b>. $\mathbf{v}=\begin{bmatrix}3\\2\end{bmatrix}$ means "go 3 right, 2 up".</div>
-<div class="callout dl"><span class="title">Data view</span>A list of features. A 28×28 grayscale image is a vector in $\mathbb{R}^{784}$; a word embedding is a vector in $\mathbb{R}^{768}$. You can't draw it, but every 2-D intuition still holds.</div>
+<div class="callout intuition"><span class="title">As an arrow</span>An arrow starting at the origin with a <b>direction</b> and a <b>length</b>. $\mathbf{v}=\begin{bmatrix}3\\2\end{bmatrix}$ means "go 3 right, then 2 up."</div>
+<div class="callout dl"><span class="title">As a list of features</span>Any description made of numbers. A house could be $(\text{size}, \text{rooms}, \text{age})$. A 28×28 photo is a list of 784 pixel brightnesses. A word inside ChatGPT is a list of thousands of numbers. You can't draw 784 dimensions, but everything that's true for 2-D arrows still holds.</div>
 </div>
 
 <h3>1.1 The two basic operations</h3>
-<p><b>Addition</b> is entry by entry. Geometrically you put the arrows tip-to-tail:</p>
+<p><b>Adding</b> two vectors means doing one trip and then the other. "3 east, 2 north" followed by "1 west, 2 north" lands you at "2 east, 4 north." You add matching entries:</p>
 $$\mathbf{a}+\mathbf{b} = \begin{bmatrix}a_1\\a_2\end{bmatrix}+\begin{bmatrix}b_1\\b_2\end{bmatrix} = \begin{bmatrix}a_1+b_1\\a_2+b_2\end{bmatrix}$$
-<p><b>Scalar multiplication</b> stretches or shrinks an arrow (and a negative scalar flips it):</p>
+<p>On a drawing, you place the arrows tip-to-tail.</p>
+<p><b>Scaling</b> a vector by a number $c$ means doing the same trip $c$ times: twice as far, half as far, or backwards if $c$ is negative.</p>
 $$c\,\mathbf{a} = \begin{bmatrix}c\,a_1\\c\,a_2\end{bmatrix}$$
-<p>Everything else in linear algebra is built from these two operations. "Linear" literally means "made only of adding and scaling".</p>
+<p>That's it. Everything else in linear algebra is built from these two operations. The word "linear" literally means "made only from adding and scaling."</p>
 
 <div class="viz" id="vecViz">
-<div class="viz-title">Interactive: vectors, sum, dot product and projection</div>
-<div class="viz-hint">Drag the tips of <b style="color:var(--viz-a)">a</b> and <b style="color:var(--viz-b)">b</b>. Watch the dot product go to 0 at 90° and turn negative past 90°.</div>
+<div class="viz-title">Interactive: vectors, their sum, dot product and projection</div>
+<div class="viz-hint">Drag the tips of <b style="color:var(--viz-a)">a</b> and <b style="color:var(--viz-b)">b</b>. Notice the dot product hits 0 at a right angle and turns negative beyond it. (Dot product and projection are explained in Section 3.)</div>
 <div class="row">
 <div class="canvas-wrap"><canvas></canvas></div>
 <div class="panel">
 <div class="readout" id="vecRead"></div>
 <div class="controls">
 <label><input type="checkbox" id="vecSum" checked> show a + b</label>
-<label><input type="checkbox" id="vecProj" checked> show projection of b on a</label>
+<label><input type="checkbox" id="vecProj" checked> show projection of b onto a</label>
 </div>
-<div class="legend"><span style="--c:var(--viz-a)">a</span><span style="--c:var(--viz-b)">b</span><span style="--c:var(--viz-c)">a + b</span><span style="--c:var(--viz-d)">proj<sub>a</sub> b</span></div>
+<div class="legend"><span style="--c:var(--viz-a)">a</span><span style="--c:var(--viz-b)">b</span><span style="--c:var(--viz-c)">a + b</span><span style="--c:var(--viz-d)">projection of b onto a</span></div>
 </div></div></div>
 
 <script type="text/code" data-lang="python" data-label="vectors in NumPy" data-run>
 import numpy as np
 
-a = np.array([3.0, 2.0])
-b = np.array([-1.0, 2.0])
+a = np.array([3.0, 2.0])         # "3 east, 2 north"
+b = np.array([-1.0, 2.0])        # "1 west, 2 north"
 
-print("a + b   =", a + b)        # element-wise add
-print("2.5 * a =", 2.5 * a)      # scale
+print("a + b   =", a + b)        # do one trip, then the other
+print("2.5 * a =", 2.5 * a)      # the same trip, 2.5 times as far
 print("a - b   =", a - b)        # the arrow from b's tip to a's tip
-print("shape   =", a.shape)      # (2,) -> a 1-D array with 2 entries
+print("shape   =", a.shape)      # (2,) means "a list of 2 numbers"
 
-# A 'vector' in DL: a flattened 28x28 image
+# In deep learning: a 28x28 grayscale image becomes one long list of 784 numbers
 img = np.random.rand(28, 28)
-x = img.reshape(-1)              # -1 means 'work it out' -> 784
-print("image vector shape:", x.shape)
+x = img.reshape(-1)              # -1 means "work out the length for me"
+print("image as a vector:", x.shape)
 </script>
 
 <div class="exercise" data-kind="math">
-<p>Let $\mathbf{a}=\begin{bmatrix}1\\-2\\4\end{bmatrix}$, $\mathbf{b}=\begin{bmatrix}0\\3\\-1\end{bmatrix}$. Compute $2\mathbf{a}-3\mathbf{b}$. What is its third entry?</p>
+<p>Let $\mathbf{a}=\begin{bmatrix}1\\-2\\4\end{bmatrix}$ and $\mathbf{b}=\begin{bmatrix}0\\3\\-1\end{bmatrix}$. Compute $2\mathbf{a}-3\mathbf{b}$. What is its third entry?</p>
 <span class="quiz" data-answer="11" data-label="third entry ="></span>
 <details><summary></summary>
-<p>$2\mathbf{a} = (2,-4,8)$, $3\mathbf{b} = (0,9,-3)$, so $2\mathbf{a}-3\mathbf{b} = (2,-13,11)$. Third entry: <b>11</b>. Check in code: <code>2*a - 3*b</code>.</p>
+<p>$2\mathbf{a} = (2,-4,8)$ and $3\mathbf{b} = (0,9,-3)$, so $2\mathbf{a}-3\mathbf{b} = (2,-13,11)$. The third entry is <b>11</b>. Check it in code with <code>2*a - 3*b</code>.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-span">
-<h2>2. Linear combinations, span, independence, basis</h2>
-<p>A <b>linear combination</b> of vectors $\mathbf{v}_1,\dots,\mathbf{v}_k$ is any sum of scaled copies:</p>
-$$c_1\mathbf{v}_1 + c_2\mathbf{v}_2 + \dots + c_k\mathbf{v}_k$$
-<div class="callout def"><span class="title">Definitions</span>
-<ul>
-<li><b>Span</b> of a set of vectors: every point you can reach with linear combinations of them.</li>
-<li>Vectors are <b>linearly independent</b> if none of them is a linear combination of the others. Equivalently, the only way to make $c_1\mathbf{v}_1+\dots+c_k\mathbf{v}_k=\mathbf{0}$ is all $c_i=0$.</li>
-<li>A <b>basis</b> of a space is a set of independent vectors that spans it. The number of basis vectors is the <b>dimension</b>.</li>
-</ul></div>
-<p>In 2-D: two non-parallel arrows span the whole plane. Two parallel arrows span only a line, because one is redundant. They are <em>dependent</em>. In 3-D, three vectors that all lie in one plane span only that plane.</p>
-<p>The <b>standard basis</b> of $\mathbb{R}^2$ is $\hat{\imath}=\begin{bmatrix}1\\0\end{bmatrix}$, $\hat{\jmath}=\begin{bmatrix}0\\1\end{bmatrix}$. The coordinates $\begin{bmatrix}3\\2\end{bmatrix}$ really mean $3\hat{\imath}+2\hat{\jmath}$. Keep this in mind: it is the key to understanding matrices in Section 5.</p>
+<h2>2. Combining vectors: span, independence and basis</h2>
+<p>Imagine you're in a city where you can only travel along two kinds of streets: east–west and north–south. By walking some amount along each, you can reach <em>any</em> spot in the city. Now imagine both of your allowed directions point east, one just being a longer stride. You're stuck on a single line and can never go north. These three ideas capture exactly that situation.</p>
 
-<div class="callout dl"><span class="title">Why it matters in deep learning</span>
-<p>A linear layer's outputs always lie in the span of its weight matrix's columns. If those columns are dependent (low rank), the layer cannot express certain outputs, however you train the rest. "Low-rank" ideas such as LoRA fine-tuning and compressing models depend on exactly this.</p></div>
+<h3>2.1 Linear combination</h3>
+<p>"Walk some amount in each allowed direction and add up the trips" is called a <b>linear combination</b>. With directions $\mathbf{v}_1,\dots,\mathbf{v}_k$ and amounts $c_1,\dots,c_k$ (any numbers, including negatives):</p>
+$$c_1\mathbf{v}_1 + c_2\mathbf{v}_2 + \dots + c_k\mathbf{v}_k$$
+
+<h3>2.2 Span: everywhere you can reach</h3>
+<p>The <b>span</b> of some vectors is the set of every place you can reach by trying all possible amounts:</p>
+$$\operatorname{span}(\mathbf{v}_1,\dots,\mathbf{v}_k)=\{\,c_1\mathbf{v}_1+\dots+c_k\mathbf{v}_k \;:\; c_1,\dots,c_k \text{ any real numbers}\,\}$$
+<p>Read the curly brackets as "the collection of all … such that …". With east and north you span the whole plane. With two east-pointing arrows you span only a line.</p>
+
+<h3>2.3 Linear independence: no redundant directions</h3>
+<p>Think of a recipe. If one ingredient is secretly just a mix of the others (like a "spice blend" made of salt and pepper you already have), it adds nothing new. Vectors are <b>linearly independent</b> when none of them is a mix of the others, so each one adds a genuinely new direction.</p>
+<p>The precise test: the only way to combine them and get back to where you started (the zero vector) is to not move at all.</p>
+$$c_1\mathbf{v}_1+\dots+c_k\mathbf{v}_k=\mathbf{0}\quad\text{only when}\quad c_1=c_2=\dots=c_k=0$$
+<p>Why does this test work? If some combination with non-zero amounts returned you to the start, you could rearrange it to write one vector as a mix of the others. That's redundancy.</p>
+
+<h3>2.4 Basis and dimension: the smallest complete set of directions</h3>
+<p>A <b>basis</b> is a set of directions that is <em>both</em> complete (it spans the space, so you can reach everywhere) <em>and</em> free of redundancy (independent). The number of directions in a basis is the <b>dimension</b>: the number of independent "knobs" you need to describe any point.</p>
+<p>The everyday basis of the plane is "1 step east" and "1 step north":</p>
+$$\hat{\imath}=\begin{bmatrix}1\\0\end{bmatrix},\qquad \hat{\jmath}=\begin{bmatrix}0\\1\end{bmatrix},\qquad \begin{bmatrix}3\\2\end{bmatrix}=3\hat{\imath}+2\hat{\jmath}.$$
+<p>So the coordinates $(3,2)$ are really a recipe: "3 of $\hat\imath$, plus 2 of $\hat\jmath$." With a basis, every point has <b>exactly one</b> such recipe. Hold on to this idea; it is the key to understanding matrices in Section 5.</p>
+
+<div class="callout dl"><span class="title">Why this matters in deep learning</span>
+<p>A layer of a neural network can only produce outputs inside the span of its weight columns. If those columns are redundant, the layer has fewer real "directions" than its size suggests and simply can't produce some outputs. This idea, called "rank" (Section 9), is behind techniques like LoRA that fine-tune huge models cheaply.</p></div>
 
 <script type="text/code" data-lang="python" data-label="checking independence with rank" data-run>
 import numpy as np
-# Put vectors as COLUMNS of a matrix; rank = number of independent ones
+# Put the vectors as COLUMNS of a table. matrix_rank counts the independent ones.
 V_indep = np.array([[1, 0, 1],
                     [0, 1, 1],
                     [0, 0, 1]])
 V_dep   = np.array([[1, 2, 3],
-                    [2, 4, 6],      # column 2 = 2 * column 1, column 3 = 3 * column 1
+                    [2, 4, 6],      # column 2 = 2 x column 1, column 3 = 3 x column 1
                     [1, 2, 3]])
-print("rank (independent):", np.linalg.matrix_rank(V_indep))  # 3 -> spans all of R^3
-print("rank (dependent):  ", np.linalg.matrix_rank(V_dep))    # 1 -> spans only a line
+print("independent directions (first set): ", np.linalg.matrix_rank(V_indep))  # 3 -> reaches all of 3-D space
+print("independent directions (second set):", np.linalg.matrix_rank(V_dep))    # 1 -> only a line
 </script>
 
 <div class="exercise" data-kind="math">
-<p>Are $\mathbf{u}=(1,2)$ and $\mathbf{v}=(-2,-4)$ linearly independent? What do they span? And can $\mathbf{w}=(3,1)$ be written as a combination $c_1(1,0)+c_2(1,1)$? Find $c_1, c_2$.</p>
+<p>Are $\mathbf{u}=(1,2)$ and $\mathbf{v}=(-2,-4)$ independent? What do they span? Next, write $\mathbf{w}=(3,1)$ as a combination $c_1(1,0)+c_2(1,1)$. What is $c_1$?</p>
 <span class="quiz" data-answer="2" data-label="c₁ ="></span>
 <details><summary></summary>
-<p>$\mathbf{v}=-2\mathbf{u}$, so they are <b>dependent</b> and span only the line through the origin in direction $(1,2)$.</p>
-<p>For $\mathbf{w}$: $c_1(1,0)+c_2(1,1)=(c_1+c_2,\ c_2)=(3,1)$, so $c_2=1$ and $c_1=2$. Since $(1,0),(1,1)$ are independent, they form a (non-standard) basis of $\mathbb{R}^2$, and every vector has exactly one such representation.</p>
+<p>$\mathbf{v}=-2\mathbf{u}$, so $\mathbf{v}$ is just $\mathbf{u}$ reversed and doubled. They are <b>dependent</b> and span only the line through the origin in direction $(1,2)$.</p>
+<p>For $\mathbf{w}$: $c_1(1,0)+c_2(1,1)=(c_1+c_2,\ c_2)$. Setting this equal to $(3,1)$ gives $c_2=1$ and $c_1=2$. The directions $(1,0)$ and $(1,1)$ are independent, so they form a basis, and this recipe is the only one.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-dot">
 <h2>3. Dot product, length, angle and projection</h2>
-<p>The dot product is the most-used operation in deep learning. A neuron, an attention score and a cosine similarity are all dot products.</p>
-<div class="callout def"><span class="title">Dot product: algebraic and geometric definitions</span>
-$$\mathbf{a}\cdot\mathbf{b} = \mathbf{a}^\top\mathbf{b} = \sum_{i=1}^n a_i b_i \qquad\qquad \mathbf{a}\cdot\mathbf{b} = \|\mathbf{a}\|\,\|\mathbf{b}\|\cos\theta$$
+<p>Start with a shopping receipt. You buy 2 apples, 3 breads and 1 milk, at prices 0.5, 2 and 1.5. Your bill is $2(0.5)+3(2)+1(1.5)=8.5$. You multiplied matching entries of two lists (quantities and prices) and added them up. That operation is the <b>dot product</b>, the most-used operation in deep learning.</p>
+<div class="callout def"><span class="title">Dot product</span>
+$$\mathbf{a}\cdot\mathbf{b} = \mathbf{a}^\top\mathbf{b} = \sum_{i=1}^n a_i b_i = a_1b_1+a_2b_2+\dots+a_nb_n$$
 </div>
-<p>The second formula is the important one. The dot product measures <b>how much two vectors point the same way</b>, scaled by their lengths:</p>
+<p>The dot product also has a geometric meaning: it measures <b>how much two arrows point the same way</b>, scaled by their lengths. Here $\theta$ is the angle between the arrows:</p>
+$$\mathbf{a}\cdot\mathbf{b} = \|\mathbf{a}\|\,\|\mathbf{b}\|\cos\theta$$
 <ul>
-<li>$\theta < 90^\circ$ → positive (aligned); $\theta = 90^\circ$ → zero (<b>orthogonal</b>); $\theta > 90^\circ$ → negative (opposed).</li>
+<li>Pointing roughly the same way ($\theta \lt 90^\circ$): positive.</li>
+<li>At a right angle ($\theta = 90^\circ$): exactly zero. We call such vectors <b>orthogonal</b> (perpendicular).</li>
+<li>Pointing roughly opposite ($\theta \gt 90^\circ$): negative.</li>
 </ul>
+<p>Both formulas give the same number. The first is how you compute it; the second is how you think about it.</p>
 
-<h3>3.1 Norms (lengths)</h3>
-$$\|\mathbf{x}\|_2=\sqrt{\textstyle\sum_i x_i^2}=\sqrt{\mathbf{x}^\top\mathbf{x}}\qquad \|\mathbf{x}\|_1=\textstyle\sum_i |x_i| \qquad \|\mathbf{x}\|_\infty=\max_i |x_i|$$
-<p>The $L_2$ norm is ordinary Euclidean length (Pythagoras). The $L_1$ norm shows up in sparsity regularisation (Lasso). Squared $L_2$, $\|\mathbf{w}\|_2^2$, is <em>weight decay</em>. A <b>unit vector</b> has norm 1; you get one by normalising: $\hat{\mathbf{x}} = \mathbf{x}/\|\mathbf{x}\|$.</p>
+<h3>3.1 Length (norm)</h3>
+<p>The length of the arrow $(3,4)$ comes from Pythagoras: $\sqrt{3^2+4^2}=5$. In any number of dimensions:</p>
+$$\|\mathbf{x}\|_2=\sqrt{x_1^2+x_2^2+\dots+x_n^2}=\sqrt{\mathbf{x}\cdot\mathbf{x}}$$
+<p>This is the ordinary straight-line length, also called the <b>$L_2$ norm</b>. Two other ways of measuring size also appear in deep learning:</p>
+$$\|\mathbf{x}\|_1=|x_1|+\dots+|x_n| \quad(\text{"taxicab" distance, used to encourage sparsity}) \qquad \|\mathbf{x}\|_\infty=\max_i |x_i|\quad(\text{the largest entry})$$
+<p>A <b>unit vector</b> has length 1. You make one by dividing a vector by its length, which keeps its direction and throws away its size: $\hat{\mathbf{x}} = \mathbf{x}/\|\mathbf{x}\|$.</p>
 
-<h3>3.2 Cosine similarity</h3>
-$$\cos\theta = \frac{\mathbf{a}\cdot\mathbf{b}}{\|\mathbf{a}\|\,\|\mathbf{b}\|}\in[-1,1]$$
-<p>This is the dot product with length removed, so it compares direction only. Embedding search, CLIP, and contrastive losses (SimCLR) all use it.</p>
+<h3>3.2 Cosine similarity: comparing direction only</h3>
+<p>Two people rate movies. One rates everything out of 10, the other out of 5, but they like the same films. Their rating lists point in the <em>same direction</em> with different lengths. To compare taste rather than scale, divide out both lengths:</p>
+$$\cos\theta = \frac{\mathbf{a}\cdot\mathbf{b}}{\|\mathbf{a}\|\,\|\mathbf{b}\|}\qquad(\text{always between } -1 \text{ and } 1)$$
+<p>A value of 1 means identical direction, 0 unrelated, and −1 opposite. Search engines, recommendation systems and image–text models like CLIP compare items this way.</p>
 
-<h3>3.3 Projection</h3>
-<p>The projection of $\mathbf{b}$ onto $\mathbf{a}$ is the "shadow" of $\mathbf{b}$ on the line through $\mathbf{a}$:</p>
-$$\operatorname{proj}_{\mathbf{a}}\mathbf{b}=\frac{\mathbf{a}\cdot\mathbf{b}}{\mathbf{a}\cdot\mathbf{a}}\,\mathbf{a}$$
-<details class="callout math"><summary><b>Derivation (2 lines)</b> (click)</summary>
-<p>The projection is some multiple $c\,\mathbf{a}$. The leftover $\mathbf{b}-c\mathbf{a}$ must be perpendicular to $\mathbf{a}$, so $\mathbf{a}\cdot(\mathbf{b}-c\mathbf{a})=0 \Rightarrow \mathbf{a}\cdot\mathbf{b} = c\,\mathbf{a}\cdot\mathbf{a} \Rightarrow c=\frac{\mathbf{a}\cdot\mathbf{b}}{\mathbf{a}\cdot\mathbf{a}}$. This "make the error orthogonal" trick is the whole idea behind least squares (Section 9).</p>
+<h3>3.3 Projection: the shadow of one vector on another</h3>
+<p>Stand in the sun at noon and your body casts a shadow on the ground. <b>Projection</b> is the same idea: it asks "how much of $\mathbf{b}$ lies along the direction of $\mathbf{a}$?" There are two versions:</p>
+<div class="callout def"><span class="title">Projection of b onto a</span>
+<p><b>Scalar projection</b> (the <em>length</em> of the shadow):</p>
+$$\operatorname{comp}_{\mathbf{a}}\mathbf{b} = \|\mathbf{b}\|\cos\theta = \frac{\mathbf{a}\cdot\mathbf{b}}{\|\mathbf{a}\|}$$
+<p><b>Vector projection</b> (the shadow itself, as an arrow lying along $\mathbf{a}$): its length times the unit direction of $\mathbf{a}$:</p>
+$$\operatorname{proj}_{\mathbf{a}}\mathbf{b}=\frac{\mathbf{a}\cdot\mathbf{b}}{\|\mathbf{a}\|}\cdot\frac{\mathbf{a}}{\|\mathbf{a}\|}=\frac{\mathbf{a}\cdot\mathbf{b}}{\mathbf{a}\cdot\mathbf{a}}\,\mathbf{a}$$
+<p><b>What's left over</b> is perpendicular to $\mathbf{a}$, so every vector splits into "the part along $\mathbf{a}$" plus "the part at a right angle to $\mathbf{a}$":</p>
+$$\mathbf{b} = \underbrace{\operatorname{proj}_{\mathbf{a}}\mathbf{b}}_{\text{along } \mathbf{a}} + \underbrace{\big(\mathbf{b}-\operatorname{proj}_{\mathbf{a}}\mathbf{b}\big)}_{\perp\ \mathbf{a}}$$
+</div>
+<details class="callout"><summary><b>Why that formula? A 2-line derivation</b> (click)</summary>
+<p>The shadow lies along $\mathbf{a}$, so it is some multiple $c\,\mathbf{a}$. The leftover $\mathbf{b}-c\mathbf{a}$ must be perpendicular to $\mathbf{a}$, so its dot product with $\mathbf{a}$ is zero: $\mathbf{a}\cdot(\mathbf{b}-c\mathbf{a})=0$. Solving gives $c=\dfrac{\mathbf{a}\cdot\mathbf{b}}{\mathbf{a}\cdot\mathbf{a}}$. This trick of "make the error perpendicular" is the whole idea behind fitting a line to data (Section 9).</p>
 </details>
-<p>Scroll back to the interactive figure in Section 1 and watch the violet projection as you drag.</p>
+<p>Scroll back to the figure in Section 1. The violet arrow is $\operatorname{proj}_{\mathbf{a}}\mathbf{b}$, and the dashed line from the tip of $\mathbf{b}$ to it is the leftover part, always at a right angle to $\mathbf{a}$.</p>
 
-<div class="callout dl"><span class="title">Why it matters in deep learning</span>
+<div class="callout dl"><span class="title">Why this matters in deep learning</span>
 <ul>
-<li>A neuron computes $\mathbf{w}^\top\mathbf{x}+b$: a dot product that asks "how much does input $\mathbf{x}$ look like the pattern $\mathbf{w}$?"</li>
-<li>Attention computes $\mathbf{q}^\top\mathbf{k}$ for every query–key pair: "how relevant is this key to my query?"</li>
-<li>The gradient's dot product with a step direction tells you whether the step lowers the loss (Module 02).</li>
+<li>A single artificial neuron computes $\mathbf{w}\cdot\mathbf{x}+b$. The dot product asks "how much does this input $\mathbf{x}$ look like the pattern $\mathbf{w}$ the neuron is looking for?"</li>
+<li>"Attention" in ChatGPT-style models computes a dot product between every pair of words to decide how relevant one word is to another.</li>
+<li>In training, the dot product of the gradient with a step tells you whether that step makes the error go up or down (Module 02).</li>
 </ul></div>
 
-<script type="text/code" data-lang="python" data-label="dot, norm, cosine, projection" data-run>
+<script type="text/code" data-lang="python" data-label="dot product, length, cosine, projection" data-run>
 import numpy as np
 a = np.array([1.0, 2.0, 2.0])
 b = np.array([2.0, 0.0, 1.0])
@@ -206,75 +234,80 @@ b = np.array([2.0, 0.0, 1.0])
 dot = a @ b                       # same as np.dot(a, b) or (a*b).sum()
 na, nb = np.linalg.norm(a), np.linalg.norm(b)
 cos = dot / (na * nb)
-proj = (a @ b) / (a @ a) * a
+comp = dot / na                   # scalar projection: length of b's shadow on a
+proj = (a @ b) / (a @ a) * a      # vector projection: the shadow itself
+rest = b - proj                   # the part of b perpendicular to a
 
-print("a.b      =", dot)
-print("|a|,|b|  =", na, nb)
-print("cos(th)  =", round(cos, 4), " angle(deg) =", round(np.degrees(np.arccos(cos)), 2))
-print("proj_a b =", proj)
-print("check orthogonal residual:", a @ (b - proj))   # ~0
-print("L1, Linf of a:", np.linalg.norm(a, 1), np.linalg.norm(a, np.inf))
+print("a.b            =", dot)
+print("|a|, |b|       =", na, nb)
+print("cos(angle)     =", round(cos, 4), " angle (deg) =", round(np.degrees(np.arccos(cos)), 2))
+print("shadow length  =", round(comp, 4))
+print("projection     =", proj.round(4))
+print("leftover . a   =", round(a @ rest, 10), " (zero: perpendicular)")
+print("L1, Linf of a  =", np.linalg.norm(a, 1), np.linalg.norm(a, np.inf))
 </script>
 
 <div class="exercise" data-kind="math">
-<p>With $\mathbf{a}=(1,2,2)$ and $\mathbf{b}=(2,0,1)$, compute by hand: (1) $\mathbf{a}\cdot\mathbf{b}$, (2) $\|\mathbf{a}\|$, (3) $\cos\theta$ to 3 decimals, (4) $\operatorname{proj}_{\mathbf{a}}\mathbf{b}$. Then run the code above to check.</p>
+<p>With $\mathbf{a}=(1,2,2)$ and $\mathbf{b}=(2,0,1)$, compute by hand: (1) $\mathbf{a}\cdot\mathbf{b}$, (2) $\|\mathbf{a}\|$, (3) $\cos\theta$ to 3 decimals, (4) the length of $\mathbf{b}$'s shadow on $\mathbf{a}$ and the projection vector $\operatorname{proj}_{\mathbf{a}}\mathbf{b}$. Then run the code above to check.</p>
 <span class="quiz" data-answer="0.596" data-tol="0.002" data-label="cos θ ≈"></span>
 <details><summary></summary>
 <ol>
 <li>$1\cdot2+2\cdot0+2\cdot1=4$</li>
-<li>$\sqrt{1+4+4}=3$; also $\|\mathbf{b}\|=\sqrt5$</li>
-<li>$\cos\theta = 4/(3\sqrt5)\approx 0.596$ (about 53.4°)</li>
-<li>$\frac{4}{9}(1,2,2)=(0.444, 0.889, 0.889)$</li>
+<li>$\sqrt{1+4+4}=3$ (and $\|\mathbf{b}\|=\sqrt5$)</li>
+<li>$\cos\theta = 4/(3\sqrt5)\approx 0.596$, an angle of about 53.4°</li>
+<li>Shadow length $=4/3\approx1.333$. Projection $=\frac{4}{9}(1,2,2)=(0.444, 0.889, 0.889)$, whose length is indeed $\frac49\cdot3=1.333$.</li>
 </ol></details></div>
 
 <div class="exercise" data-kind="reflect">
-<p>Why do embedding-search systems usually normalise vectors to unit length and then use a plain dot product? What would go wrong with an unnormalised dot product?</p>
+<p>Search systems usually shrink every vector to length 1 and then use a plain dot product. Why? What would go wrong if they skipped the shrinking?</p>
 <details><summary></summary>
-<p>For unit vectors, $\mathbf{a}\cdot\mathbf{b} = \cos\theta$, so the dot product <em>is</em> cosine similarity and is cheap to compute. Without normalising, long vectors (for example, frequent words or very "confident" items) get large dot products with everything. Results would be biased toward magnitude rather than meaning.</p>
+<p>When both vectors have length 1, $\mathbf{a}\cdot\mathbf{b} = \cos\theta$, so the cheap dot product <em>is</em> the cosine similarity. Without normalising, very long vectors (for example very common words) would score highly against everything, simply for being long. Results would reward size instead of meaning.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-matrices">
-<h2>4. Matrices and the matrix–vector product</h2>
-<p>A matrix $A\in\mathbb{R}^{m\times n}$ is a grid with $m$ rows and $n$ columns. The <b>transpose</b> $A^\top \in \mathbb{R}^{n\times m}$ flips it across the diagonal: $(A^\top)_{ij}=A_{ji}$.</p>
-<p>The product $A\mathbf{x}$ (with $\mathbf{x}\in\mathbb{R}^n$) gives a vector in $\mathbb{R}^m$. There are two equally important ways to read it:</p>
+<h2>4. Matrices and multiplying a matrix by a vector</h2>
+<p>A <b>matrix</b> is a table of numbers. $A\in\mathbb{R}^{m\times n}$ has $m$ rows and $n$ columns. Its <b>transpose</b> $A^\top$ is the same table flipped across its diagonal, so row 1 becomes column 1: $(A^\top)_{ij}=A_{ji}$.</p>
+<p>Here is an everyday example. Three shops sell apples and bread at different prices. Put one shop per row and one item per column:</p>
+$$A=\begin{bmatrix}0.5 & 2.0\\ 0.6 & 1.8\\ 0.4 & 2.2\end{bmatrix}\ \begin{matrix}\leftarrow\text{shop 1}\\ \leftarrow\text{shop 2}\\ \leftarrow\text{shop 3}\end{matrix}\qquad \mathbf{x}=\begin{bmatrix}4\\1\end{bmatrix}\ \begin{matrix}\leftarrow\text{apples}\\ \leftarrow\text{breads}\end{matrix}$$
+<p>"How much would my basket cost at each shop?" is exactly the <b>matrix–vector product</b> $A\mathbf{x}$: one dot product per row.</p>
+$$A\mathbf{x}=\begin{bmatrix}0.5(4)+2.0(1)\\0.6(4)+1.8(1)\\0.4(4)+2.2(1)\end{bmatrix}=\begin{bmatrix}4.0\\4.2\\3.8\end{bmatrix}$$
+<p>In general, $\mathbf{x}\in\mathbb{R}^n$ goes in and $A\mathbf{x}\in\mathbb{R}^m$ comes out, entry by entry: $(A\mathbf{x})_i = \sum_{j=1}^n A_{ij}x_j$. There are two equally useful ways to read this:</p>
 
 <div class="twocol">
-<div class="callout"><span class="title">View 1: rows · x (dot products)</span>
-$$\begin{bmatrix}1&2\\3&4\\5&6\end{bmatrix}\begin{bmatrix}x_1\\x_2\end{bmatrix} = \begin{bmatrix}\text{row}_1\cdot\mathbf{x}\\\text{row}_2\cdot\mathbf{x}\\\text{row}_3\cdot\mathbf{x}\end{bmatrix}$$
-<p>Each output is one neuron: a pattern (row) matched against the input.</p></div>
-<div class="callout intuition"><span class="title">View 2: combination of columns</span>
-$$A\mathbf{x} = x_1\begin{bmatrix}1\\3\\5\end{bmatrix}+x_2\begin{bmatrix}2\\4\\6\end{bmatrix}$$
-<p>The output is a linear combination of $A$'s columns, weighted by $\mathbf{x}$. So $A\mathbf{x}$ always lies in the <b>column space</b> (span of columns) of $A$.</p></div>
+<div class="callout"><span class="title">View 1: one dot product per row</span>
+$$\begin{bmatrix}\text{row}_1\\\text{row}_2\\\text{row}_3\end{bmatrix}\mathbf{x} = \begin{bmatrix}\text{row}_1\cdot\mathbf{x}\\\text{row}_2\cdot\mathbf{x}\\\text{row}_3\cdot\mathbf{x}\end{bmatrix}$$
+<p>Each output is one "score": one shop's bill, or one neuron's response.</p></div>
+<div class="callout intuition"><span class="title">View 2: a mix of the columns</span>
+$$A\mathbf{x} = x_1\begin{bmatrix}|\\\text{col}_1\\|\end{bmatrix}+x_2\begin{bmatrix}|\\\text{col}_2\\|\end{bmatrix}$$
+<p>The output is a linear combination of the columns, with the amounts given by $\mathbf{x}$: "4 × apple prices + 1 × bread prices". So $A\mathbf{x}$ always lands in the span of the columns, called the <b>column space</b>.</p></div>
 </div>
 
-<p>Write it with indices and you get the formula you'll see in papers: $(A\mathbf{x})_i = \sum_{j=1}^n A_{ij}x_j$.</p>
-<div class="callout warn"><span class="title">The shape rule</span>
-<p>$(m\times n)\cdot(n\times 1) \to (m\times 1)$. The <b>inner</b> dimensions must match and the <b>outer</b> ones survive. Most bugs in deep learning code break this rule.</p></div>
+<div class="callout warn"><span class="title">The size rule</span>
+<p>$(m\times n)\cdot(n\times 1) \to (m\times 1)$. The <b>inner</b> sizes must match (one price per item in the basket), and the <b>outer</b> sizes are what you get back. A huge share of bugs in deep learning code break this one rule.</p></div>
 
 <script type="text/code" data-lang="python" data-label="two views of A @ x" data-run>
 import numpy as np
-A = np.array([[1, 2],
-              [3, 4],
-              [5, 6]], dtype=float)   # shape (3, 2)
-x = np.array([10.0, -1.0])            # shape (2,)
+A = np.array([[0.5, 2.0],
+              [0.6, 1.8],
+              [0.4, 2.2]])          # 3 shops x 2 items -> shape (3, 2)
+x = np.array([4.0, 1.0])            # 4 apples, 1 bread  -> shape (2,)
 
-y = A @ x
-print("A @ x            =", y)
+print("A @ x             =", A @ x)
 
-# View 1: each output = row . x
-print("rows . x         =", np.array([A[i] @ x for i in range(3)]))
+# View 1: each output = one row dotted with x
+print("row . x           =", np.array([A[i] @ x for i in range(3)]))
 
-# View 2: weighted sum of columns
-print("x1*col1 + x2*col2=", x[0] * A[:, 0] + x[1] * A[:, 1])
+# View 2: a mix of the columns
+print("4*col1 + 1*col2   =", x[0] * A[:, 0] + x[1] * A[:, 1])
 
-# Explicit loops: what @ does under the hood
+# What @ does, written as plain loops
 out = np.zeros(3)
 for i in range(3):
     for j in range(2):
         out[i] += A[i, j] * x[j]
-print("loops            =", out)
+print("loops             =", out)
 print("A.T shape:", A.T.shape)
 </script>
 
@@ -282,24 +315,24 @@ print("A.T shape:", A.T.shape)
 <p>Compute $\begin{bmatrix}2&-1&0\\1&3&2\end{bmatrix}\begin{bmatrix}1\\2\\-1\end{bmatrix}$ using <em>both</em> views. What is the second entry?</p>
 <span class="quiz" data-answer="5" data-label="second entry ="></span>
 <details><summary></summary>
-<p>Rows: $(2-2+0,\ 1+6-2) = (0, 5)$. Columns: $1\cdot(2,1)+2\cdot(-1,3)+(-1)\cdot(0,2) = (2,1)+(-2,6)+(0,-2)=(0,5)$. ✓</p>
+<p>Rows: $(2-2+0,\ 1+6-2) = (0, 5)$. Columns: $1\cdot(2,1)+2\cdot(-1,3)+(-1)\cdot(0,2) = (2,1)+(-2,6)+(0,-2)=(0,5)$. Both views agree.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-transform">
-<h2>5. Matrices are transformations of space</h2>
-<p>This is the most important idea in the module. A matrix is a <b>function that moves every point in space</b>, and it does so in a special way: grid lines stay straight, parallel and evenly spaced, and the origin stays fixed. Those are <b>linear transformations</b>.</p>
-<p>Recall that $\mathbf{x}=x_1\hat\imath + x_2\hat\jmath$. Because the transformation preserves adding and scaling,</p>
-$$A\mathbf{x} = x_1 (A\hat\imath) + x_2 (A\hat\jmath).$$
-<p>So <b>you only need to know where the basis vectors land</b>, and those landing spots are the columns of $A$:</p>
-$$A=\begin{bmatrix}\,|&|\,\\ A\hat\imath & A\hat\jmath\\ \,|&|\,\end{bmatrix}$$
+<h2>5. Matrices as transformations of space</h2>
+<p>This is the most important idea in the module. Draw a square grid on a rubber sheet, pin the centre, and stretch, rotate or slant the sheet. As long as the grid lines stay <b>straight, parallel and evenly spaced</b>, and the centre stays put, you have done what a matrix does. Every point $\mathbf{x}$ moves to a new point $A\mathbf{x}$. Movements of this kind are called <b>linear transformations</b>.</p>
+<p>Here's the shortcut that makes matrices easy to read. Every vector is a recipe of the two basic steps, $\mathbf{x}=x_1\hat\imath + x_2\hat\jmath$ (Section 2). A linear transformation respects adding and scaling, so it respects the recipe:</p>
+$$A\mathbf{x} = x_1\,(\text{where } \hat\imath \text{ lands}) + x_2\,(\text{where } \hat\jmath \text{ lands}).$$
+<p>So you only need to know where the two basic arrows land. Those landing spots are written down as the columns of the matrix:</p>
+$$A=\begin{bmatrix}a & b\\ c & d\end{bmatrix}:\qquad \hat\imath=\begin{bmatrix}1\\0\end{bmatrix}\mapsto\begin{bmatrix}a\\c\end{bmatrix}\ (\text{column 1}),\qquad \hat\jmath=\begin{bmatrix}0\\1\end{bmatrix}\mapsto\begin{bmatrix}b\\d\end{bmatrix}\ (\text{column 2})$$
 <div class="callout intuition"><span class="title">The "aha"</span>
-<p>Column 1 = where $\hat\imath$ goes, column 2 = where $\hat\jmath$ goes. Once you can read a matrix this way, you can picture what any 2×2 matrix does without computing anything.</p></div>
+<p>Column 1 is where $\hat\imath$ goes; column 2 is where $\hat\jmath$ goes. Once you read matrices this way, you can picture what any 2×2 matrix does without calculating anything.</p></div>
 
 <div class="viz" id="tfViz">
 <div class="viz-title">Interactive: the matrix transformation playground</div>
-<div class="viz-hint">Edit the matrix or pick a preset, then drag the slider <b>t</b> from 0 → 1 to watch space morph. Drag the tips of <b style="color:var(--viz-c)">Aî</b> and <b style="color:var(--viz-b)">Aĵ</b> directly (at t = 1). The orange vector <b>x</b> is draggable too. When it lands on a dashed violet eigen-line, <b>Ax</b> stays on the same line.</div>
+<div class="viz-hint">Type a matrix or pick a preset, then drag the slider <b>t</b> from 0 to 1 to watch the sheet morph. At t = 1 you can drag the tips of <b style="color:var(--viz-c)">Aî</b> and <b style="color:var(--viz-b)">Aĵ</b> directly. The orange arrow <b>x</b> is draggable too. When it lies on a dashed violet line, <b>Ax</b> stays on that same line (Section 10 explains why that matters).</div>
 <div class="row">
 <div class="canvas-wrap"><canvas></canvas></div>
 <div class="panel">
@@ -311,15 +344,15 @@ $$A=\begin{bmatrix}\,|&|\,\\ A\hat\imath & A\hat\jmath\\ \,|&|\,\end{bmatrix}$$
 </div></div>
 <div class="controls" style="margin-top:0">
 <label>preset <select id="preset">
-<option value="1,1,0,1">shear</option>
+<option value="1,1,0,1">shear (slant)</option>
 <option value="2,0,0,0.5">stretch / squash</option>
 <option value="0,-1,1,0">rotate 90°</option>
 <option value="0.866,-0.5,0.5,0.866">rotate 30°</option>
-<option value="-1,0,0,1">reflect (flip x)</option>
+<option value="-1,0,0,1">mirror (flip x)</option>
 <option value="2,1,1,2">symmetric</option>
 <option value="3,1,0,2">triangular</option>
-<option value="1,2,0.5,1">singular (det 0)</option>
-<option value="1,0,0,1">identity</option>
+<option value="1,2,0.5,1">flatten to a line (det 0)</option>
+<option value="1,0,0,1">identity (do nothing)</option>
 </select></label>
 <label>t <input type="range" id="tSlider" min="0" max="1" step="0.01" value="1"></label>
 <button class="btn" id="animBtn">animate</button>
@@ -336,33 +369,33 @@ $$A=\begin{bmatrix}\,|&|\,\\ A\hat\imath & A\hat\jmath\\ \,|&|\,\end{bmatrix}$$
 
 <h3>5.1 A gallery of 2×2 transformations</h3>
 <table>
-<tr><th>Matrix</th><th>What it does</th><th>Try it</th></tr>
-<tr><td>$\begin{bmatrix}k&0\\0&k\end{bmatrix}$</td><td>uniform scaling by $k$</td><td>2, 0, 0, 2</td></tr>
-<tr><td>$\begin{bmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{bmatrix}$</td><td>rotation by $\theta$ (lengths preserved)</td><td>preset "rotate 30°"</td></tr>
-<tr><td>$\begin{bmatrix}1&k\\0&1\end{bmatrix}$</td><td>shear: $\hat\jmath$ slides sideways</td><td>preset "shear"</td></tr>
-<tr><td>$\begin{bmatrix}-1&0\\0&1\end{bmatrix}$</td><td>reflection: flips orientation</td><td>preset "reflect"</td></tr>
-<tr><td>$\begin{bmatrix}1&2\\0.5&1\end{bmatrix}$</td><td>squashes the plane onto a line (information lost)</td><td>preset "singular"</td></tr>
+<tr><th>Matrix</th><th>What it does to the sheet</th><th>Try it</th></tr>
+<tr><td>$\begin{bmatrix}k&0\\0&k\end{bmatrix}$</td><td>zooms everything by a factor $k$</td><td>type 2, 0, 0, 2</td></tr>
+<tr><td>$\begin{bmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{bmatrix}$</td><td>rotates by angle $\theta$; lengths don't change</td><td>preset "rotate 30°"</td></tr>
+<tr><td>$\begin{bmatrix}1&k\\0&1\end{bmatrix}$</td><td>shear: slants the sheet like pushing the top of a deck of cards</td><td>preset "shear"</td></tr>
+<tr><td>$\begin{bmatrix}-1&0\\0&1\end{bmatrix}$</td><td>mirror image (left and right swap)</td><td>preset "mirror"</td></tr>
+<tr><td>$\begin{bmatrix}1&2\\0.5&1\end{bmatrix}$</td><td>flattens the whole plane onto a line, so information is lost</td><td>preset "flatten"</td></tr>
 </table>
 
-<div class="callout dl"><span class="title">Why it matters in deep learning</span>
-<p>A linear layer $W\mathbf{x}$ is a transformation of input space into feature space. A non-linearity (ReLU) then bends that space, and the next layer transforms it again. A deep network is a stack of "transform, then bend" steps that gradually reshapes the data until the classes can be separated by a straight line. Without the non-linearities, all the layers would collapse into a single matrix (Section 6).</p></div>
+<div class="callout dl"><span class="title">Why this matters in deep learning</span>
+<p>A neural-network layer multiplies its input by a weight matrix: it reshapes the space the data lives in. An "activation function" such as ReLU then bends that space, and the next layer reshapes it again. A deep network is a long chain of "reshape, then bend" steps that gradually untangles the data until a straight line can separate, say, cats from dogs. Without the bending steps, all the reshapes would combine into a single matrix (Section 6).</p></div>
 
 <div class="exercise" data-kind="math">
-<p>Without computing, write the matrix that (a) rotates by 90° counter-clockwise; (b) doubles x-coordinates and leaves y alone; (c) projects every point onto the x-axis. For (c), what is its determinant, and why can it not be undone?</p>
+<p>Using only "columns = where the basic arrows land", write the matrix that (a) rotates by 90° counter-clockwise; (b) doubles every x-coordinate and leaves y alone; (c) drops every point straight down onto the x-axis. For (c), why can it never be undone?</p>
 <details><summary></summary>
-<p>(a) $\hat\imath\to(0,1)$, $\hat\jmath\to(-1,0)$: $\begin{bmatrix}0&-1\\1&0\end{bmatrix}$. (b) $\begin{bmatrix}2&0\\0&1\end{bmatrix}$. (c) $\hat\imath\to(1,0)$, $\hat\jmath\to(0,0)$: $\begin{bmatrix}1&0\\0&0\end{bmatrix}$, determinant 0. Every point on a vertical line lands on the same spot, so you can't tell where it came from. The transformation is not invertible.</p>
+<p>(a) $\hat\imath\to(0,1)$ and $\hat\jmath\to(-1,0)$, so $\begin{bmatrix}0&-1\\1&0\end{bmatrix}$. (b) $\begin{bmatrix}2&0\\0&1\end{bmatrix}$. (c) $\hat\imath\to(1,0)$ and $\hat\jmath\to(0,0)$, so $\begin{bmatrix}1&0\\0&0\end{bmatrix}$. Every point on a vertical line lands on the same spot, so after the fact you can't tell where a point came from. The height information is gone for good.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-matmul">
-<h2>6. Matrix multiplication = composition</h2>
-<p>If $B$ transforms space and then $A$ transforms the result, the combined effect is one matrix, $AB$:</p>
+<h2>6. Multiplying matrices = doing one transformation after another</h2>
+<p>Apply one photo filter, then a second. The result could have been produced by a single combined filter. Matrices work the same way: if $B$ moves space and then $A$ moves the result, the combined effect is one matrix, written $AB$:</p>
 $$A(B\mathbf{x}) = (AB)\mathbf{x}$$
-<p>Read right-to-left, like function composition $f(g(x))$: <b>$B$ happens first</b>.</p>
-<div class="callout def"><span class="title">Definition and shape rule</span>
+<p>Read it right to left, like putting on socks, then shoes: <b>$B$ happens first</b>.</p>
+<div class="callout def"><span class="title">How to compute it, and the size rule</span>
 $$(AB)_{ij} = \sum_{k} A_{ik}B_{kj} \qquad (m\times \mathbf{n})\cdot(\mathbf{n}\times p)\to (m\times p)$$
-<p>Entry $(i,j)$ is row $i$ of $A$ dotted with column $j$ of $B$. Column $j$ of $AB$ is $A$ applied to column $j$ of $B$.</p></div>
+<p>The entry in row $i$, column $j$ of $AB$ is <b>row $i$ of $A$</b> dotted with <b>column $j$ of $B$</b>. Equivalently, column $j$ of $AB$ is just $A$ applied to column $j$ of $B$.</p></div>
 
 <figure>
 <svg viewBox="0 0 520 150" width="520" role="img" aria-label="shape rule diagram">
@@ -374,46 +407,46 @@ $$(AB)_{ij} = \sum_{k} A_{ik}B_{kj} \qquad (m\times \mathbf{n})\cdot(\mathbf{n}\
 <rect x="325" y="20" width="140" height="110" fill="none" stroke="var(--viz-c)" stroke-width="2"/><text x="395" y="80" text-anchor="middle">AB</text><text x="395" y="148" text-anchor="middle">m × p</text>
 <rect x="10" y="50" width="90" height="16" fill="var(--viz-a)" opacity=".25"/><rect x="230" y="40" width="18" height="90" fill="var(--viz-b)" opacity=".25"/><rect x="415" y="50" width="18" height="16" fill="var(--viz-c)" opacity=".5"/>
 </g></svg>
-<figcaption>Row $i$ of $A$ (length $n$) · column $j$ of $B$ (length $n$) → one entry of $AB$. The $n$'s must match.</figcaption>
+<figcaption>Row $i$ of $A$ (length $n$) dotted with column $j$ of $B$ (length $n$) gives one entry of $AB$. The two $n$'s must match.</figcaption>
 </figure>
 
-<h3>6.1 Properties you must know</h3>
+<h3>6.1 Rules worth knowing</h3>
 <ul>
-<li><b>Not commutative:</b> $AB \ne BA$ in general. "Rotate, then shear" is not "shear, then rotate". Try it in the playground.</li>
-<li><b>Associative:</b> $(AB)C = A(BC)$. This lets you choose the cheapest order of multiplication.</li>
-<li><b>Distributive:</b> $A(B+C)=AB+AC$.</li>
-<li><b>Transpose reverses order:</b> $(AB)^\top = B^\top A^\top$. You will use this constantly in backprop.</li>
-<li><b>Hadamard product</b> $A\odot B$ is <em>element-wise</em> (needs equal shapes) and is a different operation altogether. In NumPy, <code>A * B</code> is Hadamard and <code>A @ B</code> is the matrix product.</li>
+<li><b>Order matters:</b> $AB \ne BA$ in general. "Rotate, then slant" is not "slant, then rotate." Try both in the playground.</li>
+<li><b>Grouping doesn't matter:</b> $(AB)C = A(BC)$, so you can choose whichever order is cheapest to compute.</li>
+<li><b>Distributes over addition:</b> $A(B+C)=AB+AC$.</li>
+<li><b>Transposing reverses the order:</b> $(AB)^\top = B^\top A^\top$. You'll use this constantly in backpropagation (Module 02).</li>
+<li><b>Don't confuse it with element-wise multiplication</b>, $(A\odot B)_{ij}=A_{ij}B_{ij}$, which needs equal sizes. In NumPy, <code>A * B</code> is element-wise and <code>A @ B</code> is the matrix product.</li>
 </ul>
 
-<h3>6.2 How deep learning uses this: batches</h3>
-<p>A dense layer acting on a single input is $\mathbf{h} = W\mathbf{x}+\mathbf{b}$. On a <b>batch</b> of $B$ inputs stacked as rows of $X\in\mathbb{R}^{B\times d_{in}}$, frameworks write:</p>
-$$H = XW^\top + \mathbf{b} \quad\text{or (PyTorch stores } W\in\mathbb{R}^{d_{out}\times d_{in}}\text{)} \qquad H\in\mathbb{R}^{B\times d_{out}}$$
-<p>The bias $\mathbf{b}\in\mathbb{R}^{d_{out}}$ is added to <em>every row</em> by <b>broadcasting</b> (Section 13).</p>
-<div class="callout warn"><span class="title">Why depth needs non-linearity</span>
-<p>Two linear layers in a row: $W_2(W_1\mathbf{x}) = (W_2W_1)\mathbf{x}$, which is just <em>one</em> linear layer. A 100-layer network without activations is no more expressive than logistic regression. Activations such as ReLU break the composition and let depth add power.</p></div>
+<h3>6.2 How deep learning uses this: whole batches at once</h3>
+<p>A layer acting on one input list $\mathbf{x}$ computes $\mathbf{h} = W\mathbf{x}+\mathbf{b}$. In practice we feed many inputs at once (a <b>batch</b>), stacked as the rows of a table $X\in\mathbb{R}^{B\times d_{in}}$. One matrix product then handles the whole batch:</p>
+$$H = XW^\top + \mathbf{b},\qquad X:\ (B\times d_{in}),\quad W:\ (d_{out}\times d_{in}),\quad H:\ (B\times d_{out})$$
+<p>(PyTorch stores $W$ as $d_{out}\times d_{in}$, hence the transpose.) The bias $\mathbf{b}$ is added to every row automatically by <b>broadcasting</b> (Section 13).</p>
+<div class="callout warn"><span class="title">Why depth needs a bend</span>
+<p>Two layers with no activation in between: $W_2(W_1\mathbf{x}) = (W_2W_1)\mathbf{x}$, which is just <em>one</em> matrix. Stack a hundred such layers and you still have one matrix: no more powerful than a single layer. Activations such as ReLU break this collapse, and that's what lets depth add power.</p></div>
 
 <script type="text/code" data-lang="python" data-label="matmul, composition, batches" data-run>
 import numpy as np
-R = np.array([[0, -1], [1, 0]], dtype=float)   # rotate 90°
-S = np.array([[1, 1], [0, 1]], dtype=float)    # shear
+R = np.array([[0, -1], [1, 0]], dtype=float)   # rotate 90 degrees
+S = np.array([[1, 1], [0, 1]], dtype=float)    # shear (slant)
 print("R@S =\n", R @ S)
-print("S@R =\n", S @ R, "\n-> different! order matters")
+print("S@R =\n", S @ R, "\n-> different! the order matters")
 
 x = np.array([1.0, 2.0])
 print("R(Sx) == (RS)x ?", np.allclose(R @ (S @ x), (R @ S) @ x))
 print("(RS)^T == S^T R^T ?", np.allclose((R @ S).T, S.T @ R.T))
 
-# A dense layer on a batch
+# One layer applied to a batch of 32 images at once
 rng = np.random.default_rng(0)
 B, d_in, d_out = 32, 784, 128
 X = rng.normal(size=(B, d_in))
 W = rng.normal(size=(d_out, d_in)) * 0.01      # PyTorch-style (out, in)
 b = np.zeros(d_out)
 H = X @ W.T + b                                # (32,784)@(784,128) + (128,) -> (32,128)
-print("H shape:", H.shape, "| #params:", W.size + b.size)
+print("H shape:", H.shape, "| number of parameters:", W.size + b.size)
 
-# Collapse of stacked linear layers
+# Two layers without an activation collapse into one
 W1, W2 = rng.normal(size=(5, 3)), rng.normal(size=(2, 5))
 x = rng.normal(size=3)
 print("two layers == one layer?", np.allclose(W2 @ (W1 @ x), (W2 @ W1) @ x))
@@ -421,275 +454,291 @@ print("two layers == one layer?", np.allclose(W2 @ (W1 @ x), (W2 @ W1) @ x))
 
 <div class="exercise" data-kind="mixed">
 <ol>
-<li>$A$ is $4\times 3$, $B$ is $3\times 5$, $C$ is $5\times 2$. What is the shape of $ABC$? Is $BA$ defined?</li>
-<li>A layer maps 784 inputs to 128 outputs with a bias. How many parameters does it have?</li>
+<li>$A$ is $4\times 3$, $B$ is $3\times 5$, $C$ is $5\times 2$. What is the size of $ABC$? Can you compute $BA$?</li>
+<li>A layer takes 784 inputs and produces 128 outputs, with one bias per output. How many numbers (parameters) does it store?</li>
 <li>Compute $\begin{bmatrix}1&2\\0&1\end{bmatrix}\begin{bmatrix}3&0\\1&2\end{bmatrix}$. What is the top-left entry?</li>
 </ol>
 <span class="quiz" data-answer="100480" data-label="(2) parameters ="></span>
 <details><summary></summary>
 <ol>
-<li>$(4\times3)(3\times5)(5\times2)\to 4\times 2$. $BA$ is $(3\times 5)(4\times 3)$: inner dims 5 ≠ 4, so it is <b>not defined</b>.</li>
+<li>$(4\times3)(3\times5)(5\times2)\to 4\times 2$. $BA$ would be $(3\times 5)(4\times 3)$: the inner sizes 5 and 4 don't match, so it is <b>not defined</b>.</li>
 <li>$784\times128 + 128 = 100{,}480$.</li>
-<li>$\begin{bmatrix}1\cdot3+2\cdot1 & 0+4\\ 1 & 2\end{bmatrix}=\begin{bmatrix}5&4\\1&2\end{bmatrix}$. Top-left = 5.</li>
+<li>$\begin{bmatrix}1\cdot3+2\cdot1 & 0+4\\ 1 & 2\end{bmatrix}=\begin{bmatrix}5&4\\1&2\end{bmatrix}$, so the top-left entry is 5.</li>
 </ol></details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-special">
 <h2>7. Special matrices you'll meet everywhere</h2>
+<p>A few kinds of matrices show up so often that they have names. Each has a simple geometric personality:</p>
 <table>
-<tr><th>Type</th><th>Definition</th><th>Geometry / why it matters</th></tr>
-<tr><td><b>Identity</b> $I$</td><td>1s on the diagonal, 0 elsewhere</td><td>does nothing: $I\mathbf{x}=\mathbf{x}$. Residual connections compute $\mathbf{x} + f(\mathbf{x})$, i.e. "identity plus a correction".</td></tr>
-<tr><td><b>Diagonal</b> $D$</td><td>non-zeros only on the diagonal</td><td>scales each axis independently. Cheap: $D\mathbf{x} = \mathbf{d}\odot\mathbf{x}$. LayerNorm's gain and Adam's per-parameter step sizes are diagonal scalings.</td></tr>
-<tr><td><b>Symmetric</b></td><td>$A=A^\top$</td><td>covariance matrices, Hessians, kernel/Gram matrices $X^\top X$. They have real eigenvalues and <em>orthogonal</em> eigenvectors (Section 10).</td></tr>
-<tr><td><b>Orthogonal</b> $Q$</td><td>$Q^\top Q = I$ (columns are orthonormal)</td><td>rotations and reflections: preserve lengths and angles, $\|Q\mathbf{x}\|=\|\mathbf{x}\|$, and $Q^{-1}=Q^\top$. Used in orthogonal initialisation to keep signals stable.</td></tr>
-<tr><td><b>Triangular</b></td><td>zeros above (lower) or below (upper) the diagonal</td><td>easy to solve. A causal attention mask is lower-triangular: token $t$ only sees tokens $\le t$.</td></tr>
-<tr><td><b>Positive (semi-)definite</b></td><td>symmetric and $\mathbf{x}^\top A\mathbf{x} > 0$ ($\ge 0$) for all $\mathbf{x}\neq 0$</td><td>"bowl-shaped" quadratic. Covariances are PSD; a Hessian that is PD at a point means that point is a local minimum.</td></tr>
+<tr><th>Name</th><th>Definition</th><th>What it does, and where you'll see it</th></tr>
+<tr><td><b>Identity</b> $I$</td><td>1s on the diagonal, 0 elsewhere</td><td>Does nothing: $I\mathbf{x}=\mathbf{x}$. "Residual connections" compute $\mathbf{x} + f(\mathbf{x})$: keep the input and add a correction.</td></tr>
+<tr><td><b>Diagonal</b> $D=\operatorname{diag}(\mathbf{d})$</td><td>non-zero only on the diagonal</td><td>Stretches each axis by its own amount: $D\mathbf{x} = (d_1x_1,\dots,d_nx_n)$. Cheap to use. Adam's per-weight step sizes act like this.</td></tr>
+<tr><td><b>Symmetric</b></td><td>$A=A^\top$, i.e. $A_{ij}=A_{ji}$</td><td>A mirror image across the diagonal. Covariance and curvature matrices are symmetric, and they have especially nice eigenvectors (Section 10).</td></tr>
+<tr><td><b>Orthogonal</b> $Q$</td><td>$Q^\top Q = I$: columns have length 1 and are mutually perpendicular</td><td>Pure rotations and mirror flips: lengths and angles never change, $\|Q\mathbf{x}\|=\|\mathbf{x}\|$, and undoing it is just transposing: $Q^{-1}=Q^\top$.</td></tr>
+<tr><td><b>Triangular</b></td><td>all zeros above (lower-triangular) or below the diagonal</td><td>Easy to solve. In ChatGPT-style models, a lower-triangular "mask" stops each word from seeing words that come after it.</td></tr>
+<tr><td><b>Positive definite</b></td><td>symmetric, and $\mathbf{x}^\top A\mathbf{x} \gt 0$ for every $\mathbf{x}\neq\mathbf{0}$</td><td>Describes a "bowl" shape with a single lowest point. A training loss that curves like this near a point means that point is a minimum.</td></tr>
 </table>
 
-<script type="text/code" data-lang="python" data-label="checking special properties" data-run>
+<script type="text/code" data-lang="python" data-label="checking these properties" data-run>
 import numpy as np
 th = np.pi / 6
-Q = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+Q = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])   # rotation by 30 degrees
 print("Q^T Q = I ?", np.allclose(Q.T @ Q, np.eye(2)))
 x = np.array([3.0, 4.0])
-print("length before/after rotation:", np.linalg.norm(x), np.linalg.norm(Q @ x))
+print("length before / after rotating:", np.linalg.norm(x), np.linalg.norm(Q @ x))
 
 X = np.random.default_rng(1).normal(size=(100, 3))
-G = X.T @ X                      # Gram matrix: always symmetric PSD
+G = X.T @ X                      # always symmetric, never has negative eigenvalues
 print("symmetric?", np.allclose(G, G.T), "| eigenvalues >= 0?", np.all(np.linalg.eigvalsh(G) >= -1e-9))
 
-mask = np.tril(np.ones((4, 4)))  # causal mask used in GPT-style models
+mask = np.tril(np.ones((4, 4)))  # word t may only look at words 1..t
 print("causal mask:\n", mask)
 </script>
 
 <div class="exercise" data-kind="math">
-<p>Show that for any matrix $X$, the matrix $G=X^\top X$ is symmetric and positive semi-definite. (Hint: compute $G^\top$, and write $\mathbf{v}^\top G\mathbf{v}$ as a squared norm.)</p>
+<p>Show that for any matrix $X$, the matrix $G=X^\top X$ is symmetric, and that $\mathbf{v}^\top G\mathbf{v}\ge 0$ for every $\mathbf{v}$. (Hint: use $(AB)^\top=B^\top A^\top$, then write $\mathbf{v}^\top G\mathbf{v}$ as a squared length.)</p>
 <details><summary></summary>
 <p>Symmetric: $G^\top = (X^\top X)^\top = X^\top (X^\top)^\top = X^\top X = G$.</p>
-<p>PSD: $\mathbf{v}^\top X^\top X\mathbf{v} = (X\mathbf{v})^\top(X\mathbf{v}) = \|X\mathbf{v}\|^2 \ge 0$. This is why covariance matrices $\frac1N X_c^\top X_c$ never have negative eigenvalues.</p>
+<p>Never negative: $\mathbf{v}^\top X^\top X\mathbf{v} = (X\mathbf{v})^\top(X\mathbf{v}) = \|X\mathbf{v}\|^2 \ge 0$, a squared length. This is why covariance matrices (Section 12), which have this form, never have negative eigenvalues.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-det">
-<h2>8. The determinant: how much space is stretched</h2>
-<p>Watch the shaded unit square in the playground. After the transformation it becomes a parallelogram. The <b>determinant is its signed area</b> (signed volume in 3-D):</p>
+<h2>8. The determinant: how much space gets stretched</h2>
+<p>Look at the shaded square in the playground: it starts as a 1×1 tile and becomes a slanted parallelogram. The <b>determinant</b> answers one question: <em>by what factor did areas grow or shrink?</em> (In 3-D it's volumes.) For a 2×2 matrix:</p>
 $$\det\begin{bmatrix}a&b\\c&d\end{bmatrix} = ad - bc$$
+<p>For example, $\begin{bmatrix}2&0\\0&3\end{bmatrix}$ stretches width by 2 and height by 3, so areas grow by $2\times3=6$, and indeed $ad-bc=6-0=6$. Reading the number:</p>
 <ul>
-<li>$|\det A| > 1$: space expands; $|\det A|\lt 1$: space shrinks.</li>
-<li>$\det A \lt 0$: orientation flips (like a mirror).</li>
-<li>$\det A = 0$: space is squashed into a lower dimension, information is lost and $A$ has <b>no inverse</b>.</li>
-<li>$\det(AB)=\det(A)\det(B)$: scaling factors multiply when you compose.</li>
-<li>$\det A = \prod_i \lambda_i$ (product of eigenvalues, Section 10).</li>
+<li>$|\det A| > 1$: areas grow. Between 0 and 1: areas shrink.</li>
+<li>$\det A \lt 0$: the sheet was flipped over, like a mirror image.</li>
+<li>$\det A = 0$: space is flattened (a plane onto a line, say). Information is lost, and the transformation <b>cannot be undone</b>.</li>
+<li>Doing two transformations multiplies their stretch factors: $\det(AB)=\det(A)\det(B)$.</li>
+<li>It also equals the product of the eigenvalues (Section 10): $\det A = \lambda_1\lambda_2\cdots\lambda_n$.</li>
 </ul>
 <div class="callout dl"><span class="title">Where you'll see it in deep learning</span>
-<p>Normalising flows (generative models) need $\log|\det J|$ of each layer's Jacobian to track how probability density stretches. The multivariate Gaussian density has $\det\Sigma$ in its normaliser (Module 03).</p></div>
+<p>Some image generators (normalising flows) track how each layer stretches space so they can keep probabilities correct, and that stretch is a determinant. It also appears in the formula for the bell curve in many dimensions (Module 03).</p></div>
 
 <div class="exercise" data-kind="math">
-<p>Compute $\det\begin{bmatrix}3&1\\2&4\end{bmatrix}$. Then type the matrix into the playground and check that the transformed unit square has that area. What happens to the determinant if you swap the two columns?</p>
+<p>Compute $\det\begin{bmatrix}3&1\\2&4\end{bmatrix}$. Type the matrix into the playground and check the area of the transformed square. What happens to the determinant if you swap the two columns?</p>
 <span class="quiz" data-answer="10" data-label="det ="></span>
 <details><summary></summary>
-<p>$3\cdot4-1\cdot2=10$. Swapping columns gives $\begin{bmatrix}1&3\\4&2\end{bmatrix}$ with $\det = 2-12 = -10$: the same area with flipped orientation, because $\hat\imath$ and $\hat\jmath$ have swapped roles.</p>
+<p>$3\cdot4-1\cdot2=10$. Swapping columns gives $\begin{bmatrix}1&3\\4&2\end{bmatrix}$ with $\det = 2-12 = -10$: the same area, but flipped over, because $\hat\imath$ and $\hat\jmath$ swapped places.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-inverse">
-<h2>9. Inverse, rank, solving systems and least squares</h2>
-<h3>9.1 Inverse</h3>
-<p>$A^{-1}$ undoes $A$: $A^{-1}A = AA^{-1} = I$. It exists only for <b>square</b> matrices with $\det A\ne0$. For 2×2:</p>
+<h2>9. Undoing a matrix, solving equations, and fitting data</h2>
+<h3>9.1 The inverse: an undo button</h3>
+<p>If $A$ moves space, its <b>inverse</b> $A^{-1}$ moves everything back: $A^{-1}A = AA^{-1} = I$. Only square matrices that don't flatten space ($\det A\ne0$) have one. You can't un-flatten, just as you can't un-scramble an egg. For 2×2:</p>
 $$\begin{bmatrix}a&b\\c&d\end{bmatrix}^{-1} = \frac{1}{ad-bc}\begin{bmatrix}d&-b\\-c&a\end{bmatrix}$$
-<p>Also $(AB)^{-1}=B^{-1}A^{-1}$: to undo "B then A", first undo A, then undo B.</p>
+<p>Notice the division by $ad-bc$: it is impossible exactly when the determinant is 0. Undoing two steps also happens in reverse order, $(AB)^{-1}=B^{-1}A^{-1}$, just like taking off shoes before socks.</p>
 
-<h3>9.2 Systems of linear equations</h3>
-<p>The system $2x+y=5,\ x+y=3$ is $A\mathbf{x}=\mathbf{b}$ with $A=\begin{bmatrix}2&1\\1&1\end{bmatrix}$. Geometrically it asks: <b>which input vector does $A$ send to $\mathbf{b}$?</b> If $A$ is invertible there is exactly one answer, $\mathbf{x}=A^{-1}\mathbf{b}$.</p>
-<div class="callout warn"><span class="title">Numerical practice</span>
-<p>In code, prefer <code>np.linalg.solve(A, b)</code> over <code>np.linalg.inv(A) @ b</code>. It is faster and more accurate. You almost never need an explicit inverse.</p></div>
+<h3>9.2 Solving equations</h3>
+<p>"Two coffees and a cake cost 5; one coffee and a cake cost 3. What does each cost?" In matrix form, with $\mathbf{x}=(\text{coffee}, \text{cake})$:</p>
+$$\underbrace{\begin{bmatrix}2&1\\1&1\end{bmatrix}}_{A}\mathbf{x}=\underbrace{\begin{bmatrix}5\\3\end{bmatrix}}_{\mathbf{b}}\quad\Longrightarrow\quad \mathbf{x}=A^{-1}\mathbf{b}=\begin{bmatrix}2\\1\end{bmatrix}$$
+<p>Geometrically it asks: <b>which input does $A$ send to $\mathbf{b}$?</b> When $A$ can be undone, there is exactly one answer.</p>
+<div class="callout warn"><span class="title">In code</span>
+<p>Use <code>np.linalg.solve(A, b)</code> rather than <code>np.linalg.inv(A) @ b</code>. It's faster and more accurate. You almost never need to compute an inverse explicitly.</p></div>
 
-<h3>9.3 Rank, column space, null space</h3>
+<h3>9.3 Rank, column space and null space</h3>
 <ul>
-<li><b>Column space</b> $\mathcal{C}(A)$: all possible outputs $A\mathbf{x}$, i.e. the span of the columns.</li>
-<li><b>Rank</b>: the dimension of the column space, which is the number of independent columns (= independent rows).</li>
-<li><b>Null space</b> $\mathcal{N}(A)$: all $\mathbf{x}$ with $A\mathbf{x}=\mathbf{0}$, the directions that get crushed.</li>
-<li><b>Rank–nullity:</b> for $A\in\mathbb{R}^{m\times n}$, $\operatorname{rank}(A) + \dim\mathcal{N}(A) = n$.</li>
+<li><b>Column space</b> $\mathcal{C}(A)$: every output the matrix can produce, i.e. the span of its columns.</li>
+<li><b>Rank</b>: how many genuinely independent directions survive the transformation, i.e. the dimension of the column space. A 3×3 matrix that flattens space onto a plane has rank 2.</li>
+<li><b>Null space</b> $\mathcal{N}(A)=\{\mathbf{x}: A\mathbf{x}=\mathbf{0}\}$: all the inputs that get crushed to zero, the information the matrix throws away.</li>
+<li>These balance out. For $A\in\mathbb{R}^{m\times n}$: $\operatorname{rank}(A) + \dim\mathcal{N}(A) = n$. Every input direction either survives or gets crushed.</li>
 </ul>
-<p>A square matrix is invertible ⇔ full rank ⇔ $\det\ne0$ ⇔ null space is only $\{\mathbf{0}\}$ ⇔ no zero eigenvalue. These are all the same fact seen from different sides.</p>
+<p>For a square matrix, these statements are all the same fact seen from different angles: <em>can be undone</em> ⇔ <em>full rank</em> ⇔ $\det\ne0$ ⇔ <em>only $\mathbf{0}$ gets crushed</em> ⇔ <em>no eigenvalue is 0</em>.</p>
 
-<h3>9.4 Least squares: when there's no exact solution</h3>
-<p>With more equations than unknowns (tall $X\in\mathbb{R}^{N\times d}$, $N\gg d$, which is the usual situation with data), usually no exact solution exists. We minimise the squared error instead:</p>
-$$\min_{\mathbf{w}} \|X\mathbf{w}-\mathbf{y}\|^2$$
-<p>Just as with projection in Section 3, the best fit makes the residual <b>orthogonal to the column space</b>: $X^\top(X\mathbf{w}-\mathbf{y})=\mathbf{0}$. This gives the <b>normal equations</b>:</p>
-$$X^\top X\,\mathbf{w} = X^\top\mathbf{y}\quad\Longrightarrow\quad \mathbf{w}^\star = (X^\top X)^{-1}X^\top\mathbf{y} = X^{+}\mathbf{y}$$
-<p>$X^+$ is the <b>Moore–Penrose pseudo-inverse</b>. This is linear regression in closed form. Neural nets replace "solve in one step" with "descend the gradient of the same squared error" (Module 04) because their models aren't linear.</p>
+<h3>9.4 Fitting a line to noisy data (least squares)</h3>
+<p>Real data is noisy. Imagine 200 measured points that roughly follow a straight line. No single line passes through all of them, so there's no exact solution. Instead we look for the line that is <em>closest</em>: the one that makes the total squared error smallest. With one data point per row of $X\in\mathbb{R}^{N\times d}$ and targets $\mathbf{y}$:</p>
+$$\text{error}(\mathbf{w})=\|X\mathbf{w}-\mathbf{y}\|^2=\sum_{i=1}^{N}\big(\text{prediction}_i-y_i\big)^2,\qquad \text{find } \mathbf{w} \text{ that makes this smallest}$$
+<p>Same trick as projection (Section 3.3): the best fit leaves an error that is <b>perpendicular to every column</b> of $X$, so $X^\top(X\mathbf{w}-\mathbf{y})=\mathbf{0}$. Rearranging gives the <b>normal equations</b> and their solution:</p>
+$$X^\top X\,\mathbf{w} = X^\top\mathbf{y}\quad\Longrightarrow\quad \mathbf{w}^\star = (X^\top X)^{-1}X^\top\mathbf{y}$$
+<p>The matrix $X^{+}=(X^\top X)^{-1}X^\top$ is called the <b>pseudo-inverse</b>: the closest thing to an inverse for a non-square matrix. This is linear regression solved in one step. Neural networks minimise the same kind of error, but their models are too complicated for a one-step formula, so they walk downhill step by step instead (Module 04).</p>
 
 <script type="text/code" data-lang="python" data-label="solve, rank, null space, least squares" data-run>
 import numpy as np
 A = np.array([[2., 1.], [1., 1.]])
 b = np.array([5., 3.])
-print("solve:", np.linalg.solve(A, b))           # [2, 1]
+print("coffee, cake =", np.linalg.solve(A, b))   # [2, 1]
 print("A^-1 :\n", np.linalg.inv(A))
 
-S = np.array([[1., 2.], [2., 4.]])                # dependent columns
+S = np.array([[1., 2.], [2., 4.]])                # second column = 2 x first
 print("rank S:", np.linalg.matrix_rank(S), "| det S:", np.linalg.det(S))
-print("null-space vector (2,-1) -> S@v =", S @ np.array([2., -1.]))
+print("a crushed input (2,-1) -> S @ v =", S @ np.array([2., -1.]))
 
-# Least squares = linear regression
+# Least squares = fitting a line to noisy points
 rng = np.random.default_rng(0)
 N = 200
 x = rng.uniform(-3, 3, N)
-y = 1.5 * x - 0.7 + rng.normal(0, 0.5, N)          # true slope 1.5, intercept -0.7
-X = np.column_stack([x, np.ones(N)])               # add a column of 1s for the intercept
+y = 1.5 * x - 0.7 + rng.normal(0, 0.5, N)          # true slope 1.5, intercept -0.7, plus noise
+X = np.column_stack([x, np.ones(N)])               # a column of 1s lets the line have an intercept
 w_normal = np.linalg.solve(X.T @ X, X.T @ y)       # normal equations
 w_lstsq, *_ = np.linalg.lstsq(X, y, rcond=None)    # what you'd use in practice
-print("normal eq :", w_normal.round(3))
-print("lstsq     :", w_lstsq.round(3))
-print("residual ⟂ columns? X^T r =", (X.T @ (X @ w_lstsq - y)).round(8))
+print("normal equations:", w_normal.round(3))
+print("lstsq           :", w_lstsq.round(3))
+print("error is perpendicular to the columns? X^T r =", (X.T @ (X @ w_lstsq - y)).round(8))
 </script>
 
 <div class="exercise" data-kind="math">
-<p>(1) Find the inverse of $\begin{bmatrix}2&1\\1&1\end{bmatrix}$ using the 2×2 formula and verify $AA^{-1}=I$. (2) A $5\times 8$ matrix has rank 3. What is the dimension of its null space?</p>
-<span class="quiz" data-answer="5" data-label="(2) dim null space ="></span>
+<p>(1) Find the inverse of $\begin{bmatrix}2&1\\1&1\end{bmatrix}$ with the 2×2 formula and check that $AA^{-1}=I$. (2) A $5\times 8$ matrix has rank 3. How many independent input directions get crushed to zero (the dimension of its null space)?</p>
+<span class="quiz" data-answer="5" data-label="(2) null space dimension ="></span>
 <details><summary></summary>
-<p>(1) $\det = 1$, so $A^{-1}=\begin{bmatrix}1&-1\\-1&2\end{bmatrix}$. Check: $\begin{bmatrix}2-1 & -2+2\\ 1-1 & -1+2\end{bmatrix}=I$ ✓.</p>
-<p>(2) Rank–nullity: $3 + \dim\mathcal{N} = n = 8$ (the number of <em>columns</em>), so the null space has dimension 5.</p>
+<p>(1) $\det = 2-1 = 1$, so $A^{-1}=\begin{bmatrix}1&-1\\-1&2\end{bmatrix}$. Check: $\begin{bmatrix}2-1 & -2+2\\ 1-1 & -1+2\end{bmatrix}=I$.</p>
+<p>(2) Inputs have 8 entries (one per column). Since $3 + \dim\mathcal{N} = 8$, the null space has dimension 5: five independent input directions are lost.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-eigen">
 <h2>10. Eigenvalues and eigenvectors</h2>
-<p>Go back to the playground and choose the <b>symmetric</b> preset $\begin{bmatrix}2&1\\1&2\end{bmatrix}$. Drag the orange vector $\mathbf{x}$ around. Most vectors get <b>knocked off their own line</b>: $A\mathbf{x}$ points in a new direction. But along two special lines (dashed violet), vectors <b>stay on their line</b> and are only stretched. Those are the eigenvectors.</p>
+<p>Think of a spinning globe. Almost every point on it moves to a new direction, except the points on the axis, which stay on the axis. Or stretch a rubber sheet sideways: most arrows drawn on it get tilted, but an arrow drawn exactly sideways just gets longer, and an arrow drawn exactly upright stays upright. Every matrix has such special directions where it acts in the simplest possible way, by <b>stretching without turning</b>. They are its <b>eigenvectors</b>, and the stretch factors are its <b>eigenvalues</b>.</p>
+<p>See it for yourself: in the playground, choose the <b>symmetric</b> preset $\begin{bmatrix}2&1\\1&2\end{bmatrix}$ and drag the orange arrow $\mathbf{x}$ around. Most of the time $A\mathbf{x}$ points somewhere new. Along the two dashed violet lines, $A\mathbf{x}$ stays on the same line, just longer or shorter.</p>
 
 <div class="callout def"><span class="title">Definition</span>
-<p>A non-zero vector $\mathbf{v}$ is an <b>eigenvector</b> of a square matrix $A$ with <b>eigenvalue</b> $\lambda$ if</p>
+<p>A non-zero vector $\mathbf{v}$ is an <b>eigenvector</b> of a square matrix $A$, with <b>eigenvalue</b> $\lambda$ (the Greek letter "lambda"), if</p>
 $$A\mathbf{v} = \lambda\mathbf{v}.$$
-<p>In words: applying $A$ to $\mathbf{v}$ only scales it by $\lambda$, without rotating it off its span. "Eigen" is German for "own" or "characteristic". These are the matrix's own special directions.</p></div>
+<p>In words: applying the matrix to $\mathbf{v}$ gives the same result as multiplying $\mathbf{v}$ by a plain number. ("Eigen" is German for "own": these are the matrix's own directions.)</p></div>
 <ul>
-<li>$\lambda > 1$: stretched along that direction. $0\lt\lambda\lt1$: shrunk. $\lambda\lt0$: flipped and scaled. $\lambda = 0$: crushed to zero (the direction is in the null space).</li>
-<li>Any multiple $c\mathbf{v}$ is also an eigenvector, so what matters is the <em>direction</em>. We usually normalise to $\|\mathbf{v}\|=1$.</li>
-<li>A 2-D rotation (not by 0° or 180°) has <b>no real eigenvectors</b>, since every vector turns. Try the rotate preset: the eigen-lines disappear and the eigenvalues become complex.</li>
+<li>$\lambda > 1$: stretched along that direction. $0\lt\lambda\lt1$: shrunk. $\lambda\lt0$: flipped and scaled. $\lambda = 0$: crushed to zero.</li>
+<li>Any multiple of an eigenvector is also an eigenvector, so what really matters is the <em>direction</em>. We usually rescale it to length 1.</li>
+<li>A rotation (other than 0° or 180°) turns <em>every</em> arrow, so it has no real eigenvectors. Try the rotate preset: the violet lines disappear and the readout reports complex eigenvalues.</li>
 </ul>
 
-<h3>10.1 How to compute them: the characteristic equation</h3>
-<p>Rewrite $A\mathbf{v}=\lambda\mathbf{v}$ as $(A-\lambda I)\mathbf{v}=\mathbf{0}$. We need a <em>non-zero</em> $\mathbf{v}$ that $(A-\lambda I)$ crushes to zero. So $(A-\lambda I)$ must squash space, which means:</p>
-$$\det(A-\lambda I) = 0$$
-<p>This polynomial in $\lambda$ is the <b>characteristic polynomial</b>. Its roots are the eigenvalues. For each $\lambda$, solve $(A-\lambda I)\mathbf{v}=0$ to get the eigenvector.</p>
+<h3>10.1 How to find them</h3>
+<p>Move everything to one side: $A\mathbf{v}=\lambda\mathbf{v}$ becomes $(A-\lambda I)\mathbf{v}=\mathbf{0}$. We need a <em>non-zero</em> $\mathbf{v}$ that the matrix $(A-\lambda I)$ crushes to zero. A matrix can only crush a non-zero vector if it flattens space, i.e. its determinant is zero (Section 8). That gives an equation for $\lambda$ alone:</p>
+$$\det(A-\lambda I) = 0 \qquad\text{(the "characteristic equation")}$$
+<p>Solve it for $\lambda$, then plug each $\lambda$ back into $(A-\lambda I)\mathbf{v}=\mathbf{0}$ to find its direction $\mathbf{v}$.</p>
 
 <div class="callout"><span class="title">Worked example: $A=\begin{bmatrix}2&1\\1&2\end{bmatrix}$</span>
-<p><b>Step 1, characteristic polynomial.</b></p>
-$$\det\begin{bmatrix}2-\lambda&1\\1&2-\lambda\end{bmatrix}=(2-\lambda)^2-1 = \lambda^2-4\lambda+3 = (\lambda-3)(\lambda-1)$$
-<p><b>Step 2, eigenvalues:</b> $\lambda_1=3$, $\lambda_2=1$.</p>
-<p><b>Step 3, eigenvector for $\lambda_1=3$:</b> $(A-3I)\mathbf{v}=\begin{bmatrix}-1&1\\1&-1\end{bmatrix}\mathbf{v}=0 \Rightarrow v_1=v_2$, so $\mathbf{v}_1=\begin{bmatrix}1\\1\end{bmatrix}$ (normalised: $\frac1{\sqrt2}(1,1)$).</p>
-<p><b>Step 4, eigenvector for $\lambda_2=1$:</b> $\begin{bmatrix}1&1\\1&1\end{bmatrix}\mathbf{v}=0 \Rightarrow v_1=-v_2$, so $\mathbf{v}_2=\begin{bmatrix}1\\-1\end{bmatrix}$.</p>
-<p><b>Check:</b> $A\begin{bmatrix}1\\1\end{bmatrix}=\begin{bmatrix}3\\3\end{bmatrix}=3\begin{bmatrix}1\\1\end{bmatrix}$ ✓. Also note $\mathbf{v}_1\perp\mathbf{v}_2$, since $A$ is symmetric.</p>
+<p><b>Step 1: set up the equation.</b> Subtract $\lambda$ from the diagonal and take the determinant:</p>
+$$\det\begin{bmatrix}2-\lambda&1\\1&2-\lambda\end{bmatrix}=(2-\lambda)^2-1 = \lambda^2-4\lambda+3 = (\lambda-3)(\lambda-1)=0$$
+<p><b>Step 2: the eigenvalues</b> are $\lambda_1=3$ and $\lambda_2=1$.</p>
+<p><b>Step 3: direction for $\lambda_1=3$.</b> $(A-3I)\mathbf{v}=\begin{bmatrix}-1&1\\1&-1\end{bmatrix}\mathbf{v}=\mathbf{0}$ forces $v_1=v_2$, so $\mathbf{v}_1=\begin{bmatrix}1\\1\end{bmatrix}$ (the diagonal line).</p>
+<p><b>Step 4: direction for $\lambda_2=1$.</b> $\begin{bmatrix}1&1\\1&1\end{bmatrix}\mathbf{v}=\mathbf{0}$ forces $v_1=-v_2$, so $\mathbf{v}_2=\begin{bmatrix}1\\-1\end{bmatrix}$.</p>
+<p><b>Check:</b> $A\begin{bmatrix}1\\1\end{bmatrix}=\begin{bmatrix}3\\3\end{bmatrix}=3\begin{bmatrix}1\\1\end{bmatrix}$. In plain words: this matrix triples everything along the diagonal $(1,1)$ and leaves the anti-diagonal $(1,-1)$ unchanged. Notice the two directions are perpendicular; that happens because $A$ is symmetric.</p>
 </div>
-<div class="callout intuition"><span class="title">Two shortcuts for 2×2 (and n×n)</span>
-<p>$\lambda_1+\lambda_2+\dots = \operatorname{tr}(A)$ and $\lambda_1\lambda_2\cdots = \det(A)$. For a 2×2 matrix, the eigenvalues are the two numbers with sum = trace and product = det: $\lambda = \tfrac{\operatorname{tr}}{2}\pm\sqrt{\tfrac{\operatorname{tr}^2}{4}-\det}$. Above: tr = 4, det = 3, giving 3 and 1 ✓.</p></div>
+<div class="callout intuition"><span class="title">Two shortcuts</span>
+<p>The eigenvalues always add up to the trace and multiply to the determinant: $\lambda_1+\dots+\lambda_n = \operatorname{tr}(A)$ and $\lambda_1\cdots\lambda_n = \det(A)$. For a 2×2 matrix that pins them down completely:</p>
+$$\lambda = \frac{\operatorname{tr}A}{2}\pm\sqrt{\left(\frac{\operatorname{tr}A}{2}\right)^2-\det A}$$
+<p>Above: trace 4, determinant 3, so $\lambda = 2\pm\sqrt{4-3} = 3$ or $1$.</p></div>
 
 <div class="exercise" data-kind="math">
-<p>Find the eigenvalues and eigenvectors of $A=\begin{bmatrix}4&1\\2&3\end{bmatrix}$ by hand. Then enter it in the playground to confirm the eigen-lines.</p>
+<p>Find the eigenvalues and eigenvectors of $A=\begin{bmatrix}4&1\\2&3\end{bmatrix}$ by hand. Then type it into the playground to see the eigen-lines.</p>
 <span class="quiz" data-answer="5" data-label="largest eigenvalue ="></span>
 <details><summary></summary>
-<p>tr = 7, det = 12 − 2 = 10. $\lambda^2-7\lambda+10=(\lambda-5)(\lambda-2)$, so $\lambda=5,2$.</p>
-<p>$\lambda=5$: $\begin{bmatrix}-1&1\\2&-2\end{bmatrix}\mathbf{v}=0\Rightarrow \mathbf{v}=(1,1)$. $\lambda=2$: $\begin{bmatrix}2&1\\2&1\end{bmatrix}\mathbf{v}=0\Rightarrow \mathbf{v}=(1,-2)$.</p>
-<p>These are <em>not</em> orthogonal ($(1,1)\cdot(1,-2)=-1$) because $A$ is not symmetric.</p>
+<p>Trace 7, determinant $12 - 2 = 10$. Then $\lambda^2-7\lambda+10=(\lambda-5)(\lambda-2)=0$, so $\lambda=5$ or $2$.</p>
+<p>$\lambda=5$: $\begin{bmatrix}-1&1\\2&-2\end{bmatrix}\mathbf{v}=\mathbf{0}$ gives $\mathbf{v}=(1,1)$. $\lambda=2$: $\begin{bmatrix}2&1\\2&1\end{bmatrix}\mathbf{v}=\mathbf{0}$ gives $\mathbf{v}=(1,-2)$.</p>
+<p>These two are <em>not</em> perpendicular ($(1,1)\cdot(1,-2)=-1$) because this $A$ is not symmetric.</p>
 </details></div>
 
-<h3>10.2 Eigendecomposition: the matrix in its own coordinates</h3>
-<p>If an $n\times n$ matrix has $n$ independent eigenvectors, stack them as columns of $V$ and the eigenvalues in $\Lambda=\operatorname{diag}(\lambda_1,\dots,\lambda_n)$. All $n$ equations $A\mathbf{v}_i=\lambda_i\mathbf{v}_i$ at once read $AV=V\Lambda$, so</p>
-$$A = V\Lambda V^{-1}.$$
-<p>Read right to left: <b>$V^{-1}$</b> converts $\mathbf{x}$ into eigen-coordinates; <b>$\Lambda$</b> scales each coordinate independently (easy!); <b>$V$</b> converts back. In its eigenbasis, every diagonalisable matrix is just a diagonal scaling.</p>
+<h3>10.2 Eigendecomposition: looking at a matrix from its own point of view</h3>
+<p>If you describe vectors using the eigenvectors as your axes, the matrix becomes trivially simple: it just stretches each axis by its own eigenvalue. Writing that down: put the eigenvectors as columns of $V$ and the eigenvalues on the diagonal of $\Lambda$ ("capital lambda"). All the equations $A\mathbf{v}_i=\lambda_i\mathbf{v}_i$ together say $AV=V\Lambda$, so</p>
+$$A = V\Lambda V^{-1},\qquad V=\begin{bmatrix}|&&|\\\mathbf{v}_1&\cdots&\mathbf{v}_n\\|&&|\end{bmatrix},\quad \Lambda=\begin{bmatrix}\lambda_1&&\\&\ddots&\\&&\lambda_n\end{bmatrix}.$$
+<p>Read it right to left as three steps: <b>$V^{-1}$</b> rewrites $\mathbf{x}$ in eigenvector coordinates; <b>$\Lambda$</b> stretches each coordinate by its eigenvalue; <b>$V$</b> converts back to ordinary coordinates.</p>
 
-<h3>10.3 Why this is powerful: repeated application</h3>
+<h3>10.3 Why this is powerful: applying a matrix many times</h3>
+<p>Think of compound interest. Money growing at 10% a year becomes $1.1^{100}\approx 13{,}780$ times larger after 100 years; shrinking by 10% a year, it becomes $0.9^{100}\approx 0.00003$ of itself. Applying a matrix $k$ times works the same way, separately along each eigen-direction:</p>
 $$A^k = V\Lambda^k V^{-1},\qquad \Lambda^k=\operatorname{diag}(\lambda_1^k,\dots,\lambda_n^k)$$
-<p>Apply a matrix 100 times and each eigen-direction is scaled by $\lambda_i^{100}$. Directions with $|\lambda|>1$ <b>explode</b>, those with $|\lambda|\lt1$ <b>vanish</b>, and the largest $|\lambda|$ dominates. This is the reason for:</p>
-<div class="callout dl"><span class="title">Deep learning connection: exploding and vanishing gradients</span>
-<p>In a recurrent network, the gradient flowing back $T$ time steps is multiplied by (roughly) the same weight matrix $W$ about $T$ times. If $W$'s largest eigenvalue magnitude is 1.1, then $1.1^{100}\approx 13{,}780$ (explosion). If it is 0.9, then $0.9^{100}\approx 0.00003$ (vanishing). This one fact explains why LSTMs, gradient clipping, careful initialisation and residual connections were invented (Modules 05 & 07).</p></div>
+<p>Directions with $|\lambda|>1$ <b>explode</b>, directions with $|\lambda|\lt1$ <b>fade away</b>, and the largest $|\lambda|$ eventually dominates everything.</p>
+<div class="callout dl"><span class="title">The famous deep learning problem this explains</span>
+<p>In a recurrent network (which reads text word by word), the training signal travelling back through 100 words gets multiplied by roughly the same weight matrix 100 times. If that matrix's largest eigenvalue is 1.1, the signal grows about 13,780-fold and "explodes"; if it's 0.9, the signal shrinks to almost nothing and "vanishes." This single fact is why LSTMs, gradient clipping, careful initialisation and residual connections were invented (Modules 05 and 07).</p></div>
 
-<p>The same idea gives the <b>power iteration</b> algorithm: multiply a random vector by $A$ repeatedly and normalise. It converges to the dominant eigenvector. PageRank works this way, and so does "spectral normalisation" in GANs.</p>
+<p>The same idea gives a simple way to find the dominant eigenvector, called <b>power iteration</b>: start with any random vector and keep applying the matrix, rescaling to length 1 each time so the numbers don't blow up:</p>
+$$\mathbf{x}_{k+1}=\frac{A\mathbf{x}_k}{\|A\mathbf{x}_k\|}\qquad\longrightarrow\qquad \text{the eigenvector with the largest } |\lambda|$$
+<p>Google's original PageRank worked this way. Once you have the direction, the matching eigenvalue comes from the <b>Rayleigh quotient</b>, which measures how much $A$ stretches $\mathbf{x}$ along itself:</p>
+$$R(\mathbf{x})=\frac{\mathbf{x}^\top A\mathbf{x}}{\mathbf{x}^\top\mathbf{x}}\qquad(\text{equals } \lambda \text{ when } \mathbf{x} \text{ is an eigenvector})$$
 
 <script type="text/code" data-lang="python" data-label="eigen in NumPy + power iteration" data-run>
 import numpy as np
 A = np.array([[2., 1.], [1., 2.]])
-vals, vecs = np.linalg.eig(A)        # columns of vecs are eigenvectors
+vals, vecs = np.linalg.eig(A)        # the columns of vecs are the eigenvectors
 print("eigenvalues:", vals)
-print("eigenvectors (columns):\n", vecs.round(4))
+print("eigenvectors (as columns):\n", vecs.round(4))
 for i in range(2):
     v = vecs[:, i]
-    print(f"A v{i} = {A @ v}  vs  λ v{i} = {vals[i] * v}")
+    print(f"A v{i} = {A @ v}   vs   λ v{i} = {vals[i] * v}")
 
-# Reconstruct A = V Λ V^-1
+# Rebuild A from its pieces: A = V Λ V^-1
 V, L = vecs, np.diag(vals)
 print("V Λ V^-1 == A ?", np.allclose(V @ L @ np.linalg.inv(V), A))
 
-# Power iteration: find the dominant eigenvector by repeated multiplication
+# Power iteration: keep multiplying by A and rescaling
 x = np.random.default_rng(0).normal(size=2)
 for k in range(20):
     x = A @ x
     x = x / np.linalg.norm(x)
-print("power iteration ->", x.round(4), " Rayleigh quotient λ ≈", (x @ A @ x).round(4))
+print("power iteration ->", x.round(4), "  Rayleigh quotient ≈", (x @ A @ x).round(4))
 
-# Exploding / vanishing with repeated multiplication
+# Compound growth along an eigen-direction
 for lam in [0.9, 1.0, 1.1]:
-    print(f"λ={lam}: λ^100 = {lam**100:.3e}")
+    print(f"λ = {lam}:  λ^100 = {lam**100:.3e}")
 </script>
 
-<h3>10.4 Symmetric matrices: the spectral theorem</h3>
-<p>Symmetric matrices ($A=A^\top$) behave especially well, and they appear constantly (covariances, Hessians, Gram matrices):</p>
+<h3>10.4 Symmetric matrices: the nicest case</h3>
+<p>Symmetric matrices ($A=A^\top$) appear constantly: covariance matrices that describe how data spreads, and curvature matrices that describe the shape of a training loss. They behave as nicely as possible:</p>
 <div class="callout def"><span class="title">Spectral theorem</span>
-<p>Every real symmetric matrix has <b>real</b> eigenvalues and an <b>orthonormal</b> set of eigenvectors. So $V$ is orthogonal ($V^{-1}=V^\top$) and</p>
-$$A = Q\Lambda Q^\top = \sum_{i=1}^n \lambda_i\,\mathbf{q}_i\mathbf{q}_i^\top .$$
-<p>Geometrically, a symmetric matrix <b>stretches space along perpendicular axes</b>, with no shearing. The unit circle becomes an ellipse whose axes are the eigenvectors, with semi-axis lengths $|\lambda_i|$. Check it in the playground.</p></div>
+<p>Every real symmetric matrix has <b>real</b> eigenvalues and eigenvectors that are all <b>mutually perpendicular</b>. So $V$ is a rotation $Q$, with $Q^{-1}=Q^\top$, and</p>
+$$A = Q\Lambda Q^\top = \lambda_1\mathbf{q}_1\mathbf{q}_1^\top+\dots+\lambda_n\mathbf{q}_n\mathbf{q}_n^\top .$$
+<p>Geometrically, a symmetric matrix simply <b>stretches space along perpendicular axes</b>, with no slanting. A circle becomes an ellipse whose axes are the eigenvectors and whose half-widths are $|\lambda_i|$. Check it in the playground with the symmetric preset.</p></div>
 
-<h3>10.5 Quadratic forms and definiteness: the shape of a loss surface</h3>
-<p>The expression $f(\mathbf{x})=\mathbf{x}^\top A\mathbf{x}$ (with $A$ symmetric) is a <b>quadratic form</b>. Writing $\mathbf{x}$ in eigen-coordinates $\mathbf{y}=Q^\top\mathbf{x}$ gives</p>
-$$\mathbf{x}^\top A\mathbf{x} = \sum_i \lambda_i y_i^2 .$$
+<h3>10.5 Bowls and saddles: the shape of a loss landscape</h3>
+<p>Picture a landscape of hills and valleys, where height means "how wrong the model is". Near any point, the landscape is roughly a curved surface described by an expression of the form $f(\mathbf{x})=\mathbf{x}^\top A\mathbf{x}$ (called a <b>quadratic form</b>; for two variables it is just $a x_1^2 + 2b\,x_1x_2 + c\,x_2^2$). Measured along the eigenvector axes ($\mathbf{y}=Q^\top\mathbf{x}$), the cross terms disappear:</p>
+$$\mathbf{x}^\top A\mathbf{x} = \lambda_1 y_1^2+\lambda_2y_2^2+\dots+\lambda_ny_n^2 .$$
+<p>So the eigenvalues are the <b>curvatures</b> along each axis:</p>
 <ul>
-<li>All $\lambda_i>0$ → <b>positive definite</b>: a bowl, with a unique minimum at 0.</li>
-<li>Mixed signs → a <b>saddle</b>: down in some directions, up in others.</li>
-<li>Some $\lambda_i=0$ → flat valleys.</li>
+<li>All $\lambda_i>0$: a <b>bowl</b> (positive definite), with a single lowest point.</li>
+<li>Mixed signs: a <b>saddle</b>, shaped like a horse saddle or a Pringles chip: downhill one way, uphill another.</li>
+<li>Some $\lambda_i=0$: a flat valley floor.</li>
 </ul>
-<div class="callout dl"><span class="title">Deep learning connection: curvature and the Hessian</span>
-<p>Near a point, a loss function looks like a quadratic whose matrix is the <b>Hessian</b> (second derivatives, Module 02). Its eigenvalues are the curvatures along each direction. When the largest is much bigger than the smallest (a large <b>condition number</b> $\lambda_{\max}/\lambda_{\min}$), the valley is long and narrow. Gradient descent then zig-zags across it, which is why we use momentum, Adam and normalisation layers. Most critical points in high-dimensional networks are <b>saddles</b> (mixed-sign eigenvalues), not bad local minima.</p></div>
+<div class="callout dl"><span class="title">Curvature and training</span>
+<p>The matrix of curvatures of a loss is called the <b>Hessian</b> (Module 02). When the steepest curvature is far larger than the gentlest, measured by the <b>condition number</b> $\lambda_{\max}/\lambda_{\min}$, the valley is long and narrow. Simple training then zig-zags from wall to wall instead of going along the valley, which is the reason for tools like momentum, Adam and normalisation layers (Module 05). In large networks, most flat spots turn out to be saddles rather than bad valleys.</p></div>
 
 <div class="exercise" data-kind="mixed">
-<p>(1) If $A$ has eigenvalues 3 and 1 (like our example), what are the eigenvalues of $A^{10}$, $A^{-1}$, and $A+2I$? (2) In code, compute $\mathbf{x}^\top A\mathbf{x}$ for 1000 random unit vectors $\mathbf{x}$, with $A=\begin{bmatrix}2&1\\1&2\end{bmatrix}$. What are the min and max values you get, and why?</p>
+<p>(1) $A$ has eigenvalues 3 and 1. What are the eigenvalues of $A^{10}$, $A^{-1}$ and $A+2I$? (2) In code, compute the Rayleigh quotient $\mathbf{x}^\top A\mathbf{x}$ for 1000 random length-1 vectors $\mathbf{x}$, with $A=\begin{bmatrix}2&1\\1&2\end{bmatrix}$. What are the smallest and largest values you get, and why?</p>
 <details><summary></summary>
-<p>(1) Same eigenvectors throughout. $A^{10}$: $3^{10}=59049$ and $1$. $A^{-1}$: $1/3$ and $1$. $A+2I$: $5$ and $3$ (adding $cI$ shifts every eigenvalue by $c$; this is why adding a small "damping" $\epsilon I$ makes a matrix invertible).</p>
-<p>(2) Min ≈ 1, max ≈ 3: for unit vectors the quadratic form (the <b>Rayleigh quotient</b>) always lies between $\lambda_{\min}$ and $\lambda_{\max}$, and reaches them at the eigenvectors.</p>
+<p>(1) The eigenvectors stay the same in all three cases. $A^{10}$: $3^{10}=59049$ and $1$. $A^{-1}$: $1/3$ and $1$ (undoing a triple-stretch is a third). $A+2I$: $5$ and $3$. Adding $cI$ shifts every eigenvalue by $c$, which is why adding a tiny $\epsilon I$ makes a nearly-flattening matrix safely invertible.</p>
+<p>(2) Smallest ≈ 1, largest ≈ 3. For length-1 vectors the Rayleigh quotient always lies between the smallest and largest eigenvalue, reaching them exactly at the eigenvectors.</p>
 <script type="text/code" data-lang="python" data-label="Rayleigh quotient experiment" data-run>
 import numpy as np
 A = np.array([[2., 1.], [1., 2.]])
 X = np.random.default_rng(0).normal(size=(1000, 2))
-X /= np.linalg.norm(X, axis=1, keepdims=True)
-q = np.einsum('ni,ij,nj->n', X, A, X)     # x^T A x for every row
+X /= np.linalg.norm(X, axis=1, keepdims=True)   # make every row length 1
+q = np.einsum('ni,ij,nj->n', X, A, X)          # x^T A x for every row
 print(q.min().round(4), q.max().round(4))
 </script>
 </details></div>
 
 <div class="exercise" data-kind="reflect">
-<p>Explain in your own words, without formulas, why the eigenvectors of a matrix are "the directions where the matrix is simplest". Then explain why gradients in a plain RNN explode or vanish. Try writing this as if teaching a friend.</p>
+<p>Without formulas, explain to a friend (1) why eigenvectors are "the directions where a matrix is simplest", and (2) why the training signal in a recurrent network tends to explode or vanish.</p>
 <details><summary><b>Model answer</b></summary>
-<p>Most directions get both rotated and stretched by a matrix. Along an eigenvector the matrix only stretches, so it behaves like an ordinary number there. If you describe any vector as a mix of eigenvectors, the matrix just multiplies each ingredient by its own number.</p>
-<p>An RNN multiplies its gradient by the same matrix again and again across time steps. Each eigen-ingredient gets multiplied by $\lambda$ over and over. If $|\lambda|$ is above 1 it grows exponentially; if below 1 it shrinks exponentially. Over long sequences, gradients either blow up or disappear.</p>
+<p>(1) A matrix usually both turns and stretches arrows. Along an eigenvector it only stretches, so there it behaves like an ordinary number. If you describe any arrow as a mix of eigenvectors, the matrix just multiplies each ingredient by its own number.</p>
+<p>(2) A recurrent network multiplies its signal by the same matrix again and again, once per word. Each eigen-ingredient gets multiplied by its eigenvalue over and over, like compound interest. Above 1 it grows exponentially; below 1 it shrinks exponentially. Over long sentences the signal either blows up or disappears.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-svd">
 <h2>11. Singular Value Decomposition (SVD)</h2>
-<p>Eigendecomposition needs a square matrix, and works best when it is symmetric. Weight matrices are usually neither. The SVD works for <b>every</b> matrix, which is why it is the most useful factorisation in machine learning.</p>
+<p>Eigenvectors are great, but they only work for square matrices, and they're tidy only for symmetric ones. Real weight matrices are usually neither. The SVD works for <b>every</b> matrix, which makes it the single most useful tool in this module.</p>
+<p>The idea, using dough: any way you can deform a sheet of dough with a linear transformation can be done in three simple moves. <b>Turn</b> it, <b>roll</b> it out along the two axes (by different amounts), then <b>turn</b> it again. That's all the SVD says.</p>
 <div class="callout def"><span class="title">The SVD</span>
-<p>Any $A\in\mathbb{R}^{m\times n}$ can be written as</p>
-$$A = U\Sigma V^\top$$
-<p>where $U\in\mathbb{R}^{m\times m}$ and $V\in\mathbb{R}^{n\times n}$ are <b>orthogonal</b> (rotations/reflections), and $\Sigma\in\mathbb{R}^{m\times n}$ is diagonal with <b>singular values</b> $\sigma_1\ge\sigma_2\ge\dots\ge0$.</p></div>
-
-<p><b>Geometric meaning:</b> every linear transformation is <b>rotate → stretch along the axes → rotate</b>. The unit sphere always becomes an ellipsoid. The $\sigma_i$ are the ellipsoid's semi-axis lengths, the $\mathbf{u}_i$ its axis directions, and the $\mathbf{v}_i$ the input directions that map onto those axes: $A\mathbf{v}_i = \sigma_i\mathbf{u}_i$.</p>
+<p>Any matrix $A\in\mathbb{R}^{m\times n}$ can be written as</p>
+$$A = U\Sigma V^\top\qquad(\text{turn}\ \cdot\ \text{stretch}\ \cdot\ \text{turn, read right to left})$$
+<ul>
+<li>$V^\top$ ($n\times n$) and $U$ ($m\times m$) are <b>orthogonal</b>: pure rotations or flips (Section 7).</li>
+<li>$\Sigma$ ("capital sigma", $m\times n$) is diagonal. Its entries $\sigma_1\ge\sigma_2\ge\dots\ge0$ are the <b>singular values</b>: the stretch factors, always non-negative and sorted from largest to smallest.</li>
+<li>Column by column: $A\mathbf{v}_i = \sigma_i\mathbf{u}_i$. The input direction $\mathbf{v}_i$ is sent to the output direction $\mathbf{u}_i$ and stretched by $\sigma_i$.</li>
+</ul></div>
+<p>A circle always becomes an ellipse (a sphere becomes an ellipsoid). The $\sigma_i$ are the ellipse's half-widths and the $\mathbf{u}_i$ point along its axes.</p>
 
 <div class="viz" id="svdViz">
-<div class="viz-title">Interactive: SVD = rotate, stretch, rotate</div>
-<div class="viz-hint">Drag the stage slider from 0 → 3. Stage 1 applies $V^\top$ (rotates $\mathbf{v}_1,\mathbf{v}_2$ onto the axes), stage 2 applies $\Sigma$ (stretches), stage 3 applies $U$ (rotates into place). The end result is exactly $A$.</div>
+<div class="viz-title">Interactive: SVD = turn, stretch, turn</div>
+<div class="viz-hint">Drag the stage slider from 0 to 3. Stage 1 applies $V^\top$ (turns $\mathbf{v}_1,\mathbf{v}_2$ onto the axes). Stage 2 applies $\Sigma$ (stretches along the axes). Stage 3 applies $U$ (turns into the final position). The end result is exactly $A$.</div>
 <div class="row">
 <div class="canvas-wrap"><canvas></canvas></div>
 <div class="panel">
@@ -702,24 +751,29 @@ $$A = U\Sigma V^\top$$
 <div class="controls"><label>stage <input type="range" id="svdStage" min="0" max="3" step="0.01" value="0"></label><span id="svdStageName" style="font-family:var(--mono)"></span></div>
 <div class="readout" id="svdRead" style="margin-top:10px"></div>
 </div></div>
-<div class="legend"><span style="--c:var(--viz-c)">image of v₁ (→ σ₁u₁)</span><span style="--c:var(--viz-b)">image of v₂ (→ σ₂u₂)</span><span style="--c:var(--viz-a)">image of the unit circle</span></div>
+<div class="legend"><span style="--c:var(--viz-c)">where v₁ goes (ends as σ₁u₁)</span><span style="--c:var(--viz-b)">where v₂ goes (ends as σ₂u₂)</span><span style="--c:var(--viz-a)">where the unit circle goes</span></div>
 </div>
 
 <h3>11.1 Connection to eigenvalues</h3>
+<p>Multiply $A$ by its own transpose and the turns cancel out, leaving a symmetric matrix:</p>
 $$A^\top A = V\Sigma^\top U^\top U\Sigma V^\top = V(\Sigma^\top\Sigma)V^\top$$
-<p>So the right singular vectors $\mathbf{v}_i$ are the eigenvectors of the symmetric matrix $A^\top A$, and $\sigma_i=\sqrt{\lambda_i(A^\top A)}$. Likewise, the $\mathbf{u}_i$ are eigenvectors of $AA^\top$. Also: rank$(A)$ = the number of non-zero singular values.</p>
+<p>So the $\mathbf{v}_i$ are the eigenvectors of $A^\top A$, and the singular values are the square roots of its eigenvalues: $\sigma_i=\sqrt{\lambda_i(A^\top A)}$. The rank of $A$ is simply how many singular values are non-zero.</p>
 
-<h3>11.2 Low-rank approximation (Eckart–Young)</h3>
-<p>Write the SVD as a sum of rank-1 pieces, ordered by importance:</p>
-$$A = \sum_{i=1}^{r}\sigma_i\,\mathbf{u}_i\mathbf{v}_i^\top \qquad\Longrightarrow\qquad A_k=\sum_{i=1}^{k}\sigma_i\,\mathbf{u}_i\mathbf{v}_i^\top$$
-<p>Keeping the top $k$ terms gives the <b>best possible rank-$k$ approximation</b> of $A$ (in both Frobenius and spectral norm). The error is set by the singular values you threw away: $\|A-A_k\|_F^2=\sum_{i>k}\sigma_i^2$. Storing $A_k$ takes $k(m+n+1)$ numbers instead of $mn$.</p>
+<h3>11.2 Keeping only what matters: low-rank approximation</h3>
+<p>Think of a photo stored as a grid of pixel values. The SVD breaks it into a sum of simple layers, each just "one column pattern times one row pattern", ordered from most to least important:</p>
+$$A = \sigma_1\,\mathbf{u}_1\mathbf{v}_1^\top + \sigma_2\,\mathbf{u}_2\mathbf{v}_2^\top + \dots + \sigma_r\,\mathbf{u}_r\mathbf{v}_r^\top$$
+<p>Keep the first $k$ layers and drop the rest:</p>
+$$A_k=\sum_{i=1}^{k}\sigma_i\,\mathbf{u}_i\mathbf{v}_i^\top .$$
+<p>The Eckart–Young theorem says this is the <b>best possible</b> simplified version that uses only $k$ directions. The error is exactly the size of what you dropped:</p>
+$$\|A-A_k\|_F^2=\sigma_{k+1}^2+\dots+\sigma_r^2,\qquad\text{where}\quad \|M\|_F=\sqrt{\textstyle\sum_{i,j}M_{ij}^2}$$
+<p>(The <b>Frobenius norm</b> $\|M\|_F$ is just the ordinary length of a matrix, treating all its entries as one long list.) Storing $A_k$ takes $k(m+n+1)$ numbers instead of $mn$, which is a huge saving when $k$ is small.</p>
 
-<div class="callout dl"><span class="title">Deep learning connections</span>
+<div class="callout dl"><span class="title">Where SVD appears in deep learning</span>
 <ul>
-<li><b>LoRA</b> fine-tuning: instead of updating a huge $d\times d$ weight matrix, learn a low-rank update $\Delta W = BA$ with $B\in\mathbb{R}^{d\times r}$, $A\in\mathbb{R}^{r\times d}$, $r\ll d$. This works because useful weight updates tend to have low "intrinsic rank".</li>
-<li><b>Model compression:</b> replace a layer $W$ with its truncated SVD, which turns it into two thinner layers.</li>
-<li><b>Condition number</b> $\sigma_{\max}/\sigma_{\min}$ measures how much a matrix distorts space. Large values mean unstable training and numerical trouble.</li>
-<li><b>Spectral norm</b> $\|A\|_2=\sigma_{\max}$ is the maximum stretch factor. Spectral normalisation divides $W$ by it to make a layer 1-Lipschitz (stable GAN discriminators).</li>
+<li><b>LoRA</b> fine-tuning: instead of changing every number in a giant $d\times d$ weight matrix, learn a small update made of two thin matrices, $\Delta W = BA$ with $B\in\mathbb{R}^{d\times r}$, $A\in\mathbb{R}^{r\times d}$ and $r\ll d$. It works because useful updates turn out to need only a few directions.</li>
+<li><b>Compressing models:</b> replace a big layer by its top-$k$ SVD layers, i.e. two thin layers.</li>
+<li><b>Condition number</b> $\kappa=\sigma_{\max}/\sigma_{\min}$: how unevenly the matrix stretches space. Large values make training and equation-solving fragile.</li>
+<li><b>Spectral norm</b> $\|A\|_2=\sigma_{\max}$: the biggest stretch the matrix can apply to any vector. "Spectral normalisation" divides a layer by it to keep it from amplifying signals (used to stabilise GANs).</li>
 <li><b>PCA</b> is the SVD of centred data (next section).</li>
 </ul></div>
 
@@ -731,55 +785,59 @@ A = np.array([[1.5, 1.0], [0.0, 1.0]])
 U, s, Vt = np.linalg.svd(A)
 print("singular values:", s.round(4))
 print("U Σ V^T == A ?", np.allclose(U @ np.diag(s) @ Vt, A))
-print("σ² == eig(A^T A)?", np.allclose(np.sort(s**2), np.sort(np.linalg.eigvalsh(A.T @ A))))
+print("σ² == eigenvalues of A^T A ?", np.allclose(np.sort(s**2), np.sort(np.linalg.eigvalsh(A.T @ A))))
 
-# A 'nearly low-rank' 200x100 matrix: rank-5 signal + small noise
+# A 200x100 matrix that is secretly made of 5 patterns, plus a little noise
 M = rng.normal(size=(200, 5)) @ rng.normal(size=(5, 100)) + 0.01 * rng.normal(size=(200, 100))
 U, s, Vt = np.linalg.svd(M, full_matrices=False)
-print("\ntop 8 singular values:", s[:8].round(2), "... (sharp drop after 5!)")
+print("\ntop 8 singular values:", s[:8].round(2), "... (a sharp drop after 5!)")
 for k in [1, 3, 5, 10]:
     Mk = (U[:, :k] * s[:k]) @ Vt[:k]
-    err = np.linalg.norm(M - Mk) / np.linalg.norm(M)
+    err = np.linalg.norm(M - Mk) / np.linalg.norm(M)       # Frobenius norm by default
     store = k * (200 + 100 + 1)
-    print(f"rank {k:2d}: relative error {err:.4f}, numbers stored {store} vs {M.size}")
+    print(f"keep {k:2d} layers: relative error {err:.4f}, numbers stored {store} vs {M.size}")
 
 # LoRA parameter count
 d, r = 4096, 8
-print(f"\nLoRA: full ΔW = {d*d:,} params, low-rank B@A = {2*d*r:,} params")
+print(f"\nLoRA: full update = {d*d:,} numbers, low-rank B@A = {2*d*r:,} numbers")
 </script>
 
 <div class="exercise" data-kind="mixed">
 <ol>
 <li>What are the singular values of $\begin{bmatrix}3&0\\0&-2\end{bmatrix}$? (Careful: singular values are never negative.)</li>
-<li>What is the rank-1 SVD approximation of a $1000\times 1000$ matrix's storage cost? And for rank 10?</li>
-<li>Reflect: why is SVD "more general" than eigendecomposition?</li>
+<li>How many numbers does it take to store the top-10 SVD approximation of a $1000\times 1000$ matrix?</li>
+<li>In your own words: why is the SVD more general than eigendecomposition?</li>
 </ol>
-<span class="quiz" data-answer="20010" data-label="(2) rank-10 storage ="></span>
+<span class="quiz" data-answer="20010" data-label="(2) numbers stored ="></span>
 <details><summary></summary>
 <ol>
-<li>3 and 2. The minus sign is absorbed into $U$ (or $V$) as a reflection: $\begin{bmatrix}3&0\\0&-2\end{bmatrix}=\begin{bmatrix}1&0\\0&-1\end{bmatrix}\begin{bmatrix}3&0\\0&2\end{bmatrix}I$.</li>
-<li>Rank 1: $1\cdot(1000+1000+1)=2001$. Rank 10: $20{,}010$ vs $1{,}000{,}000$ for the full matrix.</li>
-<li>It exists for every matrix (any shape, any entries). It uses two different orthogonal bases (input space and output space) instead of one possibly non-orthogonal basis, and its "stretch factors" are always real and non-negative.</li>
+<li>3 and 2. The minus sign is a flip, which gets absorbed into $U$: $\begin{bmatrix}3&0\\0&-2\end{bmatrix}=\begin{bmatrix}1&0\\0&-1\end{bmatrix}\begin{bmatrix}3&0\\0&2\end{bmatrix}I$.</li>
+<li>$10\times(1000+1000+1)=20{,}010$, versus $1{,}000{,}000$ for the full matrix.</li>
+<li>It exists for every matrix of any shape. It uses two separate sets of perpendicular directions, one for inputs and one for outputs, and its stretch factors are always real and non-negative.</li>
 </ol></details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-pca">
-<h2>12. PCA: eigenvectors applied to real data</h2>
-<p>Principal Component Analysis brings the module together. Given data points, find the directions in which the data <b>varies the most</b>.</p>
+<h2>12. PCA: finding the directions in which data varies most</h2>
+<p>Imagine photographing a long, flat object like a surfboard. From the end it looks like a dot; from above you see its full shape. <b>Principal Component Analysis (PCA)</b> finds the "best camera angle" for data: the directions along which the data is most spread out, so you can describe it with fewer numbers while losing as little as possible. It brings together everything in this module.</p>
 <ol>
-<li><b>Center</b> the data: subtract the mean, $X_c = X - \bar{\mathbf{x}}$, with $X\in\mathbb{R}^{N\times d}$ (one sample per row).</li>
-<li><b>Covariance matrix:</b> $C=\frac{1}{N-1}X_c^\top X_c\in\mathbb{R}^{d\times d}$. It is symmetric PSD, and $C_{ij}$ measures how features $i$ and $j$ vary together.</li>
-<li><b>Eigendecompose:</b> $C = Q\Lambda Q^\top$. The eigenvectors $\mathbf{q}_i$ are the <b>principal components</b>, and $\lambda_i$ is the variance of the data along $\mathbf{q}_i$.</li>
-<li><b>Project</b> onto the top $k$ components: $Z = X_cQ_k\in\mathbb{R}^{N\times k}$ (dimensionality reduction).</li>
+<li><b>Centre the data.</b> Subtract the average so the cloud sits around the origin: $X_c = X - \bar{\mathbf{x}}$, where $\bar{\mathbf{x}}=\frac1N\sum_n \mathbf{x}_n$ and $X\in\mathbb{R}^{N\times d}$ has one data point per row.</li>
+<li><b>Measure how features vary together</b> with the <b>covariance matrix</b> $C\in\mathbb{R}^{d\times d}$. Entry $(i,j)$ is positive when features $i$ and $j$ tend to rise together, negative when one rises as the other falls:
+$$C_{ij}=\frac{1}{N-1}\sum_{n=1}^{N}(x_{ni}-\bar x_i)(x_{nj}-\bar x_j)\qquad\text{or, all at once,}\qquad C=\frac{1}{N-1}X_c^\top X_c$$
+The diagonal entries $C_{ii}$ are the ordinary variances (spread) of each feature.</li>
+<li><b>Find its eigenvectors:</b> $C = Q\Lambda Q^\top$. The eigenvectors $\mathbf{q}_1,\mathbf{q}_2,\dots$ are the <b>principal components</b> (the best camera angles), and each $\lambda_i$ is the amount of spread along $\mathbf{q}_i$.</li>
+<li><b>Keep the top $k$ directions</b> and describe each data point by its $k$ coordinates along them:
+$$Z = X_cQ_k\in\mathbb{R}^{N\times k},\qquad \text{fraction of spread kept}=\frac{\lambda_1+\dots+\lambda_k}{\lambda_1+\dots+\lambda_d}$$
+To go back (approximately) to the original features: $\hat X = ZQ_k^\top + \bar{\mathbf{x}}$.</li>
 </ol>
-<details class="callout math"><summary><b>Why the eigenvectors? (the derivation)</b></summary>
-<p>The variance of the data projected on a unit direction $\mathbf{w}$ is $\frac{1}{N-1}\|X_c\mathbf{w}\|^2 = \mathbf{w}^\top C\mathbf{w}$, a quadratic form (Section 10.5). Its maximum over unit vectors is $\lambda_{\max}$, reached at the top eigenvector. That is the first principal component. The next one maximises variance subject to being orthogonal to the first, and so on.</p>
-<p>Via SVD: if $X_c=U\Sigma V^\top$, then $C = V\frac{\Sigma^2}{N-1}V^\top$. So the principal components are the right singular vectors of the centred data, and in practice PCA is computed with SVD because it is more numerically stable.</p></details>
+<details class="callout"><summary><b>Why eigenvectors? The short derivation</b> (click)</summary>
+<p>Project every (centred) point onto a direction $\mathbf{w}$ of length 1; its coordinate is $X_c\mathbf{w}$. The spread (variance) of those coordinates is $\frac{1}{N-1}\|X_c\mathbf{w}\|^2 = \mathbf{w}^\top C\mathbf{w}$, a Rayleigh quotient (Section 10.3). Its largest possible value is $\lambda_{\max}$, reached when $\mathbf{w}$ is the top eigenvector, and that is the first principal component. The second is the best direction perpendicular to the first, and so on.</p>
+<p>Via SVD: if $X_c=U\Sigma V^\top$, then $C = V\,\frac{\Sigma^2}{N-1}\,V^\top$. So the principal components are the right singular vectors of the centred data. In practice PCA is computed this way because it's more numerically reliable.</p></details>
 
 <div class="viz" id="pcaViz">
 <div class="viz-title">Interactive: principal components of a 2-D cloud</div>
-<div class="viz-hint">Change the spread and rotation of the data. The arrows are the covariance eigenvectors, scaled by $\sqrt{\lambda}$ (the standard deviation along them).</div>
+<div class="viz-hint">Change how stretched and how rotated the cloud is. The arrows are the covariance eigenvectors, drawn with length $2\sqrt{\lambda}$ (two standard deviations along each direction). Tick "project" to see each point replaced by its shadow on PC1.</div>
 <div class="row">
 <div class="canvas-wrap"><canvas></canvas></div>
 <div class="panel">
@@ -796,123 +854,123 @@ print(f"\nLoRA: full ΔW = {d*d:,} params, low-rank B@A = {2*d*r:,} params")
 import numpy as np
 rng = np.random.default_rng(42)
 
-# 500 points in 3-D that mostly live on a 2-D plane
+# 500 points in 3-D that really live close to a flat 2-D sheet
 N = 500
 latent = rng.normal(size=(N, 2)) * [3.0, 1.0]
 mix = np.array([[1.0, 0.5, 0.2], [0.0, 1.0, -0.4]])
 X = latent @ mix + 0.1 * rng.normal(size=(N, 3)) + [5, -2, 1]
 
-# 1) center
+# 1) centre
 mu = X.mean(axis=0)
 Xc = X - mu
 # 2) covariance
 C = Xc.T @ Xc / (N - 1)
-# 3) eigendecompose (eigh: for symmetric matrices, returns ascending order)
+# 3) eigenvectors (eigh is for symmetric matrices; it returns smallest first, so we flip)
 lam, Q = np.linalg.eigh(C)
 order = np.argsort(lam)[::-1]
 lam, Q = lam[order], Q[:, order]
-print("variances along PCs:", lam.round(3))
-print("explained variance ratio:", (lam / lam.sum()).round(4))
+print("spread along each principal component:", lam.round(3))
+print("fraction of spread explained:", (lam / lam.sum()).round(4))
 
-# 4) project to 2-D
+# 4) describe each point with 2 numbers instead of 3
 Z = Xc @ Q[:, :2]
 print("reduced shape:", Z.shape)
 
-# Same thing via SVD
+# The same thing via SVD
 U, s, Vt = np.linalg.svd(Xc, full_matrices=False)
-print("SVD variances:", (s**2 / (N - 1)).round(3))
+print("SVD route gives the same spreads:", (s**2 / (N - 1)).round(3))
 print("same directions (up to sign)?", np.allclose(np.abs(Vt[:2]), np.abs(Q[:, :2].T), atol=1e-6))
 
-# Reconstruct from 2 components and measure the loss
+# Rebuild from 2 numbers per point and measure what was lost
 X_hat = Z @ Q[:, :2].T + mu
-print("reconstruction RMSE:", np.sqrt(((X - X_hat) ** 2).mean()).round(4))
+print("reconstruction error (RMSE):", np.sqrt(((X - X_hat) ** 2).mean()).round(4))
 </script>
 
 <div class="exercise" data-kind="mixed">
-<p>(1) Covariance eigenvalues are $[9, 4, 0.5, 0.5]$. What fraction of variance do the first two components explain? (2) Why must you center the data before PCA? Try removing the centering step in the code and see what PC1 becomes.</p>
+<p>(1) A covariance matrix has eigenvalues $[9, 4, 0.5, 0.5]$. What fraction of the spread do the first two components capture? (2) Why must you centre the data first? Delete the centring line in the code and see what the first component turns into.</p>
 <span class="quiz" data-answer="0.9286" data-tol="0.002" data-label="(1) fraction ="></span>
 <details><summary></summary>
-<p>(1) $(9+4)/14 = 0.9286$ (92.9%).</p>
-<p>(2) Without centering, $X^\top X$ measures spread around the <b>origin</b>, not around the data's mean. If the data sits far from the origin, PC1 just points from the origin toward the data cloud, which tells you where the data is, not how it varies.</p>
+<p>(1) $(9+4)/(9+4+0.5+0.5) = 13/14 \approx 0.9286$, about 92.9%.</p>
+<p>(2) Without centring, you measure spread around the origin instead of around the data's own middle. If the cloud sits far from the origin, the first "component" just points from the origin to the cloud. It tells you <em>where</em> the data is, not <em>how</em> it varies.</p>
 </details></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-tensors">
 <h2>13. Tensors, shapes and broadcasting: the coding side</h2>
-<p>In deep learning code, a <b>tensor</b> is just an n-dimensional array. The math is the linear algebra above; the difficult part in practice is keeping track of <b>shapes</b>.</p>
+<p>A colour photo is three tables of numbers stacked together (red, green and blue brightness). A batch of 32 photos is 32 such stacks. In code, any such multi-dimensional block of numbers is called a <b>tensor</b>: a single number is 0-dimensional, a list is 1-D, a table is 2-D, a stack of tables is 3-D, and so on. The math is everything above; the everyday difficulty is keeping track of <b>shapes</b>.</p>
 <table>
-<tr><th>Data</th><th>Typical shape</th><th>Axis meaning</th></tr>
-<tr><td>Tabular batch</td><td><code>(B, F)</code></td><td>batch, features</td></tr>
-<tr><td>Images (PyTorch)</td><td><code>(B, C, H, W)</code></td><td>batch, channels, height, width</td></tr>
-<tr><td>Text / sequences</td><td><code>(B, T, D)</code></td><td>batch, time/tokens, embedding dim</td></tr>
-<tr><td>Multi-head attention scores</td><td><code>(B, h, T, T)</code></td><td>batch, heads, query pos, key pos</td></tr>
-<tr><td>Video</td><td><code>(B, C, T, H, W)</code></td><td>+ time</td></tr>
+<tr><th>Data</th><th>Typical shape</th><th>Meaning of each axis</th></tr>
+<tr><td>Spreadsheet-style batch</td><td><code>(B, F)</code></td><td>examples in the batch, features</td></tr>
+<tr><td>Images (PyTorch)</td><td><code>(B, C, H, W)</code></td><td>batch, colour channels, height, width</td></tr>
+<tr><td>Text</td><td><code>(B, T, D)</code></td><td>batch, words (tokens), numbers per word</td></tr>
+<tr><td>Attention scores</td><td><code>(B, h, T, T)</code></td><td>batch, attention heads, word, word</td></tr>
+<tr><td>Video</td><td><code>(B, C, T, H, W)</code></td><td>like images, plus time</td></tr>
 </table>
 
-<h3>13.1 Broadcasting rules</h3>
-<p>When two arrays of different shapes meet in an element-wise operation, NumPy/PyTorch line the shapes up <b>from the right</b>. Each pair of dimensions must be <b>equal</b>, or one of them must be <b>1</b> (or missing). Size-1 dimensions get virtually copied.</p>
-<pre class="code" style="padding:12px 16px;font-family:var(--mono);font-size:14px">X:    (32, 128)        H: (B, T, D) = (8, 50, 512)
-b:         (128)       g:              (512)     -> LayerNorm gain
+<h3>13.1 Broadcasting: stretching the smaller array to fit</h3>
+<p>To add a bias of 128 numbers to every one of 32 rows, you don't need to copy it 32 times. NumPy and PyTorch "stretch" it automatically. This is <b>broadcasting</b>. The rule: line up the two shapes <b>from the right</b>. For each pair of sizes, they must be <b>equal</b>, or one of them must be <b>1</b> (or missing), in which case it gets stretched.</p>
+<pre class="code" style="padding:12px 16px;font-family:var(--mono);font-size:14px;overflow-x:auto">X:    (32, 128)        H: (B, T, D) = (8, 50, 512)
+b:         (128)       g:              (512)     -> one scale per feature
 out:  (32, 128) ✓      out:  (8, 50, 512) ✓
 
 A:    (5, 1)           P: (3, 4)
 B:       (1, 6)        Q: (4, 3)
 out:  (5, 6)  ✓        ✗ error: 4 vs 3 from the right</pre>
 <div class="callout warn"><span class="title">The silent broadcasting bug</span>
-<p><code>y_pred</code> of shape <code>(N, 1)</code> minus <code>y</code> of shape <code>(N,)</code> broadcasts to <code>(N, N)</code>. That is a huge matrix of every pairwise difference, and your loss will be silently wrong. Always print shapes, and use <code>.squeeze()</code> or <code>keepdims</code> on purpose.</p></div>
+<p>Predictions of shape <code>(N, 1)</code> minus targets of shape <code>(N,)</code> broadcast to <code>(N, N)</code>: a huge table of every prediction minus every target. No error appears, but your loss is silently wrong. Print shapes often, and use <code>.squeeze()</code> or <code>keepdims=True</code> on purpose.</p></div>
 
-<h3>13.2 einsum: write the math, get the code</h3>
-<p><code>einsum</code> lets you write index notation directly. Indices that appear in the inputs but not the output are summed over.</p>
+<h3>13.2 einsum: write the formula, get the code</h3>
+<p><code>einsum</code> lets you type index formulas almost directly. Each input gets a label per axis; any label missing from the output is summed over.</p>
 <table>
 <tr><th>Math</th><th>einsum</th></tr>
-<tr><td>$\mathbf{a}^\top\mathbf{b}=\sum_i a_ib_i$</td><td><code>'i,i->'</code></td></tr>
-<tr><td>$(AB)_{ik}=\sum_j A_{ij}B_{jk}$</td><td><code>'ij,jk->ik'</code></td></tr>
-<tr><td>batch matmul</td><td><code>'bij,bjk->bik'</code></td></tr>
+<tr><td>dot product $\sum_i a_ib_i$</td><td><code>'i,i->'</code></td></tr>
+<tr><td>matrix product $(AB)_{ik}=\sum_j A_{ij}B_{jk}$</td><td><code>'ij,jk->ik'</code></td></tr>
+<tr><td>a batch of matrix products</td><td><code>'bij,bjk->bik'</code></td></tr>
 <tr><td>attention scores $S_{bhqk}=\sum_d Q_{bhqd}K_{bhkd}$</td><td><code>'bhqd,bhkd->bhqk'</code></td></tr>
-<tr><td>outer product $\mathbf{u}\mathbf{v}^\top$</td><td><code>'i,j->ij'</code></td></tr>
-<tr><td>trace</td><td><code>'ii->'</code></td></tr>
+<tr><td>outer product $(\mathbf{u}\mathbf{v}^\top)_{ij}=u_iv_j$</td><td><code>'i,j->ij'</code></td></tr>
+<tr><td>trace $\sum_i A_{ii}$</td><td><code>'ii->'</code></td></tr>
 </table>
 
 <script type="text/code" data-lang="python" data-label="shapes, broadcasting, einsum, reshape" data-run>
 import numpy as np
 rng = np.random.default_rng(0)
 
-# Broadcasting
+# Broadcasting: (32,128) + (128,) -> (32,128)
 X = rng.normal(size=(32, 128)); b = np.ones(128)
 print((X + b).shape)
 
-# The silent bug
+# The silent bug, and the fix
 y_pred = rng.normal(size=(5, 1)); y = rng.normal(size=5)
 print("BUG shape:", (y_pred - y).shape, "  FIX:", (y_pred.squeeze(-1) - y).shape)
 
-# Per-feature standardisation with keepdims
-mu = X.mean(axis=0, keepdims=True)      # (1,128)
+# Standardise each feature (column) using keepdims
+mu = X.mean(axis=0, keepdims=True)      # shape (1,128)
 sd = X.std(axis=0, keepdims=True)
 Xn = (X - mu) / sd
-print("standardised:", Xn.mean().round(6), Xn.std().round(4))
+print("standardised mean and std:", Xn.mean().round(6), Xn.std().round(4))
 
-# einsum = written-out index math
-Q = rng.normal(size=(2, 4, 10, 16))     # (B, heads, T, d)
+# einsum = the index formula, written as code
+Q = rng.normal(size=(2, 4, 10, 16))     # (batch, heads, words, d)
 K = rng.normal(size=(2, 4, 10, 16))
 S = np.einsum('bhqd,bhkd->bhqk', Q, K) / np.sqrt(16)
 print("attention scores:", S.shape)
 print("same as matmul?", np.allclose(S, Q @ K.swapaxes(-1, -2) / 4))
 
-# reshape vs transpose: different things!
-img = np.arange(2 * 3 * 4).reshape(2, 3, 4)  # (C,H,W)
-print("transpose to (H,W,C):", img.transpose(1, 2, 0).shape)
-print("flatten per sample  :", rng.normal(size=(8, 3, 28, 28)).reshape(8, -1).shape)
+# reshape and transpose are different things!
+img = np.arange(2 * 3 * 4).reshape(2, 3, 4)  # (channels, height, width)
+print("transpose to (H, W, C):", img.transpose(1, 2, 0).shape)
+print("flatten each image    :", rng.normal(size=(8, 3, 28, 28)).reshape(8, -1).shape)
 </script>
 
 <div class="exercise" data-kind="code">
-<p>Predict each result shape (or "error") <em>before</em> running: (1) <code>(4,1,3) + (5,1)</code>; (2) <code>(10,20) @ (20,)</code>; (3) <code>(8,50,64) @ (64,32)</code>; (4) <code>(3,4) + (3,)</code>. Then write each in the cell above and check.</p>
+<p>Predict each result shape (or "error") <em>before</em> running it: (1) <code>(4,1,3) + (5,1)</code>; (2) <code>(10,20) @ (20,)</code>; (3) <code>(8,50,64) @ (64,32)</code>; (4) <code>(3,4) + (3,)</code>. Then try each one in the cell above.</p>
 <details><summary></summary>
 <ol>
-<li><code>(4,5,3)</code>. Right-aligned: (4,1,3) vs (·,5,1) → 4, 5, 3.</li>
-<li><code>(10,)</code>. Matrix times vector.</li>
-<li><code>(8,50,32)</code>. <code>@</code> treats leading dims as batch: each of the 8×50 vectors is multiplied by the matrix (this is a linear layer on a sequence).</li>
-<li><b>Error.</b> Right-aligned: 4 vs 3. You'd need <code>(3,1)</code> to add a per-row value.</li>
+<li><code>(4,5,3)</code>. From the right: 3 vs 1 → 3; 1 vs 5 → 5; 4 vs (missing) → 4.</li>
+<li><code>(10,)</code>: a matrix times a vector.</li>
+<li><code>(8,50,32)</code>. <code>@</code> treats the leading sizes as a batch, so each of the 8×50 word-vectors is multiplied by the matrix. That's a layer applied to a whole sentence.</li>
+<li><b>Error.</b> From the right: 4 vs 3. To add one value per row you need shape <code>(3,1)</code>.</li>
 </ol></details></div>
 </section>
 
@@ -920,65 +978,66 @@ print("flatten per sample  :", rng.normal(size=(8, 3, 28, 28)).reshape(8, -1).sh
 <section id="la-summary">
 <h2>14. Summary, cheat sheet and final self-test</h2>
 <table>
-<tr><th>Concept</th><th>One-line meaning</th><th>Where in DL</th></tr>
-<tr><td>Vector</td><td>arrow / list of features</td><td>inputs, embeddings, activations</td></tr>
-<tr><td>Dot product</td><td>alignment × lengths</td><td>neurons, attention, similarity</td></tr>
-<tr><td>Matrix</td><td>linear transformation; columns = where basis vectors go</td><td>layers' weights</td></tr>
-<tr><td>Matmul</td><td>composition (right to left)</td><td>stacking layers, batches</td></tr>
-<tr><td>Determinant</td><td>signed volume scaling; 0 ⇒ not invertible</td><td>normalising flows, Gaussians</td></tr>
-<tr><td>Rank</td><td>dimension of the output space</td><td>LoRA, compression, bottlenecks</td></tr>
-<tr><td>Eigenvector</td><td>direction only scaled, by λ</td><td>stability of RNNs, Hessian curvature, PCA</td></tr>
-<tr><td>Spectral theorem</td><td>symmetric ⇒ orthogonal axes + real stretches</td><td>covariances, Hessians</td></tr>
-<tr><td>SVD</td><td>rotate · stretch · rotate, any matrix</td><td>low-rank, conditioning, spectral norm</td></tr>
-<tr><td>PCA</td><td>eigenvectors of covariance = max-variance directions</td><td>visualisation, compression, analysis</td></tr>
-<tr><td>Broadcasting</td><td>right-align shapes; 1s stretch</td><td>biases, normalisation, masks</td></tr>
+<tr><th>Idea</th><th>In one line</th><th>Where it shows up in deep learning</th></tr>
+<tr><td>Vector</td><td>an arrow, or a list of features</td><td>inputs, word embeddings, activations</td></tr>
+<tr><td>Dot product</td><td>"how aligned" × lengths; $\sum_i a_ib_i$</td><td>neurons, attention, similarity search</td></tr>
+<tr><td>Projection</td><td>the shadow of $\mathbf{b}$ on $\mathbf{a}$: $\frac{\mathbf{a}\cdot\mathbf{b}}{\mathbf{a}\cdot\mathbf{a}}\mathbf{a}$</td><td>least squares, PCA</td></tr>
+<tr><td>Matrix</td><td>a transformation; columns = where the basic arrows land</td><td>layer weights</td></tr>
+<tr><td>Matrix product</td><td>do one transformation, then another (right to left)</td><td>stacking layers, processing batches</td></tr>
+<tr><td>Determinant</td><td>area/volume stretch factor; 0 means it can't be undone</td><td>normalising flows, Gaussians</td></tr>
+<tr><td>Rank</td><td>how many independent directions survive</td><td>LoRA, compression, bottlenecks</td></tr>
+<tr><td>Eigenvector</td><td>a direction that's only stretched, by $\lambda$</td><td>exploding/vanishing gradients, curvature, PCA</td></tr>
+<tr><td>Symmetric matrix</td><td>stretches along perpendicular axes</td><td>covariances, Hessians</td></tr>
+<tr><td>SVD</td><td>turn · stretch · turn, for any matrix</td><td>low-rank methods, stability, spectral norm</td></tr>
+<tr><td>PCA</td><td>eigenvectors of the covariance = directions of most spread</td><td>visualising and compressing data</td></tr>
+<tr><td>Broadcasting</td><td>line shapes up from the right; size-1 axes stretch</td><td>biases, normalisation, masks</td></tr>
 </table>
 
 <div class="exercise" data-kind="mixed">
-<p><b>Final self-test.</b> Answer all of these before moving to Module 02:</p>
+<p><b>Final self-test.</b> Answer all of these before moving on to Module 02:</p>
 <div class="mcq" data-answer="2"><p>1. A 3×3 matrix has eigenvalues 2, 0.5 and 0. Which statement is true?</p>
-<label><input type="radio">It is invertible because two eigenvalues are non-zero.</label>
+<label><input type="radio">It can be undone because two eigenvalues are non-zero.</label>
 <label><input type="radio">Its determinant is 2.5.</label>
-<label><input type="radio">It squashes 3-D space onto a plane, so it has no inverse.</label>
+<label><input type="radio">It flattens 3-D space onto a plane, so it has no inverse.</label>
 </div>
-<div class="mcq" data-answer="1"><p>2. For a linear layer stored PyTorch-style as <code>W</code> with shape <code>(256, 512)</code>, the input batch has shape…</p>
+<div class="mcq" data-answer="1"><p>2. A PyTorch layer stores <code>W</code> with shape <code>(256, 512)</code>. The input batch has shape…</p>
 <label><input type="radio"><code>(B, 256)</code></label>
 <label><input type="radio"><code>(B, 512)</code></label>
 <label><input type="radio"><code>(512, B)</code></label>
 </div>
 <div class="mcq" data-answer="0"><p>3. The first principal component of centred data is…</p>
-<label><input type="radio">the top eigenvector of the covariance matrix (= top right singular vector of the data)</label>
-<label><input type="radio">the column of the data with the largest mean</label>
+<label><input type="radio">the top eigenvector of the covariance matrix (the top right singular vector of the data)</label>
+<label><input type="radio">the column of the data with the largest average</label>
 <label><input type="radio">the eigenvector with the smallest eigenvalue</label>
 </div>
-<div class="mcq" data-answer="1"><p>4. In <code>np.einsum('bij,bjk->bik', A, B)</code>, which index is summed?</p>
+<div class="mcq" data-answer="1"><p>4. In <code>np.einsum('bij,bjk->bik', A, B)</code>, which label is summed over?</p>
 <label><input type="radio"><code>b</code></label>
 <label><input type="radio"><code>j</code></label>
 <label><input type="radio"><code>k</code></label>
 </div>
-<p>5. (Open) A matrix has singular values $[10, 5, 0.001]$. What is its condition number, and what would you expect if you tried to solve $A\mathbf{x}=\mathbf{b}$ with it?</p>
+<p>5. (Open question) A matrix has singular values $[10, 5, 0.001]$. What is its condition number, and what would you expect when solving $A\mathbf{x}=\mathbf{b}$ with it?</p>
 <details><summary></summary>
-<p>1 → (c): det = product of eigenvalues = 0. 2 → (b): the layer computes $XW^\top$, so the input has 512 features. 3 → (a). 4 → (b).</p>
-<p>5: condition number = $10/0.001 = 10{,}000$. The solution is very sensitive: tiny noise in $\mathbf{b}$ along the third singular direction gets amplified roughly 10,000×. Fixes are regularisation (add $\epsilon I$, as in ridge regression) or truncating small singular values.</p>
+<p>1 → (c): the determinant is the product of the eigenvalues, which is 0. 2 → (b): the layer computes $XW^\top$, so inputs have 512 features. 3 → (a). 4 → (b): <code>j</code> is missing from the output, so it's summed.</p>
+<p>5: $\kappa = 10/0.001 = 10{,}000$. The answer would be extremely sensitive: tiny noise in $\mathbf{b}$ along the weakest direction gets magnified about 10,000-fold. Fixes include adding a small $\epsilon I$ (ridge regression) or dropping the tiny singular values.</p>
 </details></div>
 
-<div class="callout dl"><span class="title">You can now</span>
-<p>read $\mathbf{h}=\sigma(W\mathbf{x}+\mathbf{b})$ and picture it; check shapes in your head; say why stacked linear layers collapse; compute eigenvalues and eigenvectors and explain exploding gradients with them; use SVD and PCA; and write batched tensor code with broadcasting and einsum. Next: <b>how things change</b>, the calculus behind training.</p></div>
+<div class="callout dl"><span class="title">What you can do now</span>
+<p>Picture $\mathbf{h}=\sigma(W\mathbf{x}+\mathbf{b})$ as "reshape, shift, bend"; check sizes in your head; explain why stacked layers need activations; compute eigenvalues and use them to explain exploding gradients; use SVD and PCA; and write batched tensor code with broadcasting and einsum. Next: <b>how things change</b>, the calculus that makes training possible.</p></div>
 </section>
 
 <!-- ======================================================= -->
 <section id="la-sources">
 <h2>15. Sources and where to go deeper</h2>
-<p>This module combines the intuitions and orderings of these resources. They are all excellent; use them alongside this page.</p>
+<p>This module draws on the intuitions and teaching order of the resources below. All are excellent companions to this page.</p>
 <ul>
-<li><b>3Blue1Brown, <a href="https://www.3blue1brown.com/topics/linear-algebra">Essence of Linear Algebra</a></b> (videos). The "matrices are transformations" and "columns are where the basis vectors land" framing used here comes from this series. Watch chapters 1–4, 6, 9, 13–14.</li>
-<li><b>Deisenroth, Faisal &amp; Ong, <a href="https://mml-book.com">Mathematics for Machine Learning</a></b> (free PDF). Chapters 2–4 (linear algebra, analytic geometry, matrix decompositions) and Ch. 10 (PCA) are rigorous and ML-focused.</li>
-<li><b>Goodfellow, Bengio &amp; Courville, <a href="https://www.deeplearningbook.org/contents/linear_algebra.html">Deep Learning, Chapter 2</a></b>. A compact list of exactly the linear algebra DL uses, including the pseudo-inverse and a PCA derivation.</li>
-<li><b><a href="https://d2l.ai/chapter_preliminaries/linear-algebra.html">Dive into Deep Learning §2.3</a></b> and the <a href="https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/geometry-linear-algebraic-ops.html">geometry &amp; linear algebraic operations appendix</a>. Code-first, with PyTorch.</li>
-<li><b>Gilbert Strang, <a href="https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/">MIT 18.06 Linear Algebra</a></b> and <a href="https://math.mit.edu/~gs/learningfromdata/">Linear Algebra and Learning from Data</a>. The classic full course, very strong on the four subspaces, SVD and low rank.</li>
-<li><b>Gregory Gundersen, <a href="https://gregorygundersen.com/blog/2018/12/10/svd/">Singular Value Decomposition as Simply as Possible</a></b>. An excellent geometric SVD explanation.</li>
+<li><b>3Blue1Brown, <a href="https://www.3blue1brown.com/topics/linear-algebra">Essence of Linear Algebra</a></b> (videos). The "matrices are transformations" and "columns are where the basic arrows land" framing used here comes from this series. Chapters 1–4, 6, 9 and 13–14 match this module best.</li>
+<li><b>Deisenroth, Faisal &amp; Ong, <a href="https://mml-book.com">Mathematics for Machine Learning</a></b> (free PDF). Chapters 2–4 and 10 (PCA): rigorous and written for machine learning.</li>
+<li><b>Goodfellow, Bengio &amp; Courville, <a href="https://www.deeplearningbook.org/contents/linear_algebra.html">Deep Learning, Chapter 2</a></b>. A compact list of exactly the linear algebra deep learning uses.</li>
+<li><b><a href="https://d2l.ai/chapter_preliminaries/linear-algebra.html">Dive into Deep Learning §2.3</a></b> and its <a href="https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/geometry-linear-algebraic-ops.html">geometry appendix</a>. Code-first, with PyTorch.</li>
+<li><b>Gilbert Strang, <a href="https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/">MIT 18.06 Linear Algebra</a></b> and <a href="https://math.mit.edu/~gs/learningfromdata/">Linear Algebra and Learning from Data</a>. The classic full course, especially strong on rank, SVD and low-rank ideas.</li>
+<li><b>Gregory Gundersen, <a href="https://gregorygundersen.com/blog/2018/12/10/svd/">Singular Value Decomposition as Simply as Possible</a></b>. A clear geometric explanation of SVD.</li>
 <li><b>Petersen &amp; Pedersen, <a href="https://www.math.uwaterloo.ca/~hwolkowi/matrixcookbook.pdf">The Matrix Cookbook</a></b>. A reference of identities for when you're deriving things.</li>
-<li><b>Zico Kolter, <a href="https://cs229.stanford.edu/section/cs229-linalg.pdf">Stanford CS229 Linear Algebra Review</a></b>. A dense 26-page refresher that also covers matrix calculus.</li>
+<li><b>Zico Kolter, <a href="https://cs229.stanford.edu/section/cs229-linalg.pdf">Stanford CS229 Linear Algebra Review</a></b>. A dense refresher that also covers matrix calculus.</li>
 </ul>
 </section>
 

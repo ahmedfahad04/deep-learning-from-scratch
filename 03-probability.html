@@ -19,29 +19,31 @@
 <div class="layout">
 <aside class="sidebar"></aside>
 <main><div class="content">
-
 <p class="kicker">Module 03 · Foundations</p>
 <h1>Probability and information theory</h1>
-<p class="lead">Why is the loss for classification "cross-entropy"? Why mean squared error for regression? Why does weight initialisation divide by $\sqrt{n}$? The answers are probability. This module covers the small amount you need, derived carefully, so that loss functions stop being magic recipes.</p>
+<p class="lead">A weather forecaster doesn't say "it will rain"; they say "70% chance of rain." Modern neural networks talk the same way. A classifier says "85% cat, 10% dog", and a language model says "the next word is 'Paris' with 92% probability." Probability is the language for these hedged answers, and it explains things that otherwise look like arbitrary recipes: why classification uses "cross-entropy" loss, why regression uses squared error, and why weights start out scaled by $1/\sqrt{n}$.</p>
 
 <section id="pr-rv">
 <h2>1. Random variables and distributions</h2>
-<p>A <b>random variable</b> $X$ is a quantity whose value is uncertain. Its <b>distribution</b> says how likely each value is.</p>
+<p>Roll a die. Before it lands you don't know the result, but you do know what's possible and how likely each outcome is. A <b>random variable</b> $X$ is a quantity like that: its value is uncertain. Its <b>distribution</b> lists how likely each value is. There are two kinds:</p>
 <ul>
-<li><b>Discrete</b> (class labels, tokens): a <b>probability mass function</b> $P(X=x)$, with $\sum_x P(x)=1$.</li>
-<li><b>Continuous</b> (pixel noise, weights): a <b>probability density</b> $p(x)$, with $\int p(x)\,dx=1$. Probabilities are <em>areas</em>: $P(a\le X\le b)=\int_a^b p(x)\,dx$. A density value can exceed 1.</li>
+<li><b>Discrete</b>: values you can list, like a die face, a class label or the next word. Each value gets a probability $P(X=x)$ between 0 and 1, and all of them add up to 1: $\sum_x P(x)=1$.</li>
+<li><b>Continuous</b>: values on a smooth scale, like a person's height or the noise in a sensor. Here any single exact value (height exactly 1.7300000… m) has probability zero, so instead we use a <b>density</b> $p(x)$: "probability per unit of $x$". Probabilities become <em>areas</em> under the density curve, and the total area is 1:
+$$P(a\le X\le b)=\int_a^b p(x)\,dx,\qquad \int_{-\infty}^{\infty} p(x)\,dx=1.$$
+(Read $\int_a^b$ as "the area under the curve between $a$ and $b$.") Because it's per unit, a density value can exceed 1.</li>
 </ul>
 <h3>1.1 The three distributions that run deep learning</h3>
 <table>
-<tr><th>Name</th><th>Formula</th><th>Used for</th></tr>
-<tr><td><b>Bernoulli</b>$(p)$</td><td>$P(X=1)=p,\ P(X=0)=1-p$; compactly $p^x(1-p)^{1-x}$</td><td>binary classification (sigmoid output), dropout masks</td></tr>
-<tr><td><b>Categorical</b>$(\mathbf{p})$</td><td>$P(X=k)=p_k$, $\sum_k p_k=1$; compactly $\prod_k p_k^{y_k}$ with one-hot $\mathbf{y}$</td><td>multi-class classification (softmax output), next-token prediction</td></tr>
-<tr><td><b>Gaussian</b> $\mathcal{N}(\mu,\sigma^2)$</td><td>$p(x)=\dfrac{1}{\sqrt{2\pi\sigma^2}}\exp\!\left(-\dfrac{(x-\mu)^2}{2\sigma^2}\right)$</td><td>regression noise, weight init, VAEs, diffusion models</td></tr>
+<tr><th>Name</th><th>Everyday picture</th><th>Formula</th><th>Used for</th></tr>
+<tr><td><b>Bernoulli</b>$(p)$</td><td>a (possibly unfair) coin flip</td><td>$P(X=1)=p,\ P(X=0)=1-p$; in one line, $P(x)=p^x(1-p)^{1-x}$</td><td>yes/no classification (sigmoid output), dropout masks</td></tr>
+<tr><td><b>Categorical</b>$(\mathbf{p})$</td><td>rolling a (possibly loaded) die with $K$ faces</td><td>$P(X=k)=p_k$ with $\sum_k p_k=1$; in one line $\prod_k p_k^{y_k}$, where $\mathbf y$ is "one-hot" (1 for the true class, 0 elsewhere)</td><td>multi-class classification (softmax output), next-word prediction</td></tr>
+<tr><td><b>Gaussian</b> $\mathcal{N}(\mu,\sigma^2)$</td><td>the bell curve: heights, measurement errors</td><td>$p(x)=\dfrac{1}{\sqrt{2\pi\sigma^2}}\exp\!\left(-\dfrac{(x-\mu)^2}{2\sigma^2}\right)$, centred at $\mu$ ("mu") with spread $\sigma$ ("sigma")</td><td>regression noise, weight initialisation, VAEs, diffusion models</td></tr>
 </table>
+<p>In the Gaussian formula, the important part is the exponent: $-(x-\mu)^2/2\sigma^2$ is zero at the centre and becomes more negative the further $x$ is from $\mu$, measured in units of $\sigma$. The fraction in front only makes the total area equal 1.</p>
 
 <div class="viz" id="gaussViz">
 <div class="viz-title">Interactive: the Gaussian and sampling</div>
-<div class="viz-hint">Change μ and σ. Then draw samples: with more samples, the histogram approaches the curve (the law of large numbers).</div>
+<div class="viz-hint">Change μ (where the centre is) and σ (how spread out). Then draw samples: the more samples you draw, the closer the histogram gets to the curve. This is the "law of large numbers".</div>
 <canvas></canvas>
 <div class="controls">
 <label>μ <input type="range" id="gMu" min="-3" max="3" step="0.1" value="0"></label>
@@ -53,28 +55,35 @@
 </div>
 
 <div class="exercise" data-kind="reflect">
-<p>A Gaussian with $\sigma=0.1$ has a peak density of about 3.99. How can a probability be bigger than 1?</p>
+<p>A Gaussian with $\sigma=0.1$ has a peak height of about 3.99. How can a probability be bigger than 1?</p>
 <details><summary></summary>
-<p>It isn't a probability. It's a <em>density</em>: probability per unit of $x$. Probabilities are areas under the curve. A tall, narrow peak can have height 4 while its area stays 1 (height ~4 × width ~0.25).</p>
+<p>That height isn't a probability. It's a <em>density</em>, probability per unit of $x$. Probabilities are areas. A tall, narrow peak can be about 4 high while its area is still 1, because it's only about 0.25 wide.</p>
 </details></div>
 </section>
 
 <section id="pr-moments">
-<h2>2. Expectation, variance and covariance</h2>
+<h2>2. Average, spread and moving together</h2>
+<p>Three numbers summarise most distributions well enough for deep learning:</p>
+<ul>
+<li>The <b>expectation</b> (mean) $\mathbb{E}[X]$: the long-run average if you repeated the experiment forever. Each value counts in proportion to its probability.</li>
+<li>The <b>variance</b> $\operatorname{Var}[X]$: how spread out the values are, measured as the average squared distance from the mean. Its square root is the <b>standard deviation</b> $\sigma$, which has the same units as $X$.</li>
+<li>The <b>covariance</b> $\operatorname{Cov}[X,Y]$: whether two quantities tend to move together (positive, like height and weight), in opposite directions (negative), or show no linear pattern (zero). Scaled into $[-1,1]$, it becomes the <b>correlation</b> $\rho$.</li>
+</ul>
 <div class="callout def"><span class="title">Definitions</span>
-$$\mathbb{E}[X]=\sum_x x\,P(x)\ \ \text{or}\ \int x\,p(x)\,dx\qquad \operatorname{Var}[X]=\mathbb{E}\big[(X-\mathbb{E}X)^2\big]=\mathbb{E}[X^2]-(\mathbb{E}X)^2$$
+$$\mathbb{E}[X]=\sum_x x\,P(x)\ \ \text{(discrete)}\qquad \mathbb{E}[X]=\int x\,p(x)\,dx\ \ \text{(continuous)}$$
+$$\operatorname{Var}[X]=\mathbb{E}\big[(X-\mathbb{E}X)^2\big]=\mathbb{E}[X^2]-(\mathbb{E}X)^2$$
 $$\operatorname{Cov}[X,Y]=\mathbb{E}\big[(X-\mathbb{E}X)(Y-\mathbb{E}Y)\big],\qquad \rho=\frac{\operatorname{Cov}[X,Y]}{\sigma_X\sigma_Y}\in[-1,1]$$
 </div>
 <p>Rules you'll use constantly:</p>
 <ul>
-<li><b>Linearity:</b> $\mathbb{E}[aX+bY]=a\mathbb{E}X+b\mathbb{E}Y$, always, even if $X,Y$ are dependent.</li>
-<li>$\operatorname{Var}[aX+b]=a^2\operatorname{Var}[X]$: shifting doesn't change spread, and scaling multiplies variance by the <em>square</em>.</li>
-<li>If $X,Y$ are <b>independent</b>: $\operatorname{Var}[X+Y]=\operatorname{Var}X+\operatorname{Var}Y$ and $\mathbb{E}[XY]=\mathbb{E}X\,\mathbb{E}Y$.</li>
-<li>Covariance matrix of a random vector: $\Sigma=\mathbb{E}[(\mathbf{x}-\boldsymbol\mu)(\mathbf{x}-\boldsymbol\mu)^\top]$, which is symmetric PSD (it is the PCA matrix from Module 01).</li>
+<li><b>Averages add:</b> $\mathbb{E}[aX+bY]=a\,\mathbb{E}X+b\,\mathbb{E}Y$, always, even when $X$ and $Y$ are related.</li>
+<li><b>Scaling spreads by the square:</b> $\operatorname{Var}[aX+b]=a^2\operatorname{Var}[X]$. Shifting everything by $b$ doesn't change the spread; doubling everything quadruples the variance.</li>
+<li>If $X$ and $Y$ are <b>independent</b> (knowing one tells you nothing about the other), their variances add: $\operatorname{Var}[X+Y]=\operatorname{Var}X+\operatorname{Var}Y$, and $\mathbb{E}[XY]=\mathbb{E}X\,\mathbb{E}Y$.</li>
+<li>For a list of random numbers $\mathbf{x}$, all the pairwise covariances form the <b>covariance matrix</b> $\Sigma=\mathbb{E}[(\mathbf{x}-\boldsymbol\mu)(\mathbf{x}-\boldsymbol\mu)^\top]$, the same matrix PCA uses in Module 01.</li>
 </ul>
 
-<div class="callout dl"><span class="title">Deep learning connection: why initialisation scales by 1/√n</span>
-<p>A neuron computes $z=\sum_{i=1}^{n}w_ix_i$. With independent zero-mean $w_i$ (variance $\sigma_w^2$) and $x_i$ (variance 1): $\operatorname{Var}[z]=\sum_i\operatorname{Var}[w_ix_i]=n\,\sigma_w^2$. To keep activations at the same scale layer after layer, we need $n\sigma_w^2=1$, i.e. $\sigma_w=1/\sqrt{n}$. This is <b>Xavier/LeCun initialisation</b>. He initialisation uses $\sqrt{2/n}$ because ReLU zeroes half the inputs (Module 05). Without it, activations explode or vanish exponentially with depth.</p></div>
+<div class="callout dl"><span class="title">Why initial weights are scaled by 1/√n</span>
+<p>A neuron adds up $n$ inputs, each multiplied by a weight: $z=\sum_{i=1}^{n}w_ix_i$. Suppose the weights are random with mean 0 and variance $\sigma_w^2$, and the inputs have variance 1. Since variances of independent terms add, $\operatorname{Var}[z]=n\,\sigma_w^2$. With $n=512$ and $\sigma_w=1$, the output is 512 times more spread out than the input, and after 20 such layers the numbers are astronomically large. To keep the scale steady from layer to layer, you need $n\sigma_w^2=1$, i.e. $\sigma_w=1/\sqrt{n}$. This is <b>Xavier/LeCun initialisation</b>. <b>He initialisation</b> uses $\sqrt{2/n}$ because ReLU zeroes out about half of its inputs (Module 05).</p></div>
 
 <script type="text/code" data-lang="python" data-label="variance through layers, with and without proper init" data-run>
 import numpy as np
@@ -98,48 +107,63 @@ for name, std in [("std=1 (naive)", 1.0), ("std=1/sqrt(n)", 1/np.sqrt(n))]:
 </script>
 
 <div class="exercise" data-kind="math">
-<p>(1) A fair die: compute $\mathbb{E}[X]$ and $\operatorname{Var}[X]$. (2) A layer has fan-in $n=256$. Which weight standard deviation keeps $\operatorname{Var}[z]=\operatorname{Var}[x_i]$ (no activation)?</p>
+<p>(1) For a fair die, compute $\mathbb{E}[X]$ and $\operatorname{Var}[X]$. (2) A layer has $n=256$ inputs per neuron. Which weight standard deviation keeps $\operatorname{Var}[z]=\operatorname{Var}[x_i]$ (no activation)?</p>
 <span class="quiz" data-answer="0.0625" data-tol="0.002" data-label="(2) σ_w ="></span>
 <details><summary></summary>
-<p>(1) $\mathbb{E}X=3.5$. $\mathbb{E}X^2=\frac{1+4+9+16+25+36}{6}=\frac{91}{6}$, so $\operatorname{Var}=\frac{91}{6}-12.25=\frac{35}{12}\approx2.917$.</p>
+<p>(1) $\mathbb{E}X=(1+2+\dots+6)/6=3.5$. $\mathbb{E}X^2=\frac{1+4+9+16+25+36}{6}=\frac{91}{6}$, so $\operatorname{Var}=\frac{91}{6}-3.5^2=\frac{35}{12}\approx2.917$.</p>
 <p>(2) $\sigma_w=1/\sqrt{256}=1/16=0.0625$.</p>
 </details></div>
 </section>
 
 <section id="pr-bayes">
-<h2>3. Joint, conditional, independence and Bayes' rule</h2>
+<h2>3. Combining events, and Bayes' rule</h2>
+<p>Suppose 30% of days are rainy, and on rainy days the bus is late 60% of the time. These ideas let you combine facts like that:</p>
 <ul>
-<li><b>Joint:</b> $P(A,B)$, the probability of both.</li>
-<li><b>Marginal:</b> $P(A)=\sum_b P(A,b)$, i.e. "sum out" what you don't care about.</li>
-<li><b>Conditional:</b> $P(A\mid B)=\dfrac{P(A,B)}{P(B)}$, the probability of $A$ in the world where $B$ happened.</li>
-<li><b>Product (chain) rule:</b> $P(A,B)=P(A\mid B)P(B)$. For sequences, $P(x_1,\dots,x_T)=\prod_t P(x_t\mid x_{\lt t})$. <b>This is exactly how GPT-style language models are defined</b>: predict each token given the ones before it.</li>
-<li><b>Independence:</b> $P(A,B)=P(A)P(B)$. The "i.i.d. data" assumption lets us multiply per-example likelihoods (Section 5).</li>
+<li><b>Joint</b> $P(A,B)$: the probability that both happen (rainy <em>and</em> late).</li>
+<li><b>Conditional</b> $P(A\mid B)$: the probability of $A$ once you know $B$ happened (late, <em>given</em> rain). Read the bar as "given". It is the joint probability rescaled to the world where $B$ is true:
+$$P(A\mid B)=\frac{P(A,B)}{P(B)}$$</li>
+<li><b>Product rule:</b> turn that around to get $P(A,B)=P(A\mid B)\,P(B)$. In the example, $0.6\times0.3=0.18$ of all days are rainy and late.</li>
+<li><b>Marginal:</b> $P(A)=\sum_b P(A,b)$. To get the overall chance the bus is late, add up "late and rainy" plus "late and dry".</li>
+<li><b>Independence:</b> $P(A,B)=P(A)\,P(B)$, i.e. knowing one tells you nothing about the other. Training data is usually assumed <b>i.i.d.</b> ("independent and identically distributed": every example is a separate draw from the same source), which lets us multiply the probabilities of individual examples (Section 5).</li>
 </ul>
+<p>Applying the product rule repeatedly to a sequence gives the <b>chain rule of probability</b>:</p>
+$$P(x_1,x_2,\dots,x_T)=P(x_1)\,P(x_2\mid x_1)\,P(x_3\mid x_1,x_2)\cdots=\prod_{t=1}^{T}P(x_t\mid x_{\lt t})$$
+<p>This is <b>exactly how ChatGPT-style language models are defined</b>: the probability of a whole sentence is the product of "the probability of each word, given all the words before it."</p>
+
+<p><b>Bayes' rule</b> tells you how to flip a conditional around, which is how you update a belief after seeing evidence. A doctor knows "how often does the test come back positive if you have the disease," but the patient wants "how likely is it that I have the disease, given a positive test":</p>
 <div class="callout def"><span class="title">Bayes' rule</span>
-$$\underbrace{P(\theta\mid D)}_{\text{posterior}}=\frac{\overbrace{P(D\mid\theta)}^{\text{likelihood}}\ \overbrace{P(\theta)}^{\text{prior}}}{\underbrace{P(D)}_{\text{evidence}}}$$
+$$\underbrace{P(\theta\mid D)}_{\text{posterior: belief after the evidence}}=\frac{\overbrace{P(D\mid\theta)}^{\text{likelihood: how well }\theta\text{ explains the data}}\ \cdot\ \overbrace{P(\theta)}^{\text{prior: belief before}}}{\underbrace{P(D)}_{\text{evidence: overall chance of the data}}}$$
+<p>Here $\theta$ is whatever you're uncertain about (a diagnosis, or a model's weights) and $D$ is the data you observed.</p>
 </div>
 
 <div class="exercise" data-kind="math">
-<p>A disease affects 1% of people. A test detects it 99% of the time, but also gives a positive result for 5% of healthy people. You test positive. What is the probability you actually have the disease?</p>
+<p>A disease affects 1% of people. A test detects it 99% of the time, but also wrongly comes back positive for 5% of healthy people. You test positive. What is the probability you actually have the disease?</p>
 <span class="quiz" data-answer="0.1667" data-tol="0.003" data-label="P(disease | +) ="></span>
 <details><summary></summary>
-<p>$P(+)=0.99\cdot0.01+0.05\cdot0.99=0.0099+0.0495=0.0594$. $P(D\mid+)=0.0099/0.0594\approx0.167$, only 16.7%. The low prior (1%) dominates. The same effect explains why a classifier with "99% accuracy" can be useless on rare classes, and why you should look at precision/recall (Module 08).</p>
+<p>Picture 10,000 people: 100 are sick, and 99 of them test positive. Of the 9,900 healthy people, 5% (495) also test positive. So of the 594 positives, only 99 are sick: $99/594\approx16.7\%$.</p>
+<p>With the formula: $P(+)=0.99\cdot0.01+0.05\cdot0.99=0.0594$ and $P(D\mid+)=0.0099/0.0594\approx0.167$. The disease is so rare that false alarms outnumber true cases. For the same reason, a classifier with "99% accuracy" can be useless on rare classes, and you should look at precision and recall instead (Module 08).</p>
 </details></div>
 </section>
 
 <section id="pr-mvn">
-<h2>4. The multivariate Gaussian</h2>
+<h2>4. The bell curve in many dimensions</h2>
+<p>Measure the height and weight of many people and plot them. You get an oval cloud, densest in the middle and tilted because taller people tend to weigh more. The <b>multivariate Gaussian</b> describes such clouds in any number of dimensions. Its centre is the mean vector $\boldsymbol\mu$, and its shape (how wide, how tilted) is the covariance matrix $\Sigma$:</p>
 $$\mathcal{N}(\mathbf{x};\boldsymbol\mu,\Sigma)=\frac{1}{\sqrt{(2\pi)^d\det\Sigma}}\exp\!\Big(-\tfrac12(\mathbf{x}-\boldsymbol\mu)^\top\Sigma^{-1}(\mathbf{x}-\boldsymbol\mu)\Big)$$
-<p>Every piece connects to Module 01. The exponent is a <b>quadratic form</b>. Its level sets are ellipses whose axes are the <b>eigenvectors of $\Sigma$</b>, with semi-axis lengths $\propto\sqrt{\lambda_i}$ (that is the PCA picture). $\det\Sigma$ measures the "volume" of the cloud. If $\Sigma=\sigma^2I$ the cloud is round (isotropic).</p>
-<p><b>Sampling trick:</b> if $\boldsymbol\epsilon\sim\mathcal N(0,I)$ and $\Sigma=LL^\top$ (e.g. Cholesky), then $\boldsymbol\mu+L\boldsymbol\epsilon\sim\mathcal N(\boldsymbol\mu,\Sigma)$. In other words, a linear transformation of white noise. The VAE "reparameterisation trick" $\mathbf z=\boldsymbol\mu+\boldsymbol\sigma\odot\boldsymbol\epsilon$ is this same idea with a diagonal $L$. Writing the sample this way makes it differentiable with respect to $\boldsymbol\mu,\boldsymbol\sigma$.</p>
+<p>It's the 1-D formula with each piece upgraded, and each piece connects to Module 01:</p>
+<ul>
+<li>$(\mathbf{x}-\boldsymbol\mu)^\top\Sigma^{-1}(\mathbf{x}-\boldsymbol\mu)$ replaces $(x-\mu)^2/\sigma^2$: a "distance from the centre" that accounts for the cloud's shape (called the Mahalanobis distance). Points with equal values form ellipses.</li>
+<li>Those ellipses have their axes along the <b>eigenvectors of $\Sigma$</b>, with half-widths proportional to $\sqrt{\lambda_i}$. This is the PCA picture.</li>
+<li>$\det\Sigma$ measures the cloud's "volume". If $\Sigma=\sigma^2I$ the cloud is perfectly round.</li>
+</ul>
+<p><b>How to generate such a cloud:</b> start with round, standard noise $\boldsymbol\epsilon\sim\mathcal N(\mathbf 0,I)$ and stretch and tilt it with a matrix. If $\Sigma=LL^\top$ (for example via the Cholesky factorisation), then $\boldsymbol\mu+L\boldsymbol\epsilon$ has exactly the distribution $\mathcal N(\boldsymbol\mu,\Sigma)$. The VAE "reparameterisation trick" $\mathbf z=\boldsymbol\mu+\boldsymbol\sigma\odot\boldsymbol\epsilon$ is the same idea with a diagonal $L$. Writing the random sample as "fixed formula plus outside noise" lets gradients flow through $\boldsymbol\mu$ and $\boldsymbol\sigma$.</p>
 <script type="text/code" data-lang="python" data-label="sample a correlated Gaussian by transforming white noise" data-run>
 import numpy as np
 rng = np.random.default_rng(0)
 mu = np.array([1.0, -2.0])
 Sigma = np.array([[2.0, 1.2], [1.2, 1.0]])
 L = np.linalg.cholesky(Sigma)            # Sigma = L L^T
-eps = rng.normal(size=(100000, 2))       # white noise N(0, I)
-x = mu + eps @ L.T                       # linear transform
+eps = rng.normal(size=(100000, 2))       # round, standard noise N(0, I)
+x = mu + eps @ L.T                       # stretch/tilt it, then move it
 print("sample mean:", x.mean(0).round(3))
 print("sample cov:\n", np.cov(x.T).round(3))
 </script>
@@ -147,38 +171,43 @@ print("sample cov:\n", np.cov(x.T).round(3))
 
 <section id="pr-mle">
 <h2>5. Maximum likelihood: where loss functions come from</h2>
-<p>Think of a model as outputting a <b>probability distribution</b> over targets: $p_\theta(y\mid\mathbf{x})$. Good parameters make the observed data likely. For i.i.d. data, the likelihood is a product, and we take logs to turn it into a sum (logs are monotonic, so the maximiser doesn't change, and sums are numerically safer):</p>
+<p>A detective weighs suspects by asking "which explanation makes the evidence most likely?" Training a model works the same way. Treat the model as producing a <b>probability distribution</b> for the answer, $p_\theta(y\mid\mathbf{x})$ ("how likely is answer $y$ for input $\mathbf x$, according to parameters $\theta$"). Good parameters are the ones under which the training answers look most likely. This is <b>maximum likelihood estimation</b> (MLE).</p>
+<p>Because the examples are independent, the probability of the whole dataset is a product. Products of thousands of small numbers underflow to zero, so we take the logarithm, which turns the product into a sum without changing which $\theta$ wins (log only ever goes up). Finally we flip the sign so that it becomes something to <em>minimise</em>, a loss:</p>
 $$\theta^\star=\arg\max_\theta\prod_{i=1}^N p_\theta(y_i\mid\mathbf x_i)=\arg\min_\theta\ \underbrace{-\frac1N\sum_{i=1}^N\log p_\theta(y_i\mid\mathbf x_i)}_{\text{negative log-likelihood (NLL)}}$$
-<p>Choose the output distribution and the loss follows from it:</p>
+<p>("$\arg\max_\theta$" means "the $\theta$ that makes this largest.") The punchline: pick what kind of distribution your model outputs, and the loss function follows automatically.</p>
 
-<h3>5.1 Gaussian output gives mean squared error</h3>
-<p>Assume $y=f_\theta(\mathbf x)+\text{noise}$, noise $\sim\mathcal N(0,\sigma^2)$:</p>
-$$-\log p_\theta(y\mid\mathbf x)=\frac{(y-f_\theta(\mathbf x))^2}{2\sigma^2}+\underbrace{\tfrac12\log(2\pi\sigma^2)}_{\text{const}}\ \Rightarrow\ \text{minimise }\sum_i(y_i-f_\theta(\mathbf x_i))^2$$
-<h3>5.2 Bernoulli output gives binary cross-entropy</h3>
-<p>With $\hat p=\sigma(f_\theta(\mathbf x))$ and $P(y)=\hat p^{\,y}(1-\hat p)^{1-y}$:</p>
+<h3>5.1 Bell-curve noise gives mean squared error</h3>
+<p>Assume the true answer is the model's prediction plus Gaussian noise: $y=f_\theta(\mathbf x)+\text{noise}$, noise $\sim\mathcal N(0,\sigma^2)$. Taking $-\log$ of the Gaussian formula:</p>
+$$-\log p_\theta(y\mid\mathbf x)=\frac{(y-f_\theta(\mathbf x))^2}{2\sigma^2}+\underbrace{\tfrac12\log(2\pi\sigma^2)}_{\text{doesn't depend on }\theta}\quad\Longrightarrow\quad \text{minimise }\sum_i\big(y_i-f_\theta(\mathbf x_i)\big)^2$$
+<h3>5.2 A coin flip gives binary cross-entropy</h3>
+<p>For a yes/no answer, the model outputs $\hat p=\sigma(f_\theta(\mathbf x))$, the probability of "yes", and $P(y)=\hat p^{\,y}(1-\hat p)^{1-y}$. Then:</p>
 $$-\log P(y)=-\big[y\log\hat p+(1-y)\log(1-\hat p)\big]$$
-<h3>5.3 Categorical output gives (categorical) cross-entropy</h3>
-<p>With $\hat{\mathbf p}=\operatorname{softmax}(\mathbf z)$ and one-hot target $\mathbf y$: $-\log\prod_k\hat p_k^{y_k}=-\sum_k y_k\log\hat p_k=-\log\hat p_{\text{true class}}$.</p>
+<p>If the answer is yes ($y=1$), the loss is $-\log\hat p$; if no, it's $-\log(1-\hat p)$.</p>
+<h3>5.3 A die roll gives (categorical) cross-entropy</h3>
+<p>With probabilities $\hat{\mathbf p}=\operatorname{softmax}(\mathbf z)$ over $K$ classes and a one-hot target $\mathbf y$, everything except the true class drops out:</p>
+$$-\log\prod_k\hat p_k^{\,y_k}=-\sum_k y_k\log\hat p_k=-\log\hat p_{\text{true class}}$$
+<p>In plain words: the loss is "minus the log of the probability the model gave to the correct answer."</p>
 
 <div class="callout dl"><span class="title">The pattern to remember</span>
-<p><b>Loss = negative log-likelihood of the data under the model's output distribution.</b> When you read a new paper's loss, ask "what distribution is this the NLL of?" For example, an L1 loss is the NLL of a Laplace distribution, and a VAE loss is a likelihood term plus a KL term (Section 7).</p></div>
+<p><b>Loss = negative log-likelihood of the data under the model's output distribution.</b> When a paper introduces a new loss, ask "what distribution is this the NLL of?" For example, an L1 (absolute-error) loss is the NLL of a Laplace distribution, and a VAE loss is a likelihood term plus a KL term (Section 7).</p></div>
 
 <div class="exercise" data-kind="math">
-<p>Your binary classifier outputs $\hat p=0.9$ for an example whose true label is $y=0$. Compute the BCE loss (natural log). Compare with the loss if $\hat p=0.1$. Why does cross-entropy punish confident mistakes so hard?</p>
+<p>Your yes/no classifier outputs $\hat p=0.9$ for an example whose true label is $y=0$. Compute the BCE loss (natural log). Compare it with the loss if $\hat p=0.1$. Why does cross-entropy punish confident mistakes so hard?</p>
 <span class="quiz" data-answer="2.3026" data-tol="0.002" data-label="loss at p̂=0.9 ="></span>
 <details><summary></summary>
-<p>$y=0$: loss $=-\log(1-\hat p)$. At $\hat p=0.9$: $-\log 0.1=2.303$. At $\hat p=0.1$: $-\log0.9=0.105$. As $\hat p\to1$ the loss $\to\infty$: the model claimed near-certainty and was wrong, so under the likelihood view it assigned almost zero probability to what actually happened.</p>
+<p>With $y=0$ the loss is $-\log(1-\hat p)$. At $\hat p=0.9$: $-\log 0.1=2.303$. At $\hat p=0.1$: $-\log0.9=0.105$. As $\hat p\to1$ the loss heads to infinity: the model claimed near-certainty and was wrong, meaning it gave almost zero probability to what actually happened.</p>
 </details></div>
 </section>
 
 <section id="pr-softmax">
-<h2>6. Softmax: from scores to probabilities</h2>
+<h2>6. Softmax: turning scores into probabilities</h2>
+<p>A classifier's last layer produces one raw score per class, such as $(2.0, 1.0, -0.5)$. These scores, called <b>logits</b>, can be any numbers, negative included. To turn them into probabilities, we need them positive and summing to 1. Softmax does both: exponentiate each score (making it positive while keeping the order), then divide by the total:</p>
 $$\operatorname{softmax}(\mathbf z)_k=\frac{e^{z_k}}{\sum_j e^{z_j}}$$
-<p>The exponential makes every value positive, and the normalisation makes them sum to 1. The raw scores $\mathbf z$ are called <b>logits</b>. A <b>temperature</b> $T$ uses $\operatorname{softmax}(\mathbf z/T)$: $T\to0$ approaches a hard argmax, and large $T$ approaches uniform. LLM sampling, knowledge distillation and contrastive losses all use it.</p>
+<p>A <b>temperature</b> $T$ divides the scores first: $\operatorname{softmax}(\mathbf z/T)$. Low temperature exaggerates differences (as $T\to0$ the top class gets all the probability), and high temperature flattens them towards "all equally likely". The "temperature" setting in chatbots is exactly this.</p>
 
 <div class="viz" id="smViz">
 <div class="viz-title">Interactive: logits → softmax → cross-entropy and its gradient</div>
-<div class="viz-hint">Drag the logit sliders and the temperature. The true class is highlighted. The gradient of the loss w.r.t. each logit is simply $p_k-y_k$.</div>
+<div class="viz-hint">Drag the logit sliders and the temperature. The true class is highlighted. The gradient of the loss with respect to each logit is simply $p_k-y_k$ (predicted minus true).</div>
 <div class="row">
 <div class="canvas-wrap"><canvas></canvas></div>
 <div class="panel">
@@ -188,19 +217,21 @@ $$\operatorname{softmax}(\mathbf z)_k=\frac{e^{z_k}}{\sum_j e^{z_j}}$$
 <div class="readout" id="smRead" style="margin-top:8px"></div>
 </div></div></div>
 
-<h3>6.1 Numerical stability: the log-sum-exp trick</h3>
-<p>$e^{1000}$ overflows. Since softmax doesn't change if you subtract a constant from every logit, subtract the max first: $\operatorname{softmax}(\mathbf z)=\operatorname{softmax}(\mathbf z-\max_j z_j)$. For the loss, compute $\log\operatorname{softmax}$ directly: $\log\hat p_k=z_k-\operatorname{logsumexp}(\mathbf z)$. That's why PyTorch's <code>CrossEntropyLoss</code> takes <b>raw logits</b>, not probabilities.</p>
+<h3>6.1 Avoiding overflow: the log-sum-exp trick</h3>
+<p>$e^{1000}$ is too large for a computer to store, so a naive softmax on large logits returns nonsense. Fortunately, adding the same constant to every logit doesn't change softmax (it multiplies top and bottom by the same factor). So subtract the largest logit first: $\operatorname{softmax}(\mathbf z)=\operatorname{softmax}(\mathbf z-\max_j z_j)$. For the loss, compute the log-probability directly:</p>
+$$\log\hat p_k=z_k-\operatorname{logsumexp}(\mathbf z),\qquad \operatorname{logsumexp}(\mathbf z)=\log\sum_j e^{z_j}=m+\log\sum_j e^{z_j-m},\ \ m=\max_j z_j$$
+<p>That's why PyTorch's <code>CrossEntropyLoss</code> expects <b>raw logits</b>, not probabilities: it does this safely inside.</p>
 
-<h3>6.2 The beautiful gradient</h3>
+<h3>6.2 A remarkably simple gradient</h3>
 <details class="callout"><summary><b>Derivation of ∂L/∂z = p − y</b> (click)</summary>
-<p>$L=-\sum_k y_k\log p_k=-\sum_ky_k z_k+\log\sum_je^{z_j}$ (using $\sum_k y_k=1$). Differentiate w.r.t. $z_i$: $-y_i+\frac{e^{z_i}}{\sum_je^{z_j}}=p_i-y_i$.</p></details>
-<p>The gradient is just "predicted minus true", bounded and well-behaved, with no vanishing $\sigma'$ factor. This is why classification networks end with softmax + cross-entropy.</p>
+<p>$L=-\sum_k y_k\log p_k=-\sum_ky_k z_k+\log\sum_je^{z_j}$ (using $\sum_k y_k=1$). Differentiate with respect to $z_i$: $-y_i+\frac{e^{z_i}}{\sum_je^{z_j}}=p_i-y_i$.</p></details>
+<p>The gradient is "predicted probability minus true answer": it pushes up the correct class and pushes down the others in proportion to how much probability they wrongly took. It stays well-behaved, with no vanishing $\sigma'$ factor, which is why classification networks end with softmax plus cross-entropy.</p>
 
 <script type="text/code" data-lang="python" data-label="stable softmax, log-softmax, cross-entropy and its gradient" data-run>
 import numpy as np
 
 def softmax(z, axis=-1):
-    z = z - z.max(axis=axis, keepdims=True)          # stability
+    z = z - z.max(axis=axis, keepdims=True)          # stability: subtract the max
     e = np.exp(z)
     return e / e.sum(axis=axis, keepdims=True)
 
@@ -233,25 +264,26 @@ print("loss:", round(L, 4), "| grad matches p - y:", np.allclose(grad, num, atol
 <p>Logits $\mathbf z=(2,1,0)$, true class 0. Compute the softmax probabilities, the loss, and the gradient $\partial L/\partial\mathbf z$. What is $p_0$?</p>
 <span class="quiz" data-answer="0.6652" data-tol="0.002" data-label="p₀ ="></span>
 <details><summary></summary>
-<p>$e^2=7.389$, $e^1=2.718$, $e^0=1$, sum $=11.107$. $\mathbf p=(0.665, 0.245, 0.090)$. Loss $=-\ln0.665=0.408$. Gradient $=\mathbf p-\mathbf y=(-0.335, 0.245, 0.090)$: push the true logit up, the others down, in proportion to how much probability they wrongly took.</p>
+<p>$e^2=7.389$, $e^1=2.718$, $e^0=1$, total $11.107$. So $\mathbf p=(0.665, 0.245, 0.090)$. Loss $=-\ln0.665=0.408$. Gradient $=\mathbf p-\mathbf y=(-0.335, 0.245, 0.090)$: raise the true logit, lower the others.</p>
 </details></div>
 </section>
 
 <section id="pr-info">
-<h2>7. Information theory: entropy, cross-entropy, KL</h2>
-<p>The <b>surprise</b> of an event with probability $p$ is $-\log p$: rare events are surprising and certain ones carry no surprise at all.</p>
+<h2>7. Information theory: surprise, entropy and KL</h2>
+<p>"The sun rose this morning" is not news; "it snowed in the Sahara" is. Information theory measures this <b>surprise</b>: an event with probability $p$ carries surprise $-\log p$. Certain events ($p=1$) carry zero surprise, and rare events carry a lot. Averaging surprise gives three key quantities:</p>
 <div class="callout def"><span class="title">Definitions (discrete)</span>
-$$H(p)=-\sum_x p(x)\log p(x)\qquad\text{entropy: average surprise under } p$$
-$$H(p,q)=-\sum_x p(x)\log q(x)\qquad\text{cross-entropy: average surprise if reality is } p \text{ but you believe } q$$
-$$D_{\mathrm{KL}}(p\,\|\,q)=\sum_x p(x)\log\frac{p(x)}{q(x)}=H(p,q)-H(p)\ \ge 0$$
+$$H(p)=-\sum_x p(x)\log p(x)\qquad\text{entropy: average surprise when outcomes follow } p$$
+$$H(p,q)=-\sum_x p(x)\log q(x)\qquad\text{cross-entropy: average surprise if reality is } p \text{ but you expect } q$$
+$$D_{\mathrm{KL}}(p\,\|\,q)=\sum_x p(x)\log\frac{p(x)}{q(x)}=H(p,q)-H(p)\ \ge 0\qquad\text{KL divergence: the extra surprise from wrong beliefs}$$
 </div>
 <ul>
-<li>Entropy is maximal for uniform distributions and zero for certain ones. With $\log_2$ the unit is bits; with $\ln$, nats.</li>
-<li>$D_{\mathrm{KL}}$ is the "extra surprise" caused by using the wrong distribution. It is $\ge 0$, equals 0 only when $p=q$, and is <b>not symmetric</b>.</li>
-<li><b>Training with cross-entropy minimises KL</b> between the data distribution $p$ and the model $q$, since $H(p)$ is a constant that doesn't depend on the model.</li>
+<li>Entropy is largest when all outcomes are equally likely (maximum uncertainty) and zero when one outcome is certain. With $\log_2$ the unit is <b>bits</b>; with the natural log $\ln$, <b>nats</b>.</li>
+<li>KL divergence is never negative, is 0 only when $q$ matches $p$ exactly, and is <b>not symmetric</b>: $D_{\mathrm{KL}}(p\|q)\ne D_{\mathrm{KL}}(q\|p)$ in general, so it's not a true "distance".</li>
+<li><b>Training with cross-entropy minimises KL</b> between the data's distribution $p$ and the model's $q$, because $H(p)$ is fixed by the data and doesn't depend on the model.</li>
+<li><b>Perplexity</b>, the standard language-model score, is $e^{H(p,q)}$: "the model is as unsure as if it were choosing uniformly among this many words." Lower is better.</li>
 </ul>
 <div class="callout dl"><span class="title">Where you'll see these</span>
-<p>Classification and language-model losses (cross-entropy; "perplexity" $=e^{\text{CE}}$); VAEs (a KL term pulls the latent toward $\mathcal N(0,I)$); knowledge distillation (KL between teacher and student softmaxes); RLHF/PPO (a KL penalty keeps the policy near the reference model); mutual information in self-supervised learning.</p></div>
+<p>Classification and language-model losses (cross-entropy, perplexity); VAEs (a KL term keeps the hidden code close to a standard bell curve); knowledge distillation (KL between a large teacher's and a small student's softmax outputs); RLHF/PPO fine-tuning of chatbots (a KL penalty stops the model drifting too far from its starting point); mutual information in self-supervised learning.</p></div>
 <script type="text/code" data-lang="python" data-label="entropy, cross-entropy, KL" data-run>
 import numpy as np
 H  = lambda p: -np.sum(p * np.log(p + 1e-12))
@@ -263,6 +295,7 @@ print("H(p)       =", H(p).round(4))
 print("H(p,q)     =", CE(p, q).round(4), " = H(p) + KL:", (H(p) + KL(p, q)).round(4))
 print("KL(p||q)   =", KL(p, q).round(4), " KL(q||p) =", KL(q, p).round(4), "(not symmetric)")
 print("fair coin entropy (bits):", -2 * 0.5 * np.log2(0.5))
+print("perplexity of q under p:", np.exp(CE(p, q)).round(3))
 
 # KL between two Gaussians N(m1,s1^2) || N(m2,s2^2), closed form used in VAEs
 kl_gauss = lambda m1, s1, m2, s2: np.log(s2 / s1) + (s1**2 + (m1 - m2)**2) / (2 * s2**2) - 0.5
@@ -270,22 +303,22 @@ print("KL(N(1,0.5²) || N(0,1)) =", kl_gauss(1, 0.5, 0, 1).round(4))
 </script>
 
 <div class="exercise" data-kind="math">
-<p>(1) What is the entropy of a fair coin in nats? (2) True distribution $p=(1,0,0)$ (a one-hot label), model $q=(0.7,0.2,0.1)$. Compute $H(p,q)$ and $D_{\mathrm{KL}}(p\|q)$. Why are they equal here?</p>
+<p>(1) What is the entropy of a fair coin in nats? (2) The true distribution is $p=(1,0,0)$ (a one-hot label) and the model says $q=(0.7,0.2,0.1)$. Compute $H(p,q)$ and $D_{\mathrm{KL}}(p\|q)$. Why are they equal here?</p>
 <span class="quiz" data-answer="0.3567" data-tol="0.002" data-label="(2) H(p,q) ="></span>
 <details><summary></summary>
-<p>(1) $\ln 2\approx0.693$ nats (= 1 bit). (2) $H(p,q)=-\ln0.7=0.357$. $H(p)=0$ for a one-hot distribution, so $D_{\mathrm{KL}}=H(p,q)-0=0.357$. With hard labels, cross-entropy loss <em>is</em> the KL divergence.</p>
+<p>(1) $\ln 2\approx0.693$ nats, which is 1 bit. (2) $H(p,q)=-\ln0.7=0.357$. A one-hot distribution has no uncertainty, so $H(p)=0$ and $D_{\mathrm{KL}}=H(p,q)-0=0.357$. With hard labels, the cross-entropy loss <em>is</em> the KL divergence.</p>
 </details></div>
 </section>
 
 <section id="pr-map">
-<h2>8. Priors and regularisation (MAP)</h2>
-<p>Bayes' rule lets you add beliefs about parameters <em>before</em> seeing data. Maximising the posterior (MAP) instead of the likelihood:</p>
-$$\arg\max_\theta\ \log p(D\mid\theta)+\log p(\theta)$$
-<p>With a Gaussian prior $\theta\sim\mathcal N(0,\tau^2 I)$: $\log p(\theta)=-\frac{1}{2\tau^2}\|\theta\|^2+\text{const}$. So <b>L2 regularisation / weight decay is a Gaussian prior on the weights</b>, and an L1 penalty is a Laplace prior (which encourages sparsity). The regularisation strength $\lambda=\frac{1}{2\tau^2}$ says how strongly you believe weights should be small.</p>
+<h2>8. Prior beliefs and regularisation (MAP)</h2>
+<p>If a friend claims a coin is unfair after 3 heads in a row, you'd stay sceptical, because you start out believing most coins are fair. Bayes' rule lets a model hold such prior beliefs about its own weights. Instead of maximising only the likelihood, maximise the posterior (<b>MAP</b>, "maximum a posteriori"). Taking logs of Bayes' rule, and dropping $P(D)$, which doesn't depend on $\theta$:</p>
+$$\theta^\star_{\text{MAP}}=\arg\max_\theta\ \underbrace{\log p(D\mid\theta)}_{\text{fit the data}}+\underbrace{\log p(\theta)}_{\text{stay plausible}}$$
+<p>A common prior belief is "weights are probably small": a bell curve centred at zero, $\theta\sim\mathcal N(0,\tau^2 I)$. Its log is $\log p(\theta)=-\frac{1}{2\tau^2}\|\theta\|^2+\text{const}$, so the objective becomes "data loss + $\lambda\|\theta\|^2$" with $\lambda=\frac{1}{2\tau^2}$. In other words, <b>L2 regularisation (weight decay) is a bell-curve prior on the weights</b>, and an L1 penalty $\lambda\sum_i|\theta_i|$ corresponds to a Laplace prior, which favours many weights being exactly zero. A larger $\lambda$ means a stronger belief that weights should be small.</p>
 <div class="exercise" data-kind="reflect">
 <p>Using the MAP view, explain why regularisation matters more when you have <em>less</em> data.</p>
 <details><summary></summary>
-<p>The log-likelihood is a sum over $N$ examples and grows with $N$, while the log-prior is a fixed term. With little data the prior is a large share of the objective and keeps the weights in check. With lots of data, the evidence overwhelms the prior. The same holds for Bayesian updating in general: strong data beats weak priors.</p>
+<p>The log-likelihood is a sum over all $N$ examples, so it grows with the size of the dataset, while the log-prior is one fixed term. With little data, the prior is a large share of the objective and holds the weights in check. With lots of data, the evidence outweighs it, just as with the coin: after 1,000 flips with 900 heads you'd drop your belief that it's fair.</p>
 </details></div>
 </section>
 
@@ -293,13 +326,13 @@ $$\arg\max_\theta\ \log p(D\mid\theta)+\log p(\theta)$$
 <h2>9. Summary and sources</h2>
 <table>
 <tr><th>Concept</th><th>Deep learning use</th></tr>
-<tr><td>Bernoulli / Categorical / Gaussian</td><td>output heads (sigmoid / softmax / linear), noise, init</td></tr>
-<tr><td>Variance of sums</td><td>initialisation scales $\propto1/\sqrt{\text{fan-in}}$</td></tr>
-<tr><td>Chain rule of probability</td><td>autoregressive language models</td></tr>
-<tr><td>MLE = minimise NLL</td><td>MSE (Gaussian), BCE (Bernoulli), CE (categorical)</td></tr>
-<tr><td>Softmax + CE</td><td>gradient $=\mathbf p-\mathbf y$; feed logits to the loss</td></tr>
+<tr><td>Bernoulli / Categorical / Gaussian</td><td>output layers (sigmoid / softmax / plain number), noise, initialisation</td></tr>
+<tr><td>Variances of independent sums add</td><td>initial weights scaled by $1/\sqrt{\text{inputs per neuron}}$</td></tr>
+<tr><td>Chain rule of probability</td><td>language models predict one word at a time</td></tr>
+<tr><td>Maximum likelihood = minimise NLL</td><td>MSE (Gaussian), BCE (coin flip), CE (die roll)</td></tr>
+<tr><td>Softmax + cross-entropy</td><td>gradient $=\mathbf p-\mathbf y$; pass logits to the loss</td></tr>
 <tr><td>KL divergence</td><td>VAEs, distillation, RLHF</td></tr>
-<tr><td>MAP</td><td>weight decay = Gaussian prior</td></tr>
+<tr><td>MAP</td><td>weight decay = a prior that weights are small</td></tr>
 </table>
 <ul>
 <li>Deisenroth et al., <a href="https://mml-book.com">Mathematics for Machine Learning</a>, Ch. 6 (Probability) and Ch. 8 (When Models Meet Data).</li>

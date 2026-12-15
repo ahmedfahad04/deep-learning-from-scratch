@@ -22,11 +22,11 @@
 
 <p class="kicker">Module 05 · Core deep learning</p>
 <h1>Training deep networks: optimisers, initialisation, normalisation, regularisation</h1>
-<p class="lead">Module 04's network trained easily because it was small. Deep networks bring new problems: slow optimisation, unstable gradients and overfitting. This module covers the fix for each problem, with the math behind it, and closes with a practical debugging recipe.</p>
+<p class="lead">Module 04's network trained easily because it was small. Deeper networks run into three kinds of trouble: learning that crawls, signals that blow up or fade away as they pass through many layers, and models that memorise the training data instead of learning from it. This module explains each problem in plain terms, gives the standard fix and the math behind it, and ends with a practical checklist for when training goes wrong.</p>
 
 <section id="tr-gen">
 <h2>1. Generalisation: underfitting vs overfitting</h2>
-<p>What we care about is performance on <b>unseen data</b>. Compare training loss with validation loss:</p>
+<p>A student who memorises last year's exam answers can score 100% on that paper and still fail a new one. Models do the same. What we care about is performance on <b>data the model hasn't seen</b>, which is called <b>generalisation</b>. Comparing the loss on the training data with the loss on the held-out validation data tells you which situation you're in:</p>
 <table>
 <tr><th>Train loss</th><th>Val loss</th><th>Diagnosis</th><th>What to try</th></tr>
 <tr><td>high</td><td>high</td><td><b>underfitting</b> (high bias)</td><td>bigger model, train longer, higher LR, fewer constraints, better features</td></tr>
@@ -40,11 +40,14 @@
 
 <section id="tr-opt">
 <h2>2. Optimisers: from SGD to AdamW</h2>
-<p>All of them use the gradient $\mathbf g_t=\nabla L(\theta_t)$ on a mini-batch. They differ in how they turn it into a step.</p>
+<p>An <b>optimiser</b> is the rule that turns a gradient into an actual change of the weights. All of the ones below start from the same mini-batch gradient $\mathbf g_t=\nabla L(\theta_t)$ at step $t$; they differ in how much they remember about past steps and how they size each step.</p>
+<p>Two of them rely on a <b>running average</b> (an "exponential moving average", EMA), so here it is first. Keep a smoothed value $\mathbf a$ and, at each step, blend in the newest observation $\mathbf x_t$:</p>
+$$\mathbf a_t=\beta\,\mathbf a_{t-1}+(1-\beta)\,\mathbf x_t\qquad(0\lt\beta\lt1)$$
+<p>It works like a thermostat that reacts gradually to the room temperature: recent values count most, and older ones fade by a factor $\beta$ each step. With $\beta=0.9$ it roughly averages the last $1/(1-\beta)=10$ values.</p>
 
 <h3>2.1 SGD</h3>
 $$\theta_{t+1}=\theta_t-\eta\,\mathbf g_t$$
-<p>Problem (from Module 02): in ill-conditioned valleys it zig-zags across the steep direction and crawls along the flat one.</p>
+<p>Plain gradient descent on a mini-batch. The problem (Module 02 §5): in a long, narrow valley it bounces between the steep walls and crawls along the gently sloping floor.</p>
 
 <h3>2.2 Momentum</h3>
 $$\mathbf v_{t+1}=\beta\mathbf v_t+\mathbf g_t,\qquad \theta_{t+1}=\theta_t-\eta\,\mathbf v_{t+1}\qquad(\beta\approx0.9)$$
@@ -52,7 +55,7 @@ $$\mathbf v_{t+1}=\beta\mathbf v_t+\mathbf g_t,\qquad \theta_{t+1}=\theta_t-\eta
 
 <h3>2.3 RMSProp: per-parameter step sizes</h3>
 $$\mathbf s_{t+1}=\rho\,\mathbf s_t+(1-\rho)\,\mathbf g_t^2,\qquad \theta_{t+1}=\theta_t-\frac{\eta}{\sqrt{\mathbf s_{t+1}}+\epsilon}\odot\mathbf g_t$$
-<p>Divide each coordinate by a running RMS of its gradient. Steep directions (large gradients) get smaller steps and flat directions larger ones. This acts as a cheap <b>diagonal preconditioner</b> and roughly equalises curvature across coordinates.</p>
+<p>Imagine walking downhill where some directions are icy and steep and others are gentle. Sensibly, you'd take small steps on the steep parts and bigger ones on the gentle parts. RMSProp does this for every weight separately: $\mathbf s$ is a running average of each weight's <em>squared</em> gradient (all operations here are per entry), and dividing by its square root (the "root mean square", RMS) shrinks the steps of weights whose gradients are consistently large and enlarges those of weights with small ones. Mathematically this is a cheap <b>diagonal preconditioner</b>: it roughly evens out the curvature across directions. $\epsilon$ is a tiny number that prevents division by zero.</p>
 
 <h3>2.4 Adam = momentum + RMSProp + bias correction</h3>
 $$\begin{aligned}
@@ -60,10 +63,13 @@ $$\begin{aligned}
 \hat{\mathbf m}_t&=\frac{\mathbf m_t}{1-\beta_1^t}, & \hat{\mathbf v}_t&=\frac{\mathbf v_t}{1-\beta_2^t}\\
 \theta_t&=\theta_{t-1}-\eta\,\frac{\hat{\mathbf m}_t}{\sqrt{\hat{\mathbf v}_t}+\epsilon}&&(\beta_1{=}0.9,\ \beta_2{=}0.999,\ \epsilon{=}10^{-8})
 \end{aligned}$$
-<p><b>Bias correction:</b> $\mathbf m,\mathbf v$ start at 0, so early on they are biased toward 0. Dividing by $1-\beta^t$ fixes that.</p>
+<p>Adam keeps two running averages per weight: $\mathbf m$ (the average gradient, i.e. the direction, like momentum) and $\mathbf v$ (the average squared gradient, i.e. the typical size, like RMSProp). The step is "average direction ÷ typical size".</p>
+<p><b>Bias correction:</b> both averages start at 0, so for the first few steps they are too small, much as a thermostat that starts at 0° needs time to warm up. Dividing by $1-\beta^t$ exactly compensates for this; the correction fades away as $t$ grows.</p>
 
 <h3>2.5 AdamW: decoupled weight decay</h3>
-<p>Adding $\lambda\|\theta\|^2$ to the loss puts the decay inside Adam's adaptive scaling, which weakens it for parameters with large gradients. AdamW applies decay directly: $\theta\leftarrow\theta-\eta\lambda\theta$ in addition to the Adam step. <b>AdamW is the default for Transformers</b>, while SGD+momentum is still strong for CNNs on vision.</p>
+<p>Weight decay gently shrinks every weight towards zero each step (Section 6). If you implement it by adding $\frac\lambda2\|\theta\|^2$ to the loss, the shrinkage passes through Adam's per-weight rescaling and ends up weaker for weights with large gradients, which is not what you intended. AdamW applies the shrinkage separately, directly to the weights:</p>
+$$\theta_t=\theta_{t-1}-\eta\left(\frac{\hat{\mathbf m}_t}{\sqrt{\hat{\mathbf v}_t}+\epsilon}+\lambda\,\theta_{t-1}\right)$$
+<p><b>AdamW is the default for Transformers</b>, while SGD with momentum is still strong for image CNNs.</p>
 
 <div class="viz" id="optViz">
 <div class="viz-title">Interactive: optimiser race</div>
@@ -126,7 +132,7 @@ for opt in ["sgd", "momentum", "rmsprop", "adam"]:
 
 <section id="tr-lr">
 <h2>3. Learning-rate schedules and warmup</h2>
-<p>A large LR early on makes fast progress; a small LR late lets the model settle into a minimum. Common schedules:</p>
+<p>When parking a car, you drive quickly across the car park, then slow down to manoeuvre into the space. Training works best the same way: a large learning rate early on covers ground fast, and a small one later lets the model settle precisely into a low point. A <b>schedule</b> changes the learning rate $\eta_t$ over the $T$ training steps. Common ones:</p>
 <ul>
 <li><b>Step decay:</b> multiply by 0.1 at fixed epochs (classic ResNet).</li>
 <li><b>Cosine decay:</b> $\eta_t=\eta_{\min}+\frac12(\eta_{\max}-\eta_{\min})(1+\cos\frac{\pi t}{T})$, a smooth default.</li>
@@ -148,7 +154,8 @@ for s in [0, 50, 99, 100, 300, 550, 800, 999]:
 
 <section id="tr-init">
 <h2>4. Initialisation: keep signals alive</h2>
-<p>From Module 03 §2: a pre-activation $z=\sum_{i=1}^{n}w_ix_i$ has $\operatorname{Var}[z]=n\operatorname{Var}[w]\operatorname{Var}[x]$. To keep variance constant through layers:</p>
+<p>Think of the children's game "telephone": a message whispered down a long line of people gets louder or fainter at each step until it's unrecognisable. A signal passing through 50 layers has the same problem. If each layer slightly amplifies it, it explodes; if each slightly weakens it, it vanishes. The fix is to choose the scale of the starting weights so that each layer passes the signal on at the same strength.</p>
+<p>From Module 03 §2: a neuron's weighted sum $z=\sum_{i=1}^{n}w_ix_i$ over $n$ inputs ($n_{\text{in}}$, the "fan-in") has $\operatorname{Var}[z]=n\operatorname{Var}[w]\operatorname{Var}[x]$. Setting the weight variance so that this factor is 1 gives the standard schemes:</p>
 <table>
 <tr><th>Scheme</th><th>Weight variance</th><th>Use with</th></tr>
 <tr><td>LeCun</td><td>$1/n_{\text{in}}$</td><td>SELU, linear</td></tr>
@@ -176,13 +183,15 @@ for name, std in [("Xavier (1/n)", np.sqrt(1 / n)), ("He (2/n)", np.sqrt(2 / n))
 
 <section id="tr-norm">
 <h2>5. Normalisation layers</h2>
-<p>Instead of only hoping the init keeps activations well-scaled, normalisation layers <b>enforce</b> it at every step.</p>
+<p>Good initialisation only keeps signals well-scaled at the start; as the weights change during training, the scale drifts again. Normalisation layers fix this by <b>re-standardising</b> the numbers at every step, the same way you'd convert exam scores to "how many standard deviations above average" so that scores from different exams can be compared. In each case: subtract the mean, divide by the standard deviation, then let the network learn its own preferred scale $\gamma$ and shift $\beta$.</p>
 <h3>5.1 Batch normalisation</h3>
-<p>For each feature, over the batch dimension:</p>
+<p>For each feature separately, compute the mean and variance across the $B$ examples in the batch, then standardise ($\epsilon$ is a tiny number that avoids division by zero):</p>
 $$\mu_B=\frac1B\sum_i x_i,\quad\sigma_B^2=\frac1B\sum_i(x_i-\mu_B)^2,\quad \hat x_i=\frac{x_i-\mu_B}{\sqrt{\sigma_B^2+\epsilon}},\quad y_i=\gamma\hat x_i+\beta$$
 <p>$\gamma,\beta$ are learned, so the network can undo the normalisation if it helps. At <b>inference</b> there may be no batch, so BN uses <b>running averages</b> of $\mu,\sigma^2$ collected during training. That's why <code>model.eval()</code> matters (Module 06). BN works poorly with small batches and on sequences.</p>
 <h3>5.2 Layer normalisation and RMSNorm</h3>
-<p>LayerNorm normalises over the <b>feature</b> dimension of each example separately, so it doesn't depend on the batch. That makes it the standard in Transformers. RMSNorm drops the mean subtraction, $y=\gamma\odot\mathbf x/\sqrt{\operatorname{mean}(\mathbf x^2)+\epsilon}$, and is used in LLaMA-style models.</p>
+<p>LayerNorm standardises across the $d$ <b>features</b> of each example separately, so it doesn't depend on what else is in the batch. That makes it the standard in Transformers:</p>
+$$\mu=\frac1d\sum_{j=1}^d x_j,\quad \sigma^2=\frac1d\sum_{j=1}^d(x_j-\mu)^2,\quad \mathbf y=\boldsymbol\gamma\odot\frac{\mathbf x-\mu}{\sqrt{\sigma^2+\epsilon}}+\boldsymbol\beta$$
+<p>RMSNorm skips the mean subtraction and only rescales, $\mathbf y=\boldsymbol\gamma\odot\mathbf x/\sqrt{\tfrac1d\sum_j x_j^2+\epsilon}$. It's cheaper and works just as well, and is used in LLaMA-style models.</p>
 <script type="text/code" data-lang="python" data-label="BatchNorm vs LayerNorm: the only difference is the axis" data-run>
 import numpy as np
 rng = np.random.default_rng(0)
@@ -206,19 +215,23 @@ print("RMSNorm row RMS ", np.sqrt((rmsnorm(X)**2).mean(1)).round(4))
 </section>
 
 <section id="tr-reg">
-<h2>6. Regularisation</h2>
+<h2>6. Regularisation: discouraging memorisation</h2>
+<p><b>Regularisation</b> means anything that makes it harder for a model to memorise its training data, so it is pushed to learn patterns that carry over to new data.</p>
 <h3>6.1 Weight decay</h3>
-<p>The L2 penalty $\frac\lambda2\|\theta\|^2$ adds $\lambda\theta$ to the gradient, which shrinks weights a little every step. It is the MAP estimate with a Gaussian prior (Module 03 §8).</p>
+<p>Add a penalty for large weights to the loss: $L_{\text{total}}=L+\frac\lambda2\|\theta\|^2$. Its gradient is $\lambda\theta$, so every step shrinks each weight slightly towards zero, unless the data keeps pushing back. Models with small weights tend to be smoother and generalise better. It's the MAP estimate with a bell-curve prior (Module 03 §8).</p>
 <h3>6.2 Dropout</h3>
 <p>During training, zero each activation with probability $p$ and scale the survivors by $\frac{1}{1-p}$ ("inverted dropout"):</p>
 $$\tilde h=\frac{m\,h}{1-p},\quad m\sim\text{Bernoulli}(1-p)\quad\Rightarrow\quad\mathbb E[\tilde h]=h$$
-<p>The scaling keeps expectations equal, so at test time you simply turn dropout off. The network can't rely on any single unit, which pushes it toward redundant, robust features. You can also view it as cheaply training an ensemble of sub-networks.</p>
+<p>Think of a team where, at every practice, a random third of the players are told to stay home. No one can rely on a single star, so everyone learns to cover several roles. Here $m$ is a random 0/1 "stay or go" mask and $h$ is the activation. The scaling keeps the average activation unchanged, so at test time you simply switch dropout off. You can also view it as cheaply training a huge ensemble of smaller networks that share weights.</p>
 <h3>6.3 Others you'll see in papers</h3>
 <ul>
 <li><b>Early stopping:</b> keep the checkpoint with the best validation score.</li>
 <li><b>Data augmentation:</b> random crops, flips, colour jitter, mixup/cutmix, masking. This encodes known invariances and is often the strongest regulariser.</li>
-<li><b>Label smoothing:</b> use target $(1-\epsilon)$ for the true class and $\epsilon/(K-1)$ for the others, which discourages over-confidence.</li>
-<li><b>Stochastic depth, gradient noise, ensembles, model averaging (EMA of weights).</b></li>
+<li><b>Label smoothing:</b> instead of telling the model "100% cat", tell it "90% cat, a little of everything else". With $K$ classes and a small $\epsilon$ (e.g. 0.1), the target becomes
+$$y_k^{\text{smooth}}=\begin{cases}1-\epsilon & k=\text{true class}\\ \epsilon/(K-1) & \text{otherwise}\end{cases}$$
+This discourages over-confident predictions.</li>
+<li><b>Weight averaging (EMA):</b> keep a running average of the weights during training, $\bar\theta_t=\beta\bar\theta_{t-1}+(1-\beta)\theta_t$ with $\beta\approx0.999$, and evaluate with $\bar\theta$. It smooths out the noise of the last few steps.</li>
+<li><b>Stochastic depth</b> (randomly skipping whole residual blocks), <b>gradient noise</b> and <b>ensembles</b> (averaging several models' predictions).</li>
 </ul>
 <script type="text/code" data-lang="python" data-label="inverted dropout keeps the expectation" data-run>
 import numpy as np
@@ -239,7 +252,7 @@ print("fraction kept:", mask.mean().round(4), "| mean before:", h.mean(), "after
 
 <section id="tr-resid">
 <h2>7. Residual connections: why 100+ layers train</h2>
-<p>A residual block computes $\mathbf y=\mathbf x+F(\mathbf x)$. Its Jacobian is</p>
+<p>Before 2015, networks deeper than about 20 layers trained <em>worse</em> than shallower ones. The fix was surprisingly simple: instead of asking each block to compute a completely new output, ask it to compute a <em>correction</em> that is added to its input. It's like editing a document with tracked changes rather than retyping it from scratch: if a block has nothing useful to add, it can leave the input untouched. A <b>residual block</b> computes $\mathbf y=\mathbf x+F(\mathbf x)$. Its Jacobian (Module 02 §6) is</p>
 $$\frac{\partial\mathbf y}{\partial\mathbf x}=I+\frac{\partial F}{\partial\mathbf x}.$$
 <p>Through $L$ blocks, the backward pass multiplies $L$ such matrices. Expanding the product, one term is always just $I$: a direct "gradient highway" from the loss to every layer. Plain networks multiply $L$ Jacobians whose eigenvalues drift away from 1, so their gradients explode or vanish (Module 01 §10.3). Residual blocks also make it trivial to represent "do nothing" ($F=0$), so adding depth never makes the model worse in principle. ResNets, Transformers and U-Nets all depend on this.</p>
 <div class="exercise" data-kind="reflect">
@@ -251,15 +264,17 @@ $$\frac{\partial\mathbf y}{\partial\mathbf x}=I+\frac{\partial F}{\partial\mathb
 
 <section id="tr-clip">
 <h2>8. Gradient clipping</h2>
-<p>If $\|\mathbf g\|>c$, rescale to $\mathbf g\leftarrow c\,\mathbf g/\|\mathbf g\|$. The direction is kept and the length capped. It prevents a single bad batch or an RNN explosion from destroying training. It is standard for RNNs and Transformers (typical $c=1.0$). In PyTorch: <code>torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)</code>.</p>
+<p>Occasionally a strange batch produces an enormous gradient, and one huge step can undo hours of training. Gradient clipping is a speed limiter: keep the gradient's direction, but cap its length at a threshold $c$:</p>
+$$\mathbf g\leftarrow\begin{cases}\mathbf g & \text{if } \|\mathbf g\|\le c\\[2pt] c\,\dfrac{\mathbf g}{\|\mathbf g\|} & \text{if } \|\mathbf g\|>c\end{cases}$$
+<p>Here $\|\mathbf g\|$ is the length of all the gradients together, treated as one long vector. It's standard for RNNs and Transformers (typically $c=1.0$). In PyTorch: <code>torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)</code>.</p>
 </section>
 
 <section id="tr-debug">
 <h2>9. A practical debugging recipe</h2>
-<p>Neural nets usually fail <b>silently</b>: the code runs and the loss goes down a bit, but something is wrong. Follow this order (adapted from Karpathy's "A Recipe for Training Neural Networks"):</p>
+<p>Ordinary programs crash when something is wrong. Neural networks usually fail <b>silently</b>: the code runs and the loss goes down a bit, but the result is quietly worse than it should be. So debugging is about checking expectations step by step. Follow this order (adapted from Karpathy's "A Recipe for Training Neural Networks"):</p>
 <ol>
 <li><b>Look at your data.</b> Visualise samples and labels after all preprocessing and augmentation. Check class balance, duplicates, and train/test leakage.</li>
-<li><b>Check the loss at initialisation.</b> For $K$ balanced classes it should be $\approx\ln K$ (e.g. 2.303 for 10 classes). If it is much higher, the init or the output layer is wrong.</li>
+<li><b>Check the loss at initialisation.</b> An untrained classifier should be guessing evenly among $K$ classes, giving each probability $1/K$, so its cross-entropy is $-\ln(1/K)=\ln K$ (e.g. 2.303 for 10 classes). If it's much higher, the initialisation or the output layer is wrong.</li>
 <li><b>Overfit one batch.</b> Train on 2–10 examples. The loss must reach ≈0. If not, there is a bug in the model, loss or optimiser.</li>
 <li><b>Start simple.</b> A tiny model, no augmentation, a known-good optimiser (Adam, lr 3e-4) and a baseline to beat (majority class or linear model).</li>
 <li><b>Watch the curves:</b> train and val loss, the learning rate, gradient norms per layer, and the activation and weight scales.</li>

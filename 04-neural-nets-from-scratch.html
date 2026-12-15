@@ -22,10 +22,11 @@
 
 <p class="kicker">Module 04 · Core deep learning</p>
 <h1>Neural networks from scratch (NumPy only)</h1>
-<p class="lead">The foundations come together here. We build linear regression, then logistic regression, then a multi-layer network, deriving every gradient by hand and coding it in NumPy without a framework. When you get to PyTorch in Module 06, you will know exactly what it automates.</p>
+<p class="lead">This is where the foundations pay off. We'll build three models, each a small step up from the last: a straight-line predictor (linear regression), a yes/no classifier (logistic regression), and a real multi-layer neural network. For each one we derive every gradient by hand and code it in plain NumPy, with no framework. When you reach PyTorch in Module 06, you'll know exactly what it is doing for you.</p>
 
 <section id="nn-recipe">
 <h2>1. The four ingredients of every learning system</h2>
+<p>Think of a student preparing for an exam. They need practice questions with answers (<b>data</b>), a brain that can hold some kind of understanding (<b>model</b>), a way to mark their practice answers (<b>loss</b>), and a study method for improving after each mistake (<b>optimiser</b>). Every machine learning system has the same four parts:</p>
 <table>
 <tr><th>Ingredient</th><th>Question it answers</th><th>Example</th></tr>
 <tr><td><b>Data</b> $\{(\mathbf x_i,y_i)\}_{i=1}^N$</td><td>What are we learning from?</td><td>images + labels</td></tr>
@@ -33,7 +34,7 @@
 <tr><td><b>Loss</b> $L(\theta)$</td><td>How wrong are we? (the NLL from Module 03)</td><td>MSE, cross-entropy</td></tr>
 <tr><td><b>Optimiser</b></td><td>How do we improve $\theta$? (Module 02)</td><td>SGD, Adam</td></tr>
 </table>
-<p>Data is split into <b>train</b> (fit parameters), <b>validation</b> (choose hyper-parameters, decide when to stop) and <b>test</b> (touched once, at the end, for the honest number). Every model in deep learning, up to GPT, is these four ingredients plus engineering.</p>
+<p>The data is split three ways, just like a student's material: <b>training</b> data is the homework the model learns from; <b>validation</b> data is the mock exam used to choose settings and decide when to stop; <b>test</b> data is the final exam, used once at the very end to get an honest score. Settings you pick yourself rather than learn, such as the learning rate or the number of layers, are called <b>hyper-parameters</b>. Every model in deep learning, up to GPT, is these four ingredients plus a lot of engineering.</p>
 <div class="exercise" data-kind="reflect">
 <p>Why is it cheating to pick the learning rate using test-set accuracy, even if you never train on the test set?</p>
 <details><summary></summary>
@@ -43,9 +44,11 @@
 
 <section id="nn-linreg">
 <h2>2. Linear regression, trained by gradient descent</h2>
-<p>Model $\hat{\mathbf y}=X\mathbf w+b$, loss $L=\frac1N\|\hat{\mathbf y}-\mathbf y\|^2$ (MSE, from a Gaussian likelihood). Gradients (Module 02, §7):</p>
+<p>Start with the simplest possible model: predict a number (say, a house price) as a weighted sum of features plus a constant. Each weight says how much one feature matters, and the constant $b$ (the <b>bias</b>) is the baseline. For one example, $\hat y=\mathbf w\cdot\mathbf x+b$; for all $N$ examples at once, stacked as rows of $X$:</p>
+$$\hat{\mathbf y}=X\mathbf w+b,\qquad L=\frac1N\sum_{i=1}^N(\hat y_i-y_i)^2=\frac1N\|\hat{\mathbf y}-\mathbf y\|^2$$
+<p>The loss is the <b>mean squared error</b> (MSE): the average squared miss, which comes from assuming bell-curve noise (Module 03 §5.1). Using the matrix-calculus results from Module 02 §7, the gradients are:</p>
 $$\nabla_{\mathbf w}L=\frac2N X^\top(\hat{\mathbf y}-\mathbf y),\qquad \frac{\partial L}{\partial b}=\frac2N\sum_i(\hat y_i-y_i)$$
-<p>We already know the closed-form answer (normal equations), so we can check that gradient descent finds the same one.</p>
+<p>Read the weight gradient as "each feature's column, dotted with the errors": a feature that is large exactly when the prediction is too high gets its weight pushed down. For this model we also know the exact one-step answer (the normal equations from Module 01 §9.4), so we can check that gradient descent walks to the same place.</p>
 <script type="text/code" data-lang="python" data-label="linear regression with GD vs closed form" data-run>
 import numpy as np
 rng = np.random.default_rng(0)
@@ -74,9 +77,11 @@ print("closed :", np.round(closed, 3))
 
 <section id="nn-logreg">
 <h2>3. Logistic regression: the single neuron classifier</h2>
-<p>For binary labels $y\in\{0,1\}$: $\hat p=\sigma(\mathbf w^\top\mathbf x+b)$, loss = binary cross-entropy. Using $\partial L/\partial z=\hat p-y$ (Module 02 §8, Module 03 §6), the gradient over a batch is</p>
+<p>Now suppose the answer is yes/no: spam or not, tumour or not. We compute the same weighted score $z=\mathbf w^\top\mathbf x+b$, then squash it into a probability between 0 and 1 with the sigmoid (Module 02), and score it with binary cross-entropy (Module 03 §5.2):</p>
+$$\hat p=\sigma(\mathbf w^\top\mathbf x+b)=\frac{1}{1+e^{-(\mathbf w^\top\mathbf x+b)}},\qquad L=-\frac1N\sum_i\big[y_i\log\hat p_i+(1-y_i)\log(1-\hat p_i)\big]$$
+<p>This is a single artificial <b>neuron</b>. Because $\partial L/\partial z=\hat p-y$ (Module 02 §8), the gradient over a batch is</p>
 $$\nabla_{\mathbf w}L=\frac1N X^\top(\hat{\mathbf p}-\mathbf y),\qquad \frac{\partial L}{\partial b}=\frac1N\sum_i(\hat p_i-y_i)$$
-<p>It has the same form as linear regression, and that's not an accident: both are "generalised linear models" with canonical losses. The <b>decision boundary</b> $\mathbf w^\top\mathbf x+b=0$ is a straight line (a hyperplane). A single neuron can only separate classes with a line.</p>
+<p>It has exactly the same form as linear regression ("inputs transposed, times prediction-minus-target"). That's no accident: both pair a model with the loss that matches its output distribution. The <b>decision boundary</b>, where the neuron is exactly 50/50, is where $\mathbf w^\top\mathbf x+b=0$: a straight line in 2-D (a flat "hyperplane" in more dimensions). So a single neuron can only separate classes with a straight cut.</p>
 <script type="text/code" data-lang="python" data-label="logistic regression from scratch" data-run>
 import numpy as np
 rng = np.random.default_rng(1)
@@ -106,8 +111,9 @@ print(f"decision boundary: {w[0]:.2f}*x1 + {w[1]:.2f}*x2 + {b:.2f} = 0")
 
 <section id="nn-xor">
 <h2>4. Why hidden layers: the XOR problem and activations</h2>
-<p>XOR (class 1 when exactly one input is on) cannot be separated by any single line. One hidden layer fixes this. The first layer <b>transforms the space</b> (Module 01) so that the classes become linearly separable for the last layer. That's the core idea of deep learning: <b>learn the representation</b>, not just the classifier.</p>
-<p>Without a non-linearity, layers collapse into one matrix (Module 01 §6). Common activations:</p>
+<p>Picture four points on the corners of a square: top-left and bottom-right are red, top-right and bottom-left are blue. This is the <b>XOR</b> pattern ("exactly one of the two inputs is on"). Try to separate red from blue with a single straight line: it can't be done. A single neuron is therefore helpless.</p>
+<p>The fix is to add a <b>hidden layer</b> in between. Its job is to <b>reshape the space</b> (a matrix, Module 01) and then <b>bend</b> it (an activation function), so that, in the new coordinates, the classes <em>can</em> be split by a line, which the final neuron then does. It's like folding a sheet of paper so that two dots that were far apart end up on top of each other. This is the central idea of deep learning: the network <b>learns a better representation</b> of the data, not just a classifier.</p>
+<p>The bending step is essential. Without it, layers collapse into one matrix (Module 01 §6) and you're back to a straight line. The bend is supplied by an <b>activation function</b> applied to each number separately. The common ones:</p>
 <div class="viz" id="actViz">
 <div class="viz-title">Activation functions and their derivatives</div>
 <div class="viz-hint">The derivative controls how much gradient flows backward. Look for regions where it is ≈ 0 ("saturation" → vanishing gradients).</div>
@@ -120,15 +126,16 @@ print(f"decision boundary: {w[0]:.2f}*x1 + {w[1]:.2f}*x2 + {b:.2f} = 0")
 <table>
 <tr><th>Activation</th><th>Formula</th><th>Notes</th></tr>
 <tr><td>ReLU</td><td>$\max(0,x)$</td><td>default for CNNs/MLPs; cheap; "dead" units if always negative</td></tr>
-<tr><td>GELU</td><td>$x\,\Phi(x)$</td><td>the default in Transformers (BERT, GPT)</td></tr>
-<tr><td>SiLU/Swish</td><td>$x\,\sigma(x)$</td><td>modern CNNs, LLaMA (in SwiGLU)</td></tr>
-<tr><td>tanh / sigmoid</td><td>—</td><td>saturate; now mostly in gates (LSTM) and outputs</td></tr>
+<tr><td>Leaky ReLU</td><td>$\max(\alpha x,x)$, e.g. $\alpha=0.1$</td><td>keeps a small slope for negatives, so units never fully "die"</td></tr>
+<tr><td>GELU</td><td>$x\,\Phi(x)$, where $\Phi(x)=P(Z\le x)$ for a standard bell curve $Z\sim\mathcal N(0,1)$</td><td>a smooth ReLU: lets $x$ through in proportion to "how likely a random bell-curve value is below $x$". The default in Transformers (BERT, GPT)</td></tr>
+<tr><td>SiLU/Swish</td><td>$x\,\sigma(x)$</td><td>similar smooth ReLU, using the sigmoid; modern CNNs, LLaMA (in SwiGLU)</td></tr>
+<tr><td>tanh / sigmoid</td><td>$\tanh x=\frac{e^x-e^{-x}}{e^x+e^{-x}}$, $\ \sigma(x)=\frac1{1+e^{-x}}$</td><td>flatten out ("saturate") for large inputs, killing the gradient; now mostly used in gates (LSTM) and output layers</td></tr>
 </table>
 </section>
 
 <section id="nn-mlp">
 <h2>5. The multi-layer perceptron: forward pass</h2>
-<p>A 2-layer MLP for $K$-class classification, on a batch $X\in\mathbb R^{B\times d}$ (this module uses the "input × output" weight convention, $W_1\in\mathbb R^{d\times h}$; PyTorch stores the transpose):</p>
+<p>Stack the pieces: a layer that reshapes and bends, then a final layer that turns the result into class scores. This is a <b>multi-layer perceptron</b> (MLP), the basic "fully connected" neural network. Below is a 2-layer MLP that sorts inputs into $K$ classes, processing a batch of $B$ examples with $d$ features each, $X\in\mathbb R^{B\times d}$, through $h$ hidden units. Read it top to bottom like a recipe; the right-hand column gives the size of each result. (This module writes weights as "inputs × outputs", $W_1\in\mathbb R^{d\times h}$; PyTorch stores the transpose.)</p>
 $$\begin{aligned}
 Z_1&=XW_1+\mathbf b_1 &&(B\times h)\\
 A_1&=\operatorname{ReLU}(Z_1) &&(B\times h)\\
@@ -142,7 +149,7 @@ L&=-\tfrac1B\textstyle\sum_i\log P_{i,y_i}&&\text{scalar}
 
 <section id="nn-backprop">
 <h2>6. Backpropagation through the MLP: full derivation</h2>
-<p>We go backwards, one line per forward line, using the results from Module 02 (shape trick) and Module 03 (softmax+CE). The bar notation $\bar Z=\partial L/\partial Z$ always has the same shape as $Z$.</p>
+<p>Now run the recipe in reverse to find out how much each weight is to blame for the loss. We write one backward line for each forward line, starting from the end, using two earlier results: the shape trick (Module 02 §7) and "softmax plus cross-entropy gives prediction minus target" (Module 03 §6). The bar notation $\bar Z=\partial L/\partial Z$ means "the gradient of the loss with respect to $Z$" and always has the same shape as $Z$. $\mathbb 1[Z_1>0]$ is 1 where $Z_1$ was positive and 0 elsewhere, and $\odot$ multiplies entry by entry.</p>
 $$\begin{aligned}
 \bar Z_2&=\tfrac1B(P-Y_{\text{onehot}}) &&(B\times K) &&\text{softmax + CE}\\
 \bar W_2&=A_1^\top\bar Z_2 &&(h\times K) &&\text{linear layer}\\
@@ -234,7 +241,7 @@ for epoch in range(300):
 
 <section id="nn-play">
 <h2>7. Playground: watch a network learn</h2>
-<p>This is a real neural network (written in JavaScript using exactly the equations above), trained live in your browser. The background colour is the network's predicted probability, so you can watch the decision boundary bend as it learns.</p>
+<p>Here is a real neural network, written in JavaScript using exactly the equations above and trained live in your browser. The background colour shows what the network currently predicts at every point, so you can watch its decision boundary bend and wrap around the data as it learns.</p>
 <div class="viz" id="playViz">
 <div class="viz-title">Interactive: train an MLP on 2-D data</div>
 <div class="viz-hint">Try: XOR with 0 hidden layers (it can't be solved), then with 1 layer of 4 units. Spiral needs more capacity. Push the learning rate too high and see what happens.</div>
@@ -282,7 +289,9 @@ for epoch in range(num_epochs):
     save_checkpoint_if_best(val_metric)
 </script>
 <ul>
-<li><b>Batch / mini-batch:</b> the gradient on a random subset is a noisy but unbiased estimate of the full gradient. That makes steps cheap, and the noise helps escape saddles. Typical sizes are 32–4096.</li>
+<li><b>Mini-batch:</b> computing the gradient on all the data for every step is slow. Instead, like a pollster who asks 1,000 people rather than the whole country, we estimate it from a random subset $\mathcal B$ of $|\mathcal B|$ examples:
+$$\nabla L\approx\frac{1}{|\mathcal B|}\sum_{i\in\mathcal B}\nabla\ell_i(\theta)$$
+where $\ell_i$ is the loss on example $i$. On average this estimate is exactly right ("unbiased"), just noisy. Steps become cheap, and the noise even helps escape saddle points. Typical batch sizes are 32–4096. Using such mini-batches is called <b>stochastic gradient descent</b> (SGD).</li>
 <li><b>Epoch:</b> one full pass over the training data. <b>Iteration / step:</b> one parameter update.</li>
 </ul>
 <div class="exercise" data-kind="math">

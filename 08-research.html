@@ -22,11 +22,11 @@
 
 <p class="kicker">Module 08 · Research practice</p>
 <h1>From paper to code: doing deep learning research</h1>
-<p class="lead">You have the math and the code. This module is about method: reading a paper efficiently, decoding its notation, turning equations into tested code, evaluating honestly, and organising experiments so the results can be trusted.</p>
+<p class="lead">You now have the math and the code. This last module is about working method, the habits that separate "I ran a model" from "I can trust and defend this result": reading a paper efficiently, decoding its notation, turning equations into tested code, measuring results honestly, and organising experiments so that you (and reviewers) can believe them.</p>
 
 <section id="rs-read">
 <h2>1. How to read a deep learning paper</h2>
-<p>Use three passes (after S. Keshav's "How to Read a Paper"):</p>
+<p>Nobody reads a research paper from start to finish in one go. Experienced researchers read in layers, like looking at a map: first the whole country, then the region, then the street. Use three passes (after S. Keshav's "How to Read a Paper"):</p>
 <ol>
 <li><b>Pass 1 (10 min):</b> title, abstract, figures, conclusion, section headings. Decide: what problem, what's new, is it relevant?</li>
 <li><b>Pass 2 (1 h):</b> read the method and experiments, skipping proofs. Fill in the template below.</li>
@@ -45,6 +45,7 @@
 
 <section id="rs-notation">
 <h2>2. Notation decoder: paper symbols to code</h2>
+<p>Papers reuse a small set of symbols again and again. Most of them translate into one line of code. (For the basic symbols, see Module 01 §0.) A few expressions to recognise: $\mathbb E_{\mathbf x\sim p}[\cdot]$ reads "the average over $\mathbf x$ drawn from $p$", and in code it's simply a mean over a batch of samples. The symbol $\sim$ means "is sampled from".</p>
 <table>
 <tr><th>Paper writes</th><th>Means</th><th>In code</th></tr>
 <tr><td>$\mathbb E_{\mathbf x\sim p_{\text{data}}}[f(\mathbf x)]$</td><td>average of $f$ over data</td><td><code>f(x_batch).mean()</code> (Monte-Carlo estimate)</td></tr>
@@ -135,10 +136,17 @@ print("perfect:", dice_loss(perfect, g).round(4), "| wrong:", dice_loss(wrong, g
 <section id="rs-metrics">
 <h2>4. Evaluation metrics: know what you're measuring</h2>
 <h3>4.1 Classification</h3>
-$$\text{Precision}=\frac{TP}{TP+FP}\quad\text{Recall}=\frac{TP}{TP+FN}\quad F_1=\frac{2PR}{P+R}$$
+<p>Picture a fishing net. You want to catch salmon (the "positive" class) in a river that also contains other fish. After a haul, there are four kinds of fish:</p>
+<table>
+<tr><th></th><th>Actually salmon</th><th>Actually other fish</th></tr>
+<tr><td><b>In the net</b> (predicted positive)</td><td>true positive, $TP$</td><td>false positive, $FP$ (a false alarm)</td></tr>
+<tr><td><b>Not in the net</b> (predicted negative)</td><td>false negative, $FN$ (a miss)</td><td>true negative, $TN$</td></tr>
+</table>
+<p><b>Precision</b> asks "of what I caught, how much was salmon?" <b>Recall</b> asks "of all the salmon in the river, how much did I catch?" A huge net catches every salmon (high recall) but also a lot of other fish (low precision). The <b>F1 score</b> is their harmonic mean, which is high only when <em>both</em> are high:</p>
+$$\text{Precision}=\frac{TP}{TP+FP}\qquad\text{Recall}=\frac{TP}{TP+FN}\qquad F_1=\frac{2PR}{P+R}\qquad\text{Accuracy}=\frac{TP+TN}{TP+TN+FP+FN}$$
 <ul>
 <li><b>Accuracy</b> misleads with imbalance (Module 03's Bayes example). Report per-class metrics, macro-F1 and a confusion matrix.</li>
-<li><b>ROC-AUC</b> is threshold-free ranking quality. <b>PR-AUC</b> is more informative for rare positives.</li>
+<li>A classifier usually outputs a probability, and you choose a <b>threshold</b> (e.g. 0.5) above which to say "positive". <b>ROC-AUC</b> summarises performance over all thresholds at once: it equals the probability that a randomly chosen positive example is scored higher than a randomly chosen negative one (0.5 = random guessing, 1 = perfect ranking). <b>PR-AUC</b> (area under the precision–recall curve) is more informative when positives are rare.</li>
 <li><b>Calibration:</b> does "0.8 confidence" mean 80% correct? (Expected Calibration Error; reliability diagrams.)</li>
 </ul>
 <h3>4.2 Segmentation, regression and generation</h3>
@@ -146,8 +154,8 @@ $$\text{Precision}=\frac{TP}{TP+FP}\quad\text{Recall}=\frac{TP}{TP+FN}\quad F_1=
 <tr><th>Metric</th><th>Formula / idea</th><th>Used for</th></tr>
 <tr><td>IoU (Jaccard)</td><td>$|P\cap G|/|P\cup G|$</td><td>segmentation, detection</td></tr>
 <tr><td>Dice</td><td>$2|P\cap G|/(|P|+|G|)$</td><td>medical segmentation</td></tr>
-<tr><td>MAE / RMSE</td><td>$\frac1N\sum|e_i|$ / $\sqrt{\frac1N\sum e_i^2}$</td><td>regression</td></tr>
-<tr><td>PSNR</td><td>$10\log_{10}\frac{\text{MAX}^2}{\text{MSE}}$ dB</td><td>restoration, inpainting, super-resolution</td></tr>
+<tr><td>MAE / RMSE</td><td>with errors $e_i=\hat y_i-y_i$: $\frac1N\sum|e_i|$ / $\sqrt{\frac1N\sum e_i^2}$ (RMSE punishes large errors more)</td><td>regression</td></tr>
+<tr><td>PSNR</td><td>$10\log_{10}\frac{\text{MAX}^2}{\text{MSE}}$ dB, where MAX is the largest possible pixel value (1 or 255). Higher is better; every +10 dB means 10× smaller squared error</td><td>restoration, inpainting, super-resolution</td></tr>
 <tr><td>SSIM</td><td>local luminance, contrast and structure similarity</td><td>perceptual image quality</td></tr>
 <tr><td>LPIPS</td><td>distance between deep features of two images</td><td>perceptual similarity (lower is better)</td></tr>
 <tr><td>FID</td><td>Fréchet distance between Gaussians fitted to Inception features of real vs generated sets: $\|\mu_r-\mu_g\|^2+\operatorname{tr}(\Sigma_r+\Sigma_g-2(\Sigma_r\Sigma_g)^{1/2})$</td><td>generative models (set-level realism)</td></tr>
